@@ -75,3 +75,11 @@ No network on Claude's side is guaranteed, so test with a fake Firebase: serve t
 - Once the 地樑 are stripped, 模板／組立／澆置 in a report belong to the next element (一樓地坪): the beams stay concrete, `z.edge` puts 邊模 only round the building outline (`props` with `edge:true`), and after the pour `z.slab` ('fresh' that day, 'set' after) covers the zone (`st.slabs`), workers stand on it (`pitAt(x,y,true)`).
 - Keep extending this chain rather than matching today's words alone.
 - 上部結構 follows the same one-way rule from the 日報 (`supState(D)`): per storey 1 鋼構 · 3 Deck／剪力釘 · 4 樓板 poured, plus roof and 外牆. A level in the text (2F、三樓、RF) is the floor at the foot of a storey: 樑／Deck／樓板 there finish the storey below, 柱 stand on it; with no level the work moves to the next storeys in order. `bldgState` takes the further-on of this and the 工程階段 dates. Deck laid but not poured still looks like bare steel (no separate picture yet). The foundation chain ignores anything `P_UPPER`.
+
+## 預算進度、材料進場、巡檢、週報月報、行政表單（XT 模組）
+- All in the `/*XT-BEGIN*/ … /*XT-END*/` block at the end of the main IIFE in index.html (`const XT=…`). It wraps `renderToday`, `renderHistory`, `renderSettings`, `foldStatus`, `reportDiff` instead of editing them.
+- Data: `SITE.budget=[{id,no,name,unit,qty,price,w,ps,pe}]`, `SITE.forms=[{id,type,date,f}]`; in `reports/<date>`: `prog {itemId: 累計完成數量}`, `mats [{id,name,qty,unit,vendor}]`, `insp [{id,kind,item,res,note}]`.
+- Weights: qty×price when any price is set, else the 權重 column, else equal. 預定 % is linear between each item's 預定開始／完成. 實際 % uses the latest 累計 on or before the day.
+- 預算表 is imported by pasting from Excel or a CSV file in 設定; items with the same name keep their id (so progress survives a re-import). The owner's real budget must not be committed.
+- 週報／月報 and forms are PDF blocks (`XT.blocksPeriod`, `XT.formBlocks`) on the same page builder as 匯出報表. 公共工程版 now fills 預定／實際進度, 工項 and 材料 from this data.
+- Do not use short class names that the main CSS already owns (`.pe` is the plan editor overlay).

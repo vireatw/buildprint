@@ -1927,6 +1927,10 @@ function renderReport(fresh){
       <div class="photos" id="fPhotos">${draft.photos.map((p,i)=>`<button type="button" data-ph="${i}"><img src="${esc(imgSrc(p))}" alt="照片 ${i+1}"><span class="rm" data-rm="${i}" aria-label="移除照片">✕</span></button>`).join('')}</div>
       ${(ASSETS||MODE==='local')?`<label class="btn" style="align-self:flex-start"><input type="file" accept="image/*" multiple id="fPhotoIn" hidden>📷 加入照片</label><span class="note" id="fPhotoMsg"></span>`:`<p class="note">你的權限不能上傳照片。</p>`}
     </div>`)}
+  ${XT.folds(fold)}
+  ${XT.folds(fold)}
+  ${XT.folds(fold)}
+  ${XT.folds(fold)}
   ${fold('issues','注意事項／問題',`
     <div class="field"><textarea id="fIssues" aria-label="注意事項／問題" placeholder="例如：下午可能下雨、明天泵浦車 6:30 進場、需要老闆決定的事">${esc(draft.issues||'')}</textarea></div>`)}
   ${fold('next','明日工作事項',`
@@ -1940,7 +1944,7 @@ function renderReport(fresh){
     <button class="btn primary grow" id="fSave">儲存日報</button>
     ${exists?`<button class="btn danger" id="fDel">刪除</button>`:''}
   </div>`;
-  wireReport(); wireFolds(); updateFoldStatus();
+  wireReport(); XT.wire(); wireFolds(); updateFoldStatus();
 }
 const REP_OPEN=new Set();
 let CREW_TRADES=[], MACH_TRADES=[];
@@ -2160,6 +2164,7 @@ function wireReport(){
   wirePhotoRm();
   $('#fSave').onclick=async()=>{
     // clean
+    XT.clean(draft);
     draft.tasks=draft.tasks.filter(t=>t.text.trim()).map(t=>({id:t.id,text:t.text.trim(),zone:t.zone||'',status:t.status,trade:t.trade||''}));
     Object.keys(draft.workers).forEach(k=>{ if(!(+draft.workers[k]>0)) delete draft.workers[k]; });
     Object.keys(draft.machines||{}).forEach(k=>{ if(!(+draft.machines[k]>0)) delete draft.machines[k]; });
@@ -5128,6 +5133,14 @@ function exportCardHTML(){
     </div>
     <div class="field"><span class="lbl">版本</span><div class="seg" id="xpKind">
       <button type="button" data-k="gen" aria-pressed="true">一般版</button>
+      <button type="button" data-k="week" aria-pressed="false">週報</button>
+      <button type="button" data-k="month" aria-pressed="false">月報</button>
+      <button type="button" data-k="week" aria-pressed="false">週報</button>
+      <button type="button" data-k="month" aria-pressed="false">月報</button>
+      <button type="button" data-k="week" aria-pressed="false">週報</button>
+      <button type="button" data-k="month" aria-pressed="false">月報</button>
+      <button type="button" data-k="week" aria-pressed="false">週報</button>
+      <button type="button" data-k="month" aria-pressed="false">月報</button>
       <button type="button" data-k="pub" aria-pressed="false">公共工程版</button></div>
       <p class="note" id="xpDesc">彙整報告：工程概要、進度、每日施工紀錄、混凝土澆置、出工與機具統計。</p></div>
     <div class="actions"><button class="btn primary" id="xpGo">匯出 PDF</button><span class="note" id="xpMsg"></span></div>
@@ -5136,7 +5149,11 @@ function exportCardHTML(){
 function wireExport(){
   let kind='gen';
   $$('#xpKind [data-k]').forEach(b=>b.onclick=()=>{ kind=b.dataset.k; $$('#xpKind [data-k]').forEach(x=>x.setAttribute('aria-pressed',x===b));
-    $('#xpDesc').textContent= kind==='gen'?'彙整報告：工程概要、進度、每日施工紀錄、混凝土澆置、出工與機具統計。':'依工程會「公共工程施工日誌」（品管要點附表三-1）格式，每天一頁；契約數量、進度、安衛勾選等欄位留白供手寫。'; });
+    if(kind==='week'||kind==='month'){ const [a,b]=(kind==='week'?XT.weekOf:XT.monthOf)(selDate||TODAY); $('#xpFrom').value=a; $('#xpTo').value=b; }
+    if(kind==='week'||kind==='month'){ const [a,b]=(kind==='week'?XT.weekOf:XT.monthOf)(selDate||TODAY); $('#xpFrom').value=a; $('#xpTo').value=b; }
+    if(kind==='week'||kind==='month'){ const [a,b]=(kind==='week'?XT.weekOf:XT.monthOf)(selDate||TODAY); $('#xpFrom').value=a; $('#xpTo').value=b; }
+    if(kind==='week'||kind==='month'){ const [a,b]=(kind==='week'?XT.weekOf:XT.monthOf)(selDate||TODAY); $('#xpFrom').value=a; $('#xpTo').value=b; }
+    $('#xpDesc').textContent= kind==='gen'?'彙整報告：工程概要、進度、每日施工紀錄、混凝土澆置、出工與機具統計。':kind==='week'||kind==='month'?'從日報自動彙整：進度與 S 曲線（有預算工項表時）、施工紀錄、材料進場、巡檢、出工與機具統計、下期預定、簽名欄。日期可以自己改。':kind==='week'||kind==='month'?'從日報自動彙整：進度與 S 曲線（有預算工項表時）、施工紀錄、材料進場、巡檢、出工與機具統計、下期預定、簽名欄。日期可以自己改。':kind==='week'||kind==='month'?'從日報自動彙整：進度與 S 曲線（有預算工項表時）、施工紀錄、材料進場、巡檢、出工與機具統計、下期預定、簽名欄。日期可以自己改。':kind==='week'||kind==='month'?'從日報自動彙整：進度與 S 曲線（有預算工項表時）、施工紀錄、材料進場、巡檢、出工與機具統計、下期預定、簽名欄。日期可以自己改。':'依工程會「公共工程施工日誌」（品管要點附表三-1）格式，每天一頁；契約數量、進度、安衛勾選等欄位留白供手寫。'; });
   $('#xpGo').onclick=async()=>{
     const from=$('#xpFrom').value, to=$('#xpTo').value, msg=$('#xpMsg'), btn=$('#xpGo');
     if(!from||!to||from>to){ msg.textContent='請確認開始日期不晚於結束日期'; return; }
@@ -5145,7 +5162,7 @@ function wireExport(){
     btn.disabled=true; msg.innerHTML='<span class="spin"></span> 正在產生 PDF…';
     try{
       const blob=await buildPdf(kind,ds,from,to);
-      const fn=`${SITE.name||'工地'}_${kind==='gen'?'施工日報彙整':'公共工程施工日誌'}_${from.replace(/-/g,'')}-${to.replace(/-/g,'')}.pdf`;
+      const fn=`${SITE.name||'工地'}_${kind==='gen'?'施工日報彙整':kind==='week'?'週報':kind==='month'?'月報':'公共工程施工日誌'}_${from.replace(/-/g,'')}-${to.replace(/-/g,'')}.pdf`;
       const dl=MODE==='local'?null:await useCap('downloads');
       if(dl){ try{ await dl.save({filename:fn,data:blob}); msg.textContent='已匯出 '+ds.length+' 天的日報'; }
         catch(e){ msg.textContent= e&&e.code==='declined'?'已取消下載':'下載失敗，請再試一次'; } }
@@ -5243,12 +5260,12 @@ function pagePublic(d,n,N){
   <table><tr><th>工程名稱</th><td colspan="3">${e(SITE.name||'')}</td><th>承攬廠商名稱</th><td colspan="3">${e(SITE.company||'')}</td></tr>
   <tr><th>核定工期</th><td>${tot?tot+' 天':'<span class="gray">　　天</span>'}</td><th>累計工期</th><td>${acc?'<b>'+acc+'</b> 天':''}</td><th>剩餘工期</th><td>${tot?Math.max(0,tot-acc)+' 天':'<span class="gray">　　天</span>'}</td><th>工期展延天數</th><td class="gray">　　天</td></tr>
   <tr><th>開工日期</th><td colspan="3">${SITE.start?rocDate(SITE.start).replace(/（.*）/,''):''}</td><th>完工日期</th><td colspan="3">${SITE.end?rocDate(SITE.end).replace(/（.*）/,''):'<span class="gray">　　年　　月　　日</span>'}</td></tr>
-  <tr><th>預定進度(%)</th><td colspan="3"></td><th>實際進度(%)</th><td colspan="3"></td></tr>
+  <tr><th>預定進度(%)</th><td colspan="3">${XT.pubPct(d).plan}</td><th>實際進度(%)</th><td colspan="3">${XT.pubPct(d).act}</td></tr>
   <tr><td colspan="8" class="sec">一、依施工計畫書執行按圖施工概況（含約定之重要施工項目及完成數量等）：</td></tr>
-  <tr><td colspan="8" class="in2"><table><tr><th style="width:36%">施工項目</th><th>單位</th><th>契約數量</th><th>本日完成數量</th><th>累計完成數量</th><th style="width:18%">備註</th></tr>${rows(items,6,2)}
+  <tr><td colspan="8" class="in2"><table><tr><th style="width:36%">施工項目</th><th>單位</th><th>契約數量</th><th>本日完成數量</th><th>累計完成數量</th><th style="width:18%">備註</th></tr>${rows(XT.pubItems(d).concat(items),6,2)}
   <tr><td>營造業專業工程特定施工項目</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>A.</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>B.</td><td></td><td></td><td></td><td></td><td></td></tr></table></td></tr>
   <tr><td colspan="8" class="sec">二、工地材料管理概況（含約定之重要材料使用狀況及數量等）：</td></tr>
-  <tr><td colspan="8" class="in2"><table><tr><th style="width:36%">材料名稱</th><th>單位</th><th>契約數量</th><th>本日使用數量</th><th>累計使用數量</th><th style="width:18%">備註</th></tr>${rows(mats,6,1)}</table></td></tr>
+  <tr><td colspan="8" class="in2"><table><tr><th style="width:36%">材料名稱</th><th>單位</th><th>契約數量</th><th>本日使用數量</th><th>累計使用數量</th><th style="width:18%">備註</th></tr>${rows(mats.concat(XT.pubMats(d)),6,1)}</table></td></tr>
   <tr><td colspan="8" class="sec">三、工地人員及機具管理（含約定之出工人數及機具使用情形及數量）：</td></tr>
   <tr><td colspan="8" class="in2"><table><tr><th style="width:27%">工別</th><th>本日人數</th><th>累計人數</th><th style="width:27%">機具名稱</th><th>本日使用數量</th><th>累計使用數量</th></tr>
   ${Array.from({length:L},(_,i)=>'<tr>'+(pc[i]||['','','']).concat(mc[i]||['','','']).map(c=>`<td>${e(String(c))}</td>`).join('')+'</tr>').join('')}
@@ -5269,9 +5286,9 @@ async function buildPdf(kind,ds,from,to){
   const newPage=()=>{ const pg=document.createElement('div'); pg.className='pg'; const inner=document.createElement('div'); inner.className='in'; pg.appendChild(inner); host.appendChild(pg); pages.push(pg); return inner; };
   const maxH=XP_H-XP_PAD-44;
   try{
-    if(kind==='gen'){
+    if(kind!=='pub'){
       let cur=newPage();
-      blocksGeneral(ds,from,to).forEach(h=>{ const b=document.createElement('div'); b.innerHTML=h; b.style.marginBottom='6px'; cur.appendChild(b);
+      (kind==='gen'?blocksGeneral(ds,from,to):XT.blocksPeriod(kind,ds,from,to)).forEach(h=>{ const b=document.createElement('div'); b.innerHTML=h; b.style.marginBottom='6px'; cur.appendChild(b);
         if(cur.scrollHeight>maxH && cur.children.length>1){ cur.removeChild(b); cur=newPage(); cur.appendChild(b); } });
     } else {
       ds.forEach((d,i)=>{ const cur=newPage(); cur.innerHTML=pagePublic(d,i+1,ds.length); const h=cur.scrollHeight; if(h>maxH){ const k=maxH/h; cur.style.transform=`scale(${k})`; cur.style.width=(100/k)+'%'; } });
@@ -5322,6 +5339,315 @@ $$('[data-p]').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===page));
 ['today','island','report','history','settings'].forEach(x=>$('#p-'+x).hidden=x!==page);
 document.body.classList.toggle('island-mode',page==='island');
 const setBt=()=>{ const b=document.querySelector('.btabs'); if(b) document.documentElement.style.setProperty('--btabsH',b.offsetHeight+'px'); }; setBt(); addEventListener('resize',setBt);
+/*XT-BEGIN*/
+/* ============ XT: 預算工項與進度（S 曲線）、材料進場、巡檢、週報／月報、行政表單 ============
+   Data: SITE.budget=[{id,no,name,unit,qty,price,w,ps,pe}] · SITE.forms=[{id,type,date,f}]
+         reports/<date>: prog {itemId: 累計完成數量} · mats [{id,name,qty,unit,vendor}] · insp [{id,kind,item,res,note}] */
+const XT=(()=>{
+  const e=s=>esc(s==null?'':String(s));
+  const num=v=>{ const n=parseFloat(String(v==null?'':v).replace(/[,\s$％%]/g,'')); return isFinite(n)?n:0; };
+  const r3=v=>Math.round(v*1000)/1000, r1=v=>Math.round(v*10)/10;
+  const clamp01=v=>v<0?0:v>1?1:v;
+  const items=()=>(SITE&&SITE.budget)||[];
+  const hasB=()=>items().length>0;
+  const amtOf=it=>num(it.qty)*num(it.price);
+  const mode=()=>{ const I=items(); if(I.reduce((s,it)=>s+amtOf(it),0)>0) return 'amt'; if(I.reduce((s,it)=>s+num(it.w),0)>0) return 'w'; return 'eq'; };
+  const weights=()=>{ const I=items(), m=mode(), raw=I.map(it=>m==='amt'?amtOf(it):m==='w'?num(it.w):1), T=raw.reduce((a,b)=>a+b,0)||1; const W={}; I.forEach((it,i)=>W[it.id]=raw[i]/T); return W; };
+  const money=v=>'$'+Math.round(v).toLocaleString('en-US');
+  const pct=v=>(Math.round(v*1000)/10).toFixed(1)+'%';
+  // 累計完成數量 of every item as of day D (the latest value written on or before D)
+  const progAt=(D,withDraft)=>{ const out={}; sortedDates().forEach(d=>{ if(d<=D&&REPORTS[d].prog) Object.assign(out,REPORTS[d].prog); }); if(withDraft&&draft&&draft.prog&&draft.date<=D) Object.assign(out,draft.prog); return out; };
+  const fracOf=(it,cum)=>num(it.qty)>0?clamp01((+cum||0)/num(it.qty)):0;
+  const planFrac=(it,D)=>{ if(!it.ps||!it.pe) return null; if(D<it.ps) return 0; if(D>=it.pe) return 1; return clamp01((daysBetween(it.ps,D)+1)/(daysBetween(it.ps,it.pe)+1)); };
+  const actualPct=(D,P)=>{ const W=weights(); P=P||progAt(D); return items().reduce((s,it)=>s+W[it.id]*fracOf(it,P[it.id]),0); };
+  const planPct=D=>{ const W=weights(); return items().reduce((s,it)=>s+W[it.id]*(planFrac(it,D)||0),0); };
+  const hasPlan=()=>items().some(it=>it.ps&&it.pe);
+  const doneAmt=(D,P)=>{ P=P||progAt(D); return items().reduce((s,it)=>s+amtOf(it)*fracOf(it,P[it.id]),0); };
+  const lagging=D=>{ const W=weights(), P=progAt(D); return items().map(it=>{ const p=planFrac(it,D), a=fracOf(it,P[it.id]); return {it,p,a,gap:p==null?0:p-a,wg:p==null?0:(p-a)*W[it.id]}; }).filter(x=>x.p!=null&&x.p>0&&x.gap>0.05).sort((x,y)=>y.wg-x.wg); };
+  const span=()=>{ const I=items(), ds=sortedDates(); const ss=[SITE.start,...I.map(i=>i.ps),ds[0]].filter(Boolean).sort(), es=[SITE.end,...I.map(i=>i.pe)].filter(Boolean).sort(); const a=ss[0]||TODAY; let b=es[es.length-1]||TODAY; if(b<TODAY&&!SITE.end) b=TODAY; if(b<=a) b=addDays(a,7); return [a,b]; };
+  // S 曲線: 預定 (whole span) and 實際 (to `upTo`); print=true uses fixed colours for the PDF
+  function curveSVG(upTo,print){
+    const [a,b]=span(), n=daysBetween(a,b), step=Math.max(1,Math.ceil(n/70)), W=640,H=250,L=38,R=12,T=12,B=26;
+    const X=d=>L+(W-L-R)*daysBetween(a,d)/n, Y=v=>T+(H-T-B)*(1-v);
+    const days=[]; for(let i=0;i<=n;i+=step) days.push(addDays(a,i)); if(days[days.length-1]!==b) days.push(b);
+    const all={}; let run={}; const ds=sortedDates(); let di=0;
+    const act=[]; days.forEach(d=>{ if(d>upTo&&act.length&&act[act.length-1][0]>=upTo) return; const dd=d>upTo?upTo:d; while(di<ds.length&&ds[di]<=dd){ if(REPORTS[ds[di]].prog) Object.assign(run,REPORTS[ds[di]].prog); di++; } act.push([dd,actualPct(dd,run)]); });
+    const plan=hasPlan()?days.map(d=>[d,planPct(d)]):[];
+    const path=pts=>pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join(' ');
+    const ink=print?'#333':'currentColor', grid=print?'#ccc':'currentColor', go=print?.9:.18;
+    const months=[]; { let d=parseKey(a); d=new Date(d.getFullYear(),d.getMonth()+1,1); while(keyOf(d)<b){ months.push(keyOf(d)); d=new Date(d.getFullYear(),d.getMonth()+1,1); } }
+    const mstep=Math.max(1,Math.ceil(months.length/8));
+    return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" width="${print?W:'100%'}" ${print?`height="${H}"`:''} role="img" aria-label="S 曲線：預定與實際進度" style="display:block;font-family:sans-serif">
+      ${[0,.25,.5,.75,1].map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${grid}" stroke-opacity="${go}" stroke-width="1"/><text x="${L-5}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="${ink}" fill-opacity=".75">${v*100}%</text>`).join('')}
+      ${months.filter((m,i)=>i%mstep===0).map(m=>`<line x1="${X(m)}" x2="${X(m)}" y1="${T}" y2="${H-B}" stroke="${grid}" stroke-opacity="${go*.6}"/><text x="${X(m)}" y="${H-8}" text-anchor="middle" font-size="11" fill="${ink}" fill-opacity=".75">${parseKey(m).getMonth()+1}月</text>`).join('')}
+      ${plan.length?`<path d="${path(plan)}" fill="none" stroke="${print?'#777':'currentColor'}" stroke-opacity="${print?1:.55}" stroke-width="2" stroke-dasharray="6 5"/>`:''}
+      ${act.length>1?`<path d="${path(act)}" fill="none" stroke="${print?'#D98300':'var(--accent)'}" stroke-width="3" stroke-linejoin="round"/>`:''}
+      ${act.length?`<circle cx="${X(act[act.length-1][0])}" cy="${Y(act[act.length-1][1])}" r="4.5" fill="${print?'#D98300':'var(--accent)'}"/>`:''}
+      ${upTo>a&&upTo<b?`<line x1="${X(upTo)}" x2="${X(upTo)}" y1="${T}" y2="${H-B}" stroke="${ink}" stroke-opacity=".35" stroke-dasharray="2 3"/>`:''}
+    </svg>`;
+  }
+  const legend=print=>`<div class="xt-lg"${print?' style="font-size:11px;color:#333;margin-top:2px"':''}><span><i style="display:inline-block;width:22px;border-top:3px solid ${print?'#D98300':'var(--accent)'};vertical-align:middle"></i> 實際</span>　<span><i style="display:inline-block;width:22px;border-top:2px dashed ${print?'#777':'currentColor'};vertical-align:middle;opacity:${print?1:.6}"></i> 預定</span></div>`;
+
+  /* ---------- 今日頁：進度卡、材料進場與巡檢 ---------- */
+  function mountToday(){
+    const el=$('#p-today'); if(!el||!SITE) return; el.querySelectorAll('.xt-card').forEach(x=>x.remove());
+    let html='';
+    if(hasB()){
+      const D=selDate||TODAY, P=progAt(D), a=actualPct(D,P), hp=hasPlan(), p=hp?planPct(D):null, gap=hp?a-p:null, lag=lagging(D), m=mode();
+      html+=`<div class="card xt-card xt-prog"><h2>工程進度<small class="muted">　至 ${fmtShort(D)}</small></h2>
+        <div class="tiles xt-t">
+          <div class="tile"><span class="k">實際進度</span><span class="v num">${pct(a)}</span></div>
+          <div class="tile"><span class="k">預定進度</span><span class="v num">${hp?pct(p):'—'}</span></div>
+          <div class="tile ${gap==null?'':gap<-0.005?'xt-bad':'xt-ok'}"><span class="k">${gap==null?'差異':gap<-0.005?'落後':'超前'}</span><span class="v num">${gap==null?'—':(Math.abs(gap)*100).toFixed(1)+'%'}</span></div>
+          ${m==='amt'?`<div class="tile"><span class="k">已完成金額</span><span class="v num xt-m">${money(doneAmt(D,P))}</span></div>`:''}
+        </div>
+        ${curveSVG(D,false)}${legend(false)}
+        ${hp?'':`<p class="note">工項還沒有預定開始／完成日，所以沒有預定曲線。到「設定 → 預算工項表」填上日期。</p>`}
+        ${lag.length?`<h3 class="xt-h3">落後工項</h3><ul class="xt-lag">${lag.slice(0,6).map(x=>`<li><span class="n">${e(x.it.name)}</span><span class="b"><i style="width:${(x.a*100).toFixed(0)}%"></i><u style="left:${(x.p*100).toFixed(0)}%"></u></span><span class="v">實際 ${(x.a*100).toFixed(0)}%／預定 ${(x.p*100).toFixed(0)}%</span></li>`).join('')}</ul>${lag.length>6?`<p class="note">還有 ${lag.length-6} 項落後。</p>`:''}`:(hp?`<p class="note">目前沒有落後超過 5% 的工項。</p>`:'')}
+      </div>`;
+    }
+    const r=REPORTS[selDate];
+    if(r&&((r.mats&&r.mats.length)||(r.insp&&r.insp.length))){
+      const bad=(r.insp||[]).filter(x=>x.res==='缺失');
+      html+=`<div class="card xt-card"><h2>材料進場與巡檢</h2>
+        ${r.mats&&r.mats.length?`<h3 class="xt-h3">材料進場</h3><ul class="xt-ul">${r.mats.map(m=>`<li>${e(m.name)} <b>${m.qty?fmtN(m.qty):''} ${e(m.unit||'')}</b>${m.vendor?`<span class="muted">（${e(m.vendor)}）</span>`:''}</li>`).join('')}</ul>`:''}
+        ${r.insp&&r.insp.length?`<h3 class="xt-h3">品管／安全巡檢<span class="muted">　${r.insp.length} 項${bad.length?`，缺失 ${bad.length} 項`:'，全部合格或已改善'}</span></h3><ul class="xt-ul">${r.insp.map(x=>`<li><span class="xt-tag ${x.res==='缺失'?'bad':x.res==='已改善'?'fix':'ok'}">${e(x.res||'合格')}</span>${e(x.kind||'')}：${e(x.item)}${x.note?`<span class="muted">　${e(x.note)}</span>`:''}</li>`).join('')}</ul>`:''}
+      </div>`;
+    }
+    if(!html) return;
+    const first=el.firstElementChild; if(first) first.insertAdjacentHTML('afterend',html); else el.insertAdjacentHTML('beforeend',html);
+  }
+
+  /* ---------- 填日報：工項進度、材料進場、巡檢 ---------- */
+  const MAT_Q=['鋼筋','預拌混凝土','模板','級配','鋼構','鋼承板 Deck','水電管材'];
+  const INSP_Q={'安全':['勤前教育與危害告知','個人防護具','開口與邊緣護欄','施工架／上下設備','臨時用電','吊掛作業'],'品管':['鋼筋綁紮與保護層','模板組立與支撐','混凝土坍度與試體','鋼構螺栓鎖固','銲道外觀','放樣尺寸複核']};
+  let progAll=false, progQ='';
+  function progRows(){
+    const prev=progAt(addDays(draft.date,-1)), D=draft.date, q=progQ.trim().toLowerCase();
+    const show=items().filter(it=>{ if(q) return (it.name+' '+(it.no||'')).toLowerCase().includes(q); if(progAll) return true; if(draft.prog&&draft.prog[it.id]!=null) return true; const c=+prev[it.id]||0, Q=num(it.qty); if(c>0&&c<Q) return true; if(c>=Q&&Q>0) return false; return !!(it.ps&&it.pe&&D>=addDays(it.ps,-7)&&D<=addDays(it.pe,21)); });
+    if(!show.length) return `<p class="note">${q?'沒有符合的工項。':'這幾天沒有排定的工項。按「顯示全部工項」可以找其他工項。'}</p>`;
+    return show.slice(0,300).map(it=>{ const c=prev[it.id]||0, v=draft.prog&&draft.prog[it.id]!=null?draft.prog[it.id]:'', Q=num(it.qty);
+      return `<div class="xt-pr" data-id="${e(it.id)}"><div class="n"><b>${e(it.name)}</b><small>契約 ${fmtN(Q)} ${e(it.unit||'')}　前次累計 ${fmtN(r3(c))}（${Q?(c/Q*100).toFixed(0):0}%）</small></div>
+        <label><span>累計</span><input type="text" class="q" inputmode="decimal" value="${v===''?'':r3(v)}" placeholder="${fmtN(r3(c))}" aria-label="${e(it.name)} 累計完成數量"><span>${e(it.unit||'')}</span></label>
+        <label><span>或</span><input type="text" class="p" inputmode="decimal" value="${v===''||!Q?'':r1(v/Q*100)}" placeholder="${Q?(c/Q*100).toFixed(0):0}" aria-label="${e(it.name)} 累計完成百分比"><span>%</span></label></div>`; }).join('')+(show.length>300?`<p class="note">只顯示前 300 項，請用搜尋。</p>`:'');
+  }
+  const matRow=m=>`<div class="xt-row xt-mr" data-id="${m.id}"><input type="text" class="nm" list="xtMatList" value="${e(m.name)}" placeholder="材料，例如：鋼筋 SD420 #5" aria-label="材料名稱"><input type="text" class="qt" inputmode="decimal" value="${m.qty||''}" placeholder="數量" aria-label="數量"><input type="text" class="un" value="${e(m.unit||'')}" placeholder="單位" aria-label="單位"><input type="text" class="vd" list="vendorList" value="${e(m.vendor||'')}" placeholder="廠商" aria-label="廠商"><button type="button" class="x" aria-label="移除這項材料">✕</button></div>`;
+  const inspRow=x=>`<div class="xt-row xt-ir" data-id="${x.id}"><select class="kd" aria-label="類別">${['品管','安全'].map(k=>`<option${x.kind===k?' selected':''}>${k}</option>`).join('')}</select><input type="text" class="it" value="${e(x.item)}" placeholder="巡檢項目" aria-label="巡檢項目"><select class="rs" aria-label="結果">${['合格','缺失','已改善'].map(k=>`<option${(x.res||'合格')===k?' selected':''}>${k}</option>`).join('')}</select><input type="text" class="nt" value="${e(x.note||'')}" placeholder="說明／改善措施" aria-label="說明"><button type="button" class="x" aria-label="移除這項巡檢">✕</button></div>`;
+  function folds(fold){
+    draft.mats=draft.mats||[]; draft.insp=draft.insp||[]; draft.prog=draft.prog||{};
+    const known=new Set(); Object.values(REPORTS).forEach(r=>(r.mats||[]).forEach(m=>known.add(m.name)));
+    return (hasB()?fold('prog','工項進度',`<p class="note">填這個工項到今天為止的「累計完成」，數量或 % 擇一。只列出進行中和這陣子排定的工項。</p>
+        <div class="crewq"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" id="xtPq" placeholder="搜尋工項" aria-label="搜尋工項" autocomplete="off"></div>
+        <div id="xtProg">${progRows()}</div>
+        <div class="actions"><button type="button" class="btn small" id="xtPall">${progAll?'只顯示進行中':'顯示全部工項'}</button></div>`):'')
+      +fold('mats','材料進場',`<datalist id="xtMatList">${[...known].map(v=>`<option value="${e(v)}">`).join('')}</datalist>
+        <div id="xtMats">${draft.mats.map(matRow).join('')}</div>
+        <div class="quick" id="xtMatQ">${MAT_Q.map(q=>`<button type="button" data-q="${q}">＋${q}</button>`).join('')}</div>
+        <div class="actions"><button class="btn" type="button" id="xtMatAdd">＋ 新增材料</button></div>`)
+      +fold('insp','品管／安全巡檢',`<div id="xtInsp">${draft.insp.map(inspRow).join('')}</div>
+        ${Object.entries(INSP_Q).map(([k,l])=>`<div class="quick xt-iq" data-k="${k}"><span class="muted">${k}</span>${l.map(q=>`<button type="button" data-q="${q}">＋${q}</button>`).join('')}</div>`).join('')}
+        <div class="actions"><button class="btn" type="button" id="xtInspAdd">＋ 新增巡檢項目</button></div>`);
+  }
+  function wire(){
+    const dirty=()=>{ draftDirty=true; updateFoldStatus(); };
+    const wp=()=>{ $$('#xtProg .xt-pr').forEach(row=>{ const it=items().find(i=>i.id===row.dataset.id); if(!it) return; const Q=num(it.qty), q=row.querySelector('.q'), p=row.querySelector('.p');
+      q.oninput=()=>{ if(q.value.trim()===''){ delete draft.prog[it.id]; p.value=''; } else { draft.prog[it.id]=Math.max(0,num(q.value)); p.value=Q?r1(draft.prog[it.id]/Q*100):''; } dirty(); };
+      p.oninput=()=>{ if(p.value.trim()===''){ delete draft.prog[it.id]; q.value=''; } else { draft.prog[it.id]=r3(Math.max(0,Math.min(100,num(p.value)))/100*Q); q.value=draft.prog[it.id]; } dirty(); }; }); };
+    if($('#xtProg')){ wp(); $('#xtPq').oninput=ev=>{ progQ=ev.target.value; $('#xtProg').innerHTML=progRows(); wp(); };
+      $('#xtPall').onclick=()=>{ progAll=!progAll; $('#xtPall').textContent=progAll?'只顯示進行中':'顯示全部工項'; $('#xtProg').innerHTML=progRows(); wp(); }; }
+    const wm=()=>{ $$('#xtMats .xt-mr').forEach(row=>{ const m=draft.mats.find(x=>x.id===row.dataset.id); if(!m) return;
+      row.querySelector('.nm').oninput=ev=>{ m.name=ev.target.value; dirty(); }; row.querySelector('.qt').oninput=ev=>{ m.qty=num(ev.target.value); dirty(); };
+      row.querySelector('.un').oninput=ev=>{ m.unit=ev.target.value; dirty(); }; row.querySelector('.vd').oninput=ev=>{ m.vendor=ev.target.value; dirty(); };
+      row.querySelector('.x').onclick=()=>{ draft.mats=draft.mats.filter(x=>x!==m); row.remove(); dirty(); }; }); };
+    const addMat=(name,unit)=>{ const m={id:uid(),name:name||'',qty:0,unit:unit||'',vendor:''}; draft.mats.push(m); $('#xtMats').insertAdjacentHTML('beforeend',matRow(m)); wm(); dirty(); const i=$('#xtMats').lastElementChild.querySelector(name?'.qt':'.nm'); if(i) i.focus(); };
+    wm(); $('#xtMatAdd').onclick=()=>addMat(''); $$('#xtMatQ [data-q]').forEach(b=>b.onclick=()=>addMat(b.dataset.q,/鋼筋|鋼構/.test(b.dataset.q)?'噸':/混凝土|級配/.test(b.dataset.q)?'m³':/模板|鋼承板/.test(b.dataset.q)?'m²':'式'));
+    const wi=()=>{ $$('#xtInsp .xt-ir').forEach(row=>{ const x=draft.insp.find(v=>v.id===row.dataset.id); if(!x) return;
+      row.querySelector('.kd').onchange=ev=>{ x.kind=ev.target.value; dirty(); }; row.querySelector('.it').oninput=ev=>{ x.item=ev.target.value; dirty(); };
+      row.querySelector('.rs').onchange=ev=>{ x.res=ev.target.value; row.classList.toggle('bad',x.res==='缺失'); dirty(); }; row.querySelector('.nt').oninput=ev=>{ x.note=ev.target.value; dirty(); };
+      row.classList.toggle('bad',x.res==='缺失'); row.querySelector('.x').onclick=()=>{ draft.insp=draft.insp.filter(v=>v!==x); row.remove(); dirty(); }; }); };
+    const addInsp=(kind,item)=>{ const x={id:uid(),kind:kind||'品管',item:item||'',res:'合格',note:''}; draft.insp.push(x); $('#xtInsp').insertAdjacentHTML('beforeend',inspRow(x)); wi(); dirty(); if(!item) $('#xtInsp').lastElementChild.querySelector('.it').focus(); };
+    wi(); $('#xtInspAdd').onclick=()=>addInsp('品管',''); $$('.xt-iq').forEach(g=>g.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>addInsp(g.dataset.k,b.dataset.q)));
+  }
+  function clean(d){
+    d.mats=(d.mats||[]).filter(m=>(m.name||'').trim()).map(m=>({id:m.id||uid(),name:m.name.trim(),qty:num(m.qty),unit:(m.unit||'').trim(),vendor:(m.vendor||'').trim()}));
+    d.insp=(d.insp||[]).filter(x=>(x.item||'').trim()).map(x=>({id:x.id||uid(),kind:x.kind||'品管',item:x.item.trim(),res:x.res||'合格',note:(x.note||'').trim()}));
+    const ids=new Set(items().map(i=>i.id)), P={}; Object.entries(d.prog||{}).forEach(([k,v])=>{ if(ids.has(k)&&isFinite(+v)&&v!=='') P[k]=+v; }); d.prog=P;
+    if(!d.mats.length) delete d.mats; if(!d.insp.length) delete d.insp; if(!Object.keys(P).length) delete d.prog;
+  }
+  function status(){ const d=draft||{}, m=(d.mats||[]).filter(x=>(x.name||'').trim()).length, i=(d.insp||[]).filter(x=>(x.item||'').trim()), bad=i.filter(x=>x.res==='缺失').length, p=Object.keys(d.prog||{}).length;
+    return { prog:[p>0,p?p+' 項':''], mats:[m>0,m?m+' 項':''], insp:[i.length>0,i.length?i.length+' 項'+(bad?`（缺失 ${bad}）`:''):''] }; }
+
+  /* ---------- 設定：預算工項表 ---------- */
+  function parseDate(v){ v=String(v==null?'':v).trim(); if(!v) return '';
+    if(/^\d{5}(\.\d+)?$/.test(v)){ const d=new Date(Date.UTC(1899,11,30)+Math.round(+v)*864e5); return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0'); }
+    let m=v.match(/^(\d{2,4})[\/\-.年](\d{1,2})[\/\-.月](\d{1,2})/); if(m){ let y=+m[1]; if(y<1911) y+=1911; return y+'-'+String(+m[2]).padStart(2,'0')+'-'+String(+m[3]).padStart(2,'0'); }
+    m=v.match(/^(\d{1,2})[\/\-.月](\d{1,2})/); if(m){ const y=+((SITE&&SITE.start)||TODAY).slice(0,4); return y+'-'+String(+m[1]).padStart(2,'0')+'-'+String(+m[2]).padStart(2,'0'); }
+    return ''; }
+  function parseRows(text){ text=text.replace(/\r\n?/g,'\n'); const tab=text.includes('\t'); const rows=[]; let row=[], cur='', q=false;
+    for(let i=0;i<text.length;i++){ const c=text[i]; if(q){ if(c==='"'){ if(text[i+1]==='"'){ cur+='"'; i++; } else q=false; } else cur+=c; }
+      else if(c==='"'&&cur==='') q=true; else if(c===(tab?'\t':',')){ row.push(cur); cur=''; } else if(c==='\n'){ row.push(cur); rows.push(row); row=[]; cur=''; } else cur+=c; }
+    row.push(cur); rows.push(row); return rows.map(r=>r.map(c=>c.trim())).filter(r=>r.some(c=>c)); }
+  function parseBudget(text){ const rows=parseRows(text); if(!rows.length) return [];
+    const hi=rows.findIndex(r=>r.some(c=>/工項|項目|名稱|品名/.test(c))&&r.some(c=>/單位|數量/.test(c))); let col={no:0,name:1,unit:2,qty:3,price:4,ps:5,pe:6}; let body=rows;
+    if(hi>=0){ col={}; rows[hi].forEach((c,i)=>{ const k=/權重|比重/.test(c)?'w':/開始|起始|預定開工/.test(c)?'ps':/完成日|結束|預定完成|完工/.test(c)?'pe':/單價/.test(c)?'price':/複價|金額|小計|總價/.test(c)?'amt':/數量/.test(c)?'qty':/單位/.test(c)?'unit':/工項|項目|名稱|品名|說明/.test(c)?'name':/項次|編號|代碼/.test(c)?'no':''; if(k&&col[k]==null) col[k]=i; }); body=rows.slice(hi+1); }
+    const g=(r,k)=>col[k]==null?'':(r[col[k]]||''); const old=items(); const out=[];
+    body.forEach(r=>{ const name=g(r,'name'); if(!name||/^(合計|小計|總計|總價|稅|營業稅)/.test(name)) return; const qty=num(g(r,'qty')), unit=g(r,'unit'); if(!unit&&!qty) return;
+      let price=num(g(r,'price')); const amt=num(g(r,'amt')); if(!price&&amt&&qty) price=amt/qty; const no=g(r,'no');
+      const ex=old.find(o=>o.name===name&&(o.no||'')===no)||old.find(o=>o.name===name&&!out.some(x=>x.id===o.id));
+      out.push({id:ex?ex.id:uid(),no,name,unit,qty:qty||1,price:r3(price),w:num(g(r,'w')),ps:parseDate(g(r,'ps'))||(ex&&ex.ps)||'',pe:parseDate(g(r,'pe'))||(ex&&ex.pe)||''}); });
+    return out.slice(0,1000); }
+  const BUD_EX='項次\t工項名稱\t單位\t數量\t單價\t預定開始\t預定完成\n1\t地樑鋼筋綁紮\t噸\t85\t32000\t2026/10/12\t2026/11/05\n2\t地樑模板組立\tm²\t1450\t650\t2026/10/20\t2026/11/10';
+  function budgetCard(){ const I=items(), m=mode(), W=weights(), T=I.reduce((s,it)=>s+amtOf(it),0), nd=I.filter(i=>i.ps&&i.pe).length;
+    return `<div class="card form" id="xtBud"><h2>預算工項表</h2>
+      <p class="note">在 Excel 選取整張表（連標題列）複製，貼到下面按「匯入」。欄位：項次、工項名稱、單位、數量、單價、預定開始、預定完成；沒有單價可以改放「權重」。匯入後，填日報會多一區「工項進度」，今日頁會出現進度 % 和 S 曲線，週報月報也會帶入。</p>
+      ${I.length?`<p><b>${I.length}</b> 個工項${m==='amt'?`，合計 <b>${money(T)}</b>`:m==='w'?'，依權重計算':'，沒有單價和權重，每項比重相同'}；${nd} 項有預定日期。</p>
+        <ul class="xt-bl">${I.slice(0,200).map(it=>`<li data-id="${e(it.id)}"><div class="n">${it.no?`<small class="muted">${e(it.no)}</small> `:''}<b>${e(it.name)}</b><span class="muted">${fmtN(num(it.qty))} ${e(it.unit||'')} · 比重 ${(W[it.id]*100).toFixed(1)}%</span></div><label><span>預定開始</span><input type="date" class="xps" value="${it.ps||''}" ${CAN_WRITE?'':'disabled'}></label><label><span>預定完成</span><input type="date" class="xpe" value="${it.pe||''}" ${CAN_WRITE?'':'disabled'}></label></li>`).join('')}</ul>${I.length>200?`<p class="note">只列出前 200 項；其餘工項的日期請在 Excel 改好再匯入。</p>`:''}`:''}
+      ${CAN_WRITE?`<div class="field"><label for="xtBudIn">貼上預算表</label><textarea id="xtBudIn" rows="4" placeholder="${e(BUD_EX)}"></textarea></div>
+      <div class="actions"><button class="btn primary" type="button" id="xtBudGo">匯入</button><label class="btn"><input type="file" accept=".csv,.tsv,.txt,text/csv" id="xtBudFile" hidden>選 CSV 檔</label>${I.length?`<button class="btn danger" type="button" id="xtBudClr">清除預算表</button>`:''}<span class="note" id="xtBudMsg"></span></div>
+      <p class="note">重新匯入時，名稱相同的工項會保留已填的進度和預定日期。</p>`:''}</div>`; }
+  function mountSettings(){ const el=$('#p-settings'); if(!el||!SITE||!CUR&&MODE!=='local') return; const old=$('#xtBud'); if(old) old.remove();
+    const xp=$('#xpCard'); if(xp) xp.insertAdjacentHTML('beforebegin',budgetCard()); else { const lg=el.querySelector('.legal'); if(lg) lg.insertAdjacentHTML('beforebegin',budgetCard()); else el.insertAdjacentHTML('beforeend',budgetCard()); }
+    $$('#xtBud li[data-id]').forEach(tr=>{ const it=items().find(i=>i.id===tr.dataset.id); if(!it) return; tr.querySelector('.xps').onchange=ev=>{ it.ps=ev.target.value; if(it.pe&&it.ps>it.pe){ it.pe=it.ps; tr.querySelector('.xpe').value=it.pe; } saveSite(); }; tr.querySelector('.xpe').onchange=ev=>{ it.pe=ev.target.value; if(it.ps&&it.pe<it.ps){ it.ps=it.pe; tr.querySelector('.xps').value=it.ps; } saveSite(); }; });
+    const go=$('#xtBudGo'); if(!go) return; const msg=$('#xtBudMsg');
+    const run=text=>{ const L=parseBudget(text||''); if(!L.length){ msg.textContent='讀不到工項：請連標題列一起貼上（要有「工項名稱」和「單位」或「數量」欄）。'; return; } SITE.budget=L; saveSite(); toast(`已匯入 ${L.length} 個工項`); mountSettings(); };
+    go.onclick=()=>run($('#xtBudIn').value);
+    $('#xtBudFile').onchange=ev=>{ const f=ev.target.files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>run(String(rd.result)); rd.readAsText(f); };
+    const clr=$('#xtBudClr'); if(clr) clr.onclick=()=>{ if(clr.dataset.arm!=='1'){ clr.dataset.arm='1'; clr.textContent='再按一次確認清除'; setTimeout(()=>{ if(clr.isConnected){ clr.dataset.arm=''; clr.textContent='清除預算表'; } },4000); return; } SITE.budget=[]; saveSite(); toast('已清除預算表（日報裡填過的進度還在）'); mountSettings(); };
+  }
+
+  /* ---------- 週報／月報 ---------- */
+  const chunk=(B,head,rows,n)=>{ n=n||20; for(let i=0;i<rows.length;i+=n) B.push(`<table>${head}${rows.slice(i,i+n).join('')}</table>`); };
+  function blocksPeriod(kind,ds,from,to){
+    const B=[], wk=kind==='week', name=wk?'週報':'月報', cur=currentStage();
+    B.push(`<h1>${e(SITE.name||'')} 施工${name}</h1><div class="by">${e(SITE.company||'')}${SITE.company?' · ':''}期間 ${from.replace(/-/g,'/')}～${to.replace(/-/g,'/')}（${ds.length} 份日報）· 匯出日期 ${TODAY}</div>`);
+    const tw=ds.reduce((s,d)=>s+total(REPORTS[d]),0);
+    B.push(`<h2>工程概要</h2><table><tr><th style="width:18%">工程名稱</th><td style="width:32%">${e(SITE.name||'')}</td><th style="width:18%">承攬廠商</th><td>${e(SITE.company||'—')}</td></tr>
+      <tr><th>開工日</th><td>${SITE.start?SITE.start.replace(/-/g,'/')+`（至 ${fmtShort(to)} 第 ${daysBetween(SITE.start,to)+1} 天）`:'—'}</td><th>預定完工</th><td>${SITE.end?SITE.end.replace(/-/g,'/'):'—'}</td></tr>
+      <tr><th>目前階段</th><td>${e(cur?cur.name:'—')}</td><th>本期出工</th><td>${fmtN(tw)} 工（施工 ${ds.length} 天）</td></tr></table>`);
+    if(hasB()){ const P1=progAt(to), P0=progAt(addDays(from,-1)), a1=actualPct(to,P1), a0=actualPct(addDays(from,-1),P0), hp=hasPlan(), p1=hp?planPct(to):null, m=mode();
+      B.push(`<h2>進度</h2><table><tr><th class="c">預定進度</th><th class="c">實際進度</th><th class="c">差異</th><th class="c">本期完成</th>${m==='amt'?'<th class="c">累計完成金額</th><th class="c">本期完成金額</th>':''}</tr>
+        <tr><td class="c">${hp?pct(p1):'—'}</td><td class="c"><b>${pct(a1)}</b></td><td class="c">${hp?(a1-p1<-0.0005?'落後 ':'超前 ')+pct(Math.abs(a1-p1)):'—'}</td><td class="c">${pct(a1-a0)}</td>${m==='amt'?`<td class="c">${money(doneAmt(to,P1))}</td><td class="c">${money(doneAmt(to,P1)-doneAmt(addDays(from,-1),P0))}</td>`:''}</tr></table>`);
+      B.push(`<div style="margin-top:4px">${curveSVG(to,true)}${legend(true)}</div>`);
+      const ch=items().filter(it=>(+P1[it.id]||0)!==(+P0[it.id]||0));
+      if(ch.length){ B.push(`<h2>本期施作工項</h2>`); chunk(B,`<tr><th>工項</th><th class="c">單位</th><th class="c">契約數量</th><th class="c">本期完成</th><th class="c">累計完成</th><th class="c">完成率</th></tr>`,ch.map(it=>`<tr><td>${e(it.name)}</td><td class="c">${e(it.unit||'')}</td><td class="c">${fmtN(num(it.qty))}</td><td class="c">${fmtN(r3((+P1[it.id]||0)-(+P0[it.id]||0)))}</td><td class="c">${fmtN(r3(+P1[it.id]||0))}</td><td class="c">${(fracOf(it,P1[it.id])*100).toFixed(0)}%</td></tr>`),22); }
+      const lag=lagging(to); if(lag.length){ B.push(`<h2>落後工項</h2>`); chunk(B,`<tr><th>工項</th><th class="c">預定完成率</th><th class="c">實際完成率</th><th class="c">落後</th><th class="c">預定完成日</th></tr>`,lag.slice(0,40).map(x=>`<tr><td>${e(x.it.name)}</td><td class="c">${(x.p*100).toFixed(0)}%</td><td class="c">${(x.a*100).toFixed(0)}%</td><td class="c">${(x.gap*100).toFixed(0)}%</td><td class="c">${fmtShort(x.it.pe)}</td></tr>`),22); } }
+    B.push(`<h2>本期施工紀錄</h2>`);
+    chunk(B,`<tr><th style="width:13%">日期</th><th style="width:11%">天氣</th><th>工作項目</th><th style="width:22%">出工／機具</th></tr>`,ds.map(d=>{ const r=REPORTS[d]; const mt=machTotal(r); return `<tr><td>${fmtShort(d)}（${WD[parseKey(d).getDay()]}）</td><td>${e(wxLabel(r)||'')}</td><td>${dayTaskText(r).map(e).join('<br>')||'—'}</td><td>${fmtN(total(r))} 工${mt?'／'+fmtN(mt)+' 台':''}</td></tr>`; }),wk?7:8);
+    const M=[]; ds.forEach(d=>(REPORTS[d].mats||[]).forEach(m=>M.push([d,m])));
+    if(M.length){ B.push(`<h2>材料進場</h2>`); const sum={}; M.forEach(([d,m])=>{ const k=m.name+'｜'+(m.unit||''); sum[k]=(sum[k]||0)+num(m.qty); });
+      if(!wk||M.length>12) chunk(B,`<tr><th>材料</th><th class="c">本期合計</th><th class="c">單位</th></tr>`,Object.entries(sum).map(([k,v])=>`<tr><td>${e(k.split('｜')[0])}</td><td class="c">${fmtN(r3(v))}</td><td class="c">${e(k.split('｜')[1])}</td></tr>`),24);
+      if(wk||M.length<=40) chunk(B,`<tr><th style="width:13%">日期</th><th>材料</th><th class="c">數量</th><th class="c">單位</th><th>廠商</th></tr>`,M.map(([d,m])=>`<tr><td>${fmtShort(d)}</td><td>${e(m.name)}</td><td class="c">${m.qty?fmtN(m.qty):''}</td><td class="c">${e(m.unit||'')}</td><td>${e(m.vendor||'')}</td></tr>`),22); }
+    const I=[]; ds.forEach(d=>(REPORTS[d].insp||[]).forEach(x=>I.push([d,x])));
+    if(I.length){ const bad=I.filter(([d,x])=>x.res==='缺失'), fix=I.filter(([d,x])=>x.res==='已改善'); B.push(`<h2>品管／安全巡檢</h2><p>本期巡檢 ${I.length} 項：合格 ${I.length-bad.length-fix.length} 項、已改善 ${fix.length} 項、未改善缺失 ${bad.length} 項。</p>`);
+      const show=wk?I:I.filter(([d,x])=>x.res!=='合格'); if(show.length) chunk(B,`<tr><th style="width:13%">日期</th><th style="width:9%">類別</th><th>項目</th><th style="width:11%">結果</th><th>說明／改善措施</th></tr>`,show.map(([d,x])=>`<tr><td>${fmtShort(d)}</td><td>${e(x.kind||'')}</td><td>${e(x.item)}</td><td>${e(x.res||'合格')}</td><td>${e(x.note||'')}</td></tr>`),22); }
+    const P=pours(ds); if(P.length){ B.push(`<h2>混凝土澆置</h2><p>本期澆置 ${P.length} 次，合計約 ${fmtN(r1(P.reduce((s,p)=>s+p.q,0)))} m³。</p>`); chunk(B,`<tr><th>日期</th><th>區域</th><th>強度</th><th>數量</th><th>預拌廠</th></tr>`,P.map(p=>`<tr><td>${fmtShort(p.d)}</td><td>${e(p.zone||'—')}</td><td>${p.s?p.s+' kgf/cm²':'—'}</td><td>${p.about?'約 ':''}${fmtN(p.q)} m³</td><td>${e(p.mix||'—')}</td></tr>`),22); }
+    const map={}, keys=[]; ds.forEach(d=>{ const r=REPORTS[d]; workersRows(r).forEach(([k,v])=>{ if(!map[k]){ map[k]={v:'',sum:0,days:0}; keys.push(k); } map[k].sum+=+v; map[k].days++; const vv=(r.vendors||{})[k]; if(vv) map[k].v=vv; }); });
+    if(keys.length){ B.push(`<h2>出工統計</h2>`); chunk(B,`<tr><th>工種</th><th>廠商／姓名</th><th class="c">出工天數</th><th class="c">本期（工）</th></tr>`,keys.map(k=>`<tr><td>${e(k)}</td><td>${e(map[k].v||(isEngT(k)?SITE.company||'':'—'))}</td><td class="c">${map[k].days}</td><td class="c"><b>${fmtN(map[k].sum)}</b></td></tr>`).concat([`<tr><th colspan="3">合計</th><th class="c">${fmtN(tw)}</th></tr>`]),24); }
+    const mk={}; ds.forEach(d=>machRows(REPORTS[d]).forEach(([k,v])=>{ mk[k]=(mk[k]||0)+(+v); }));
+    if(Object.keys(mk).length){ B.push(`<h2>機具統計</h2>`); chunk(B,`<tr><th>機具</th><th class="c">本期（台次）</th></tr>`,Object.entries(mk).map(([k,v])=>`<tr><td>${e(k)}</td><td class="c">${fmtN(v)}</td></tr>`),24); }
+    const iss=ds.filter(d=>(REPORTS[d].issues||'').trim()).map(d=>`<tr><td style="width:13%">${fmtShort(d)}</td><td>${e(REPORTS[d].issues.trim()).replace(/\n/g,'<br>')}</td></tr>`);
+    if(iss.length){ B.push(`<h2>注意事項與待解決問題</h2>`); chunk(B,'',iss,10); }
+    const last=REPORTS[ds[ds.length-1]], nx=((last&&last.tasks)||[]).filter(t=>t.status==='next').map(t=>(zoneName(t.zone)?zoneName(t.zone)+' ':'')+t.text);
+    const nf=addDays(to,1), nt=addDays(to,wk?7:31), up=items().filter(it=>it.ps&&it.pe&&it.ps<=nt&&it.pe>=nf&&fracOf(it,progAt(to)[it.id])<1).slice(0,14).map(it=>`${it.name}（${fmtShort(it.ps)}–${fmtShort(it.pe)}）`);
+    if(nx.length||up.length) B.push(`<h2>${wk?'下週':'下月'}預定</h2><ul>${nx.concat(up.filter(u=>!nx.includes(u))).map(x=>`<li>${e(x)}</li>`).join('')}</ul>`);
+    B.push(`<table style="margin-top:14px"><tr><th class="c" style="width:33%">工地主任</th><th class="c" style="width:33%">專案經理</th><th class="c">業主／監造</th></tr><tr><td style="height:58px"></td><td></td><td></td></tr></table>`);
+    return B;
+  }
+  const pubPct=d=>hasB()?{plan:hasPlan()?pct(planPct(d)):'',act:pct(actualPct(d))}:{plan:'',act:''};
+  const pubMats=d=>{ const cum={}; sortedDates().filter(x=>x<=d).forEach(x=>(REPORTS[x].mats||[]).forEach(m=>{ const k=m.name+'｜'+(m.unit||''); cum[k]=(cum[k]||0)+num(m.qty); })); return ((REPORTS[d]||{}).mats||[]).map(m=>[m.name,m.unit||'','',m.qty?fmtN(m.qty):'',fmtN(r3(cum[m.name+'｜'+(m.unit||'')]||0)),m.vendor||'']); };
+  const pubItems=d=>{ const P1=progAt(d), P0=progAt(addDays(d,-1)); return items().filter(it=>(+P1[it.id]||0)!==(+P0[it.id]||0)).map(it=>[it.name,it.unit||'',fmtN(num(it.qty)),fmtN(r3((+P1[it.id]||0)-(+P0[it.id]||0))),fmtN(r3(+P1[it.id]||0)),'']); };
+  async function blocksPdf(blocks,foot){
+    await loadPdfLibs(); if(document.fonts&&document.fonts.ready) await document.fonts.ready;
+    if(!document.getElementById('xpCss')){ const st=document.createElement('style'); st.id='xpCss'; st.textContent=XP_CSS; document.head.appendChild(st); }
+    const host=document.createElement('div'); host.className='xp'; document.body.appendChild(host); const pages=[];
+    const newPage=()=>{ const pg=document.createElement('div'); pg.className='pg'; const inner=document.createElement('div'); inner.className='in'; pg.appendChild(inner); host.appendChild(pg); pages.push(pg); return inner; };
+    const maxH=XP_H-XP_PAD-44;
+    try{ let cur=newPage(); blocks.forEach(h=>{ const b=document.createElement('div'); b.innerHTML=h; b.style.marginBottom='6px'; cur.appendChild(b); if(cur.scrollHeight>maxH&&cur.children.length>1){ cur.removeChild(b); cur=newPage(); cur.appendChild(b); } });
+      pages.forEach((pg,i)=>{ const ft=document.createElement('div'); ft.className='ft'; ft.innerHTML=`<span>${e(foot||SITE.name||'')}</span><span>第 ${i+1} 頁／共 ${pages.length} 頁</span>`; pg.appendChild(ft); });
+      const { jsPDF }=window.jspdf; const pdf=new jsPDF({unit:'mm',format:'a4',compress:true});
+      for(let i=0;i<pages.length;i++){ const cv=await window.html2canvas(pages[i],{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false}); if(i) pdf.addPage(); pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',0,0,210,297); }
+      return pdf.output('blob'); } finally { host.remove(); }
+  }
+  async function deliver(blob,fn,msg,ok){ const dl=MODE==='local'?null:await useCap('downloads');
+    if(dl){ try{ await dl.save({filename:fn,data:blob}); msg.textContent=ok; } catch(err){ msg.textContent=err&&err.code==='declined'?'已取消下載':'下載失敗，請再試一次'; } }
+    else { const u=URL.createObjectURL(blob); msg.innerHTML=`${e(ok)} <a href="${u}" target="_blank" rel="noopener" download="${e(fn)}">開啟 PDF</a>`; } }
+  const weekOf=k=>{ const d=parseKey(k), off=(d.getDay()+6)%7; const a=addDays(k,-off); return [a,addDays(a,6)]; };
+  const monthOf=k=>{ const d=parseKey(k); return [keyOf(new Date(d.getFullYear(),d.getMonth(),1)),keyOf(new Date(d.getFullYear(),d.getMonth()+1,0))]; };
+  async function quickReport(kind,btn,msg){ const [from,to]=(kind==='week'?weekOf:monthOf)(selDate||TODAY); const ds=sortedDates().filter(d=>d>=from&&d<=to);
+    if(!ds.length){ msg.textContent=`${fmtShort(from)}–${fmtShort(to)} 沒有日報`; return; } btn.disabled=true; msg.innerHTML='<span class="spin"></span> 正在產生 PDF…';
+    try{ const blob=await blocksPdf(blocksPeriod(kind,ds,from,to)); await deliver(blob,`${SITE.name||'工地'}_${kind==='week'?'週報':'月報'}_${from.replace(/-/g,'')}-${to.replace(/-/g,'')}.pdf`,msg,`已產生 ${fmtShort(from)}–${fmtShort(to)} 的${kind==='week'?'週報':'月報'}。`); }
+    catch(err){ console.error(err); msg.textContent='產生 PDF 失敗：'+(err&&err.message||err); } btn.disabled=false; }
+
+  /* ---------- 行政表單 ---------- */
+  const FORMS={
+    meet:{name:'會議紀錄',f:[['title','會議名稱'],['place','地點'],['host','主持人'],['who','出席人員','ta'],['topic','討論事項','ta'],['res','決議事項','ta'],['todo','待辦事項與負責人','ta']],sign:['主持人','紀錄']},
+    recv:{name:'材料驗收單',f:[['mat','材料名稱'],['spec','規格／型號'],['qty','數量與單位'],['vendor','供應商'],['doc','出廠證明／檢驗文件'],['res','驗收結果','sel',['合格','不合格','待複驗']],['note','說明','ta']],sign:['驗收人','供應商','工地主任']},
+    memo:{name:'工作聯絡單',f:[['to','受文者'],['subj','主旨'],['body','內容','ta'],['due','希望回覆日期','date'],['reply','回覆內容','ta']],sign:['發文者','受文者簽收']},
+    chg:{name:'變更申請單',f:[['item','變更項目'],['from','原設計／原做法','ta'],['to','變更後','ta'],['why','變更原因','ta'],['days','工期影響'],['cost','金額影響']],sign:['申請人','工地主任','業主／監造']},
+    labor:{name:'點工簽收單',f:[['vendor','廠商'],['trade','工種'],['n','人數'],['hrs','工時'],['work','工作內容','ta'],['price','單價'],['amt','金額']],sign:['廠商簽收','工地主任']} };
+  let edForm=null;
+  const formTitle=x=>{ const T=FORMS[x.type]; return (x.f&&x.f[T.f[0][0]])||'（未填）'; };
+  function formBlocks(x){ const T=FORMS[x.type]; const no=x.date.replace(/-/g,'')+'-'+String(((SITE.forms||[]).filter(v=>v.type===x.type&&v.date===x.date).findIndex(v=>v.id===x.id))+1).padStart(2,'0');
+    return [`<div style="text-align:center;font-size:12px;color:#444">${e(SITE.company||'')}</div><h1 style="text-align:center;letter-spacing:.3em;margin:4px 0 10px">${T.name}</h1>
+      <table><tr><th style="width:18%">工程名稱</th><td>${e(SITE.name||'')}</td><th style="width:12%">日期</th><td style="width:20%">${x.date.replace(/-/g,'/')}</td></tr><tr><th>編號</th><td colspan="3">${no}</td></tr>
+      ${T.f.map(([k,l,t])=>`<tr><th>${l}</th><td colspan="3" style="${t==='ta'?'height:86px;':''}white-space:pre-wrap;font-size:12px">${e((x.f||{})[k]||'')}</td></tr>`).join('')}</table>`,
+      `<table style="margin-top:10px"><tr>${T.sign.map(s=>`<th class="c">${s}</th>`).join('')}</tr><tr>${T.sign.map(()=>`<td style="height:64px"></td>`).join('')}</tr></table>`]; }
+  function formsCard(){ const L=((SITE&&SITE.forms)||[]).slice().sort((a,b)=>a.date<b.date?1:-1); const [wa,wb]=weekOf(selDate||TODAY), [ma]=monthOf(selDate||TODAY);
+    return `<div class="card form xt-card" id="xtForms"><h2>週報、月報與表單</h2>
+      <p class="note">週報和月報直接從日報彙整，不用另外填。以目前選的日期（${fmtShort(selDate||TODAY)}）所在的那一週、那個月為準。</p>
+      <div class="actions"><button class="btn primary" type="button" id="xtWk">週報 PDF（${fmtShort(wa)}–${fmtShort(wb)}）</button><button class="btn primary" type="button" id="xtMo">月報 PDF（${parseKey(ma).getMonth()+1} 月）</button></div><p class="note" id="xtRepMsg" aria-live="polite"></p>
+      <h3 class="xt-h3">行政表單</h3>
+      ${CAN_WRITE?`<div class="quick">${Object.entries(FORMS).map(([k,T])=>`<button type="button" data-new="${k}">＋${T.name}</button>`).join('')}</div>`:''}
+      <div id="xtFormEd"></div>
+      ${L.length?`<ul class="xt-fl">${L.map(x=>`<li data-id="${x.id}"><span class="d">${fmtShort(x.date)}</span><span class="t"><b>${FORMS[x.type].name}</b> ${e(formTitle(x))}</span><span class="a">${CAN_WRITE?`<button type="button" class="btn small" data-ed>編輯</button>`:''}<button type="button" class="btn small" data-pdf>PDF</button></span></li>`).join('')}</ul>`:`<p class="muted">還沒有表單。</p>`}
+      <p class="note" id="xtFormMsg" aria-live="polite"></p></div>`; }
+  function editorHTML(x){ const T=FORMS[x.type]; return `<div class="xt-ed"><h3 class="xt-h3">${T.name}</h3><div class="field"><label for="xtF_date">日期</label><input type="date" id="xtF_date" value="${x.date}"></div>
+      ${T.f.map(([k,l,t,o])=>`<div class="field"><label for="xtF_${k}">${l}</label>${t==='ta'?`<textarea id="xtF_${k}" rows="3">${e((x.f||{})[k]||'')}</textarea>`:t==='sel'?`<select id="xtF_${k}">${o.map(v=>`<option${(x.f||{})[k]===v?' selected':''}>${v}</option>`).join('')}</select>`:`<input type="${t==='date'?'date':'text'}" id="xtF_${k}" value="${e((x.f||{})[k]||'')}">`}</div>`).join('')}
+      <div class="actions"><button class="btn primary" type="button" id="xtFSave">儲存</button><button class="btn" type="button" id="xtFPdf">儲存並匯出 PDF</button><button class="btn" type="button" id="xtFCancel">取消</button>${(SITE.forms||[]).some(v=>v.id===x.id)?`<button class="btn danger" type="button" id="xtFDel">刪除</button>`:''}</div></div>`; }
+  async function formPdf(x,msg){ msg.innerHTML='<span class="spin"></span> 正在產生 PDF…'; try{ const blob=await blocksPdf(formBlocks(x)); await deliver(blob,`${SITE.name||'工地'}_${FORMS[x.type].name}_${x.date.replace(/-/g,'')}.pdf`,msg,`已產生${FORMS[x.type].name}。`); }catch(err){ console.error(err); msg.textContent='產生 PDF 失敗：'+(err&&err.message||err); } }
+  function mountHistory(){ const el=$('#p-history'); if(!el||!SITE) return; const old=$('#xtForms'); if(old) old.remove(); el.insertAdjacentHTML('afterbegin',formsCard());
+    const msg=$('#xtRepMsg'), fm=$('#xtFormMsg'); $('#xtWk').onclick=ev=>quickReport('week',ev.currentTarget,msg); $('#xtMo').onclick=ev=>quickReport('month',ev.currentTarget,msg);
+    const open=x=>{ edForm=x; const box=$('#xtFormEd'); box.innerHTML=editorHTML(x); const T=FORMS[x.type];
+      const read=()=>{ x.date=$('#xtF_date').value||TODAY; x.f={}; T.f.forEach(([k])=>{ const v=$('#xtF_'+k).value.trim(); if(v) x.f[k]=v; }); };
+      const store=()=>{ read(); SITE.forms=(SITE.forms||[]).filter(v=>v.id!==x.id).concat([x]); saveSite(); };
+      $('#xtFSave').onclick=()=>{ store(); edForm=null; toast('已儲存'+T.name); mountHistory(); };
+      $('#xtFPdf').onclick=async()=>{ store(); edForm=null; mountHistory(); await formPdf(x,$('#xtFormMsg')); };
+      $('#xtFCancel').onclick=()=>{ edForm=null; box.innerHTML=''; };
+      const del=$('#xtFDel'); if(del) del.onclick=()=>{ if(del.dataset.arm!=='1'){ del.dataset.arm='1'; del.textContent='再按一次確認刪除'; return; } SITE.forms=(SITE.forms||[]).filter(v=>v.id!==x.id); saveSite(); edForm=null; toast('已刪除'); mountHistory(); };
+      box.scrollIntoView({block:'nearest'}); };
+    $$('#xtForms [data-new]').forEach(b=>b.onclick=()=>open({id:uid(),type:b.dataset.new,date:selDate||TODAY,f:{}}));
+    $$('#xtForms .xt-fl li').forEach(li=>{ const x=(SITE.forms||[]).find(v=>v.id===li.dataset.id); if(!x) return; const ed=li.querySelector('[data-ed]'); if(ed) ed.onclick=()=>open(JSON.parse(JSON.stringify(x))); li.querySelector('[data-pdf]').onclick=()=>formPdf(x,fm); });
+    if(edForm) open(edForm);
+  }
+  const CSS=`.xt-card h2 small{font-weight:400;font-size:13px}.xt-t{margin:8px 0 10px}.xt-t .v{font-size:22px}.xt-t .xt-m{font-size:16px}
+  .xt-bad .v{color:#D64545}.xt-ok .v{color:#2E9E5B}.xt-lg{font-size:12px;opacity:.85;margin:2px 0 6px}
+  .xt-h3{font-size:14px;margin:14px 0 6px}.xt-lag,.xt-ul,.xt-fl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+  .xt-lag li{display:grid;grid-template-columns:minmax(0,1fr) 90px auto;gap:8px;align-items:center;font-size:13px}.xt-lag .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .xt-lag .b{position:relative;height:8px;border-radius:4px;background:color-mix(in srgb,currentColor 14%,transparent)}.xt-lag .b i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:#D64545}.xt-lag .b u{position:absolute;top:-3px;bottom:-3px;width:2px;background:currentColor}
+  .xt-lag .v{font-size:12px;opacity:.8;white-space:nowrap}.xt-ul li{font-size:14px;line-height:1.5}
+  .xt-tag{display:inline-block;font-size:12px;padding:0 7px;border-radius:999px;margin-right:6px;border:1px solid currentColor}.xt-tag.bad{color:#D64545}.xt-tag.ok{color:#2E9E5B}.xt-tag.fix{color:#C98A00}
+  .xt-pr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.xt-pr .n{min-width:0}.xt-pr .n b{display:block;font-size:14px}.xt-pr .n small{opacity:.7;font-size:12px}
+  .xt-pr label{display:flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap}.xt-pr input{width:92px;text-align:right;padding:8px 10px}.xt-pr .p{width:72px}
+  .xt-row{display:grid;gap:6px;margin-bottom:10px;align-items:center}.xt-mr{grid-template-columns:minmax(0,2.2fr) minmax(0,1fr) minmax(0,.8fr) minmax(0,1.4fr) 40px;grid-template-areas:"nm qt un vd x"}.xt-ir{grid-template-columns:84px minmax(0,1.6fr) 96px minmax(0,1.6fr) 40px;grid-template-areas:"kd it rs nt x"}
+  .xt-row .nm{grid-area:nm}.xt-row .qt{grid-area:qt}.xt-row .un{grid-area:un}.xt-row .vd{grid-area:vd}.xt-row .kd{grid-area:kd}.xt-row .it{grid-area:it}.xt-row .rs{grid-area:rs}.xt-row .nt{grid-area:nt}.xt-row .x{grid-area:x}
+  .xt-row .x{height:42px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit}.xt-ir.bad .rs{border-color:#D64545;color:#D64545}
+  .xt-iq{margin-top:6px;align-items:center}.xt-iq .muted{font-size:12px;margin-right:2px}
+  .xt-bl{list-style:none;margin:8px 0;padding:0 10px;max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:12px}.xt-bl li{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;padding:10px 0;border-top:1px solid var(--line)}.xt-bl li:first-child{border-top:0}.xt-bl .n{grid-column:1/-1;font-size:14px}.xt-bl .n span{display:block;font-size:12px}.xt-bl label{display:flex;flex-direction:column;gap:3px;font-size:12px;min-width:0}
+  .xt-fl li{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.xt-fl .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xt-fl .a{display:flex;gap:6px}
+  .xt-ed{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;display:flex;flex-direction:column;gap:10px}
+  @media (max-width:760px){ .xt-t{grid-template-columns:repeat(2,minmax(0,1fr))!important} .xt-pr{grid-template-columns:1fr 1fr}.xt-pr .n{grid-column:1/-1} .xt-pr input{width:100%}.xt-pr label{min-width:0}
+    .xt-mr{grid-template-columns:1fr 1fr 40px;grid-template-areas:"nm nm x" "qt un un" "vd vd vd"} .xt-ir{grid-template-columns:1fr 1fr 40px;grid-template-areas:"it it x" "kd rs rs" "nt nt nt"} .xt-row{padding-bottom:10px;border-bottom:1px dashed var(--line)}
+    .xt-lag li{grid-template-columns:minmax(0,1fr) 70px;row-gap:0;padding-bottom:4px}.xt-lag .v{grid-column:1/-1} }`;
+  { const st=document.createElement('style'); st.textContent=CSS; document.head.appendChild(st); }
+  return {folds,wire,clean,status,mountToday,mountSettings,mountHistory,blocksPeriod,pubPct,pubMats,pubItems,progAt,actualPct,planPct,parseBudget,items,weekOf,monthOf,formBlocks,blocksPdf};
+})();
+/* hook the pages: these are plain function declarations in the main script, so wrapping them here keeps the main code untouched */
+{ const rt=renderToday; renderToday=function(){ const v=rt.apply(this,arguments); try{ XT.mountToday(); }catch(err){ console.error(err); } return v; };
+  const rh=renderHistory; renderHistory=function(){ const v=rh.apply(this,arguments); try{ XT.mountHistory(); }catch(err){ console.error(err); } return v; };
+  const rs=renderSettings; renderSettings=function(){ const v=rs.apply(this,arguments); try{ XT.mountSettings(); }catch(err){ console.error(err); } return v; };
+  const fs=foldStatus; foldStatus=function(){ return Object.assign(fs.apply(this,arguments),XT.status()); };
+  const rd=reportDiff; reportDiff=function(a,b){ const out=rd.apply(this,arguments); if(a){ const j=x=>JSON.stringify(x||null); if(j(a.mats)!==j(b.mats)) out.push('修改材料進場'); if(j(a.insp)!==j(b.insp)) out.push('修改巡檢紀錄'); if(j(a.prog)!==j(b.prog)) out.push('修改工項進度'); } return out; }; }
+/*XT-END*/
 init();
 })();
 </script>
