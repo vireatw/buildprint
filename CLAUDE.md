@@ -91,3 +91,7 @@ No network on Claude's side is guaranteed, so test with a fake Firebase: serve t
 ## 紀錄頁搜尋（HQ）
 - `每日日報` card has a search bar (`hqBoxHTML`, `#hqIn`) with a tap-to-pick dropdown (`#hqDD`): suggestions come from every report — 工班 (workers/machines keys), 廠商 (vendors), 工項 (task text) — with a day count. State `HQ={q,pick}` survives re-render.
 - Typing filters the list live by text; picking a suggestion filters exactly, shows that crew's tasks and its own headcount (台 for machines). `hqWire` rebuilds only `#hqList` so the input keeps focus.
+
+## 未來預定工項（FP）
+- 今日 page: card renamed 「明日預定工項」; new card 「未來預定工項」 (`fpCardHTML`, `fpWire`, wired from the XT renderToday wrapper).
+- Stored in `SITE.plans=[{id,date,text,trade}]` (date may be empty = 日期未定). Items dated the day after `selDate` show in 明日預定工項 (unless the report already has the same text as a `next` task); later ones stay in 未來預定工項 with 「N 天後」.

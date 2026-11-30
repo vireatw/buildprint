@@ -908,6 +908,18 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
 .hqinfo{font-size:12.5px;color:var(--muted);padding:6px 2px 0;min-height:0}
 .hqinfo:empty{display:none}
 .hist .hqnone{padding:18px 0;color:var(--muted);font-size:14px;text-align:center}
+
+/* future plans */
+.fpl .fpi{align-items:flex-start;gap:12px}
+.fpd{flex:none;width:84px}
+.fpd b{display:block;font-size:14.5px;white-space:nowrap}
+.fpd small{display:block;font-size:12px;color:var(--muted)}
+.fpx{flex:none;width:28px;height:28px;border-radius:50%;background:var(--fill,rgba(120,120,128,.14));color:var(--muted);font-size:12px;line-height:28px;text-align:center;padding:0}
+.fpnew{margin-top:10px;width:100%}
+.fpf{display:flex;flex-direction:column;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.fpf .fpr{display:flex;gap:8px}
+.fpf .fpr>*{flex:1;min-width:0}
+.fpf input,.fpf select{height:44px;font-size:16px;width:100%}
 </style>
 </head>
 <body>
@@ -1643,7 +1655,8 @@ function renderToday(){
       ${photoCard}
     </div><div class="col">
       <div class="card"><h2>出工明細<span class="k">${r?n+' 人':''}</span></h2>${crewHTML(r)}</div>
-      <div class="card"><h2>明日預定</h2>${nexts.length?`<ul class="tasks">${nexts.map(taskLi).join('')}</ul>`:'<div class="empty">沒有資料</div>'}</div>
+      <div class="card"><h2>明日預定工項</h2>${nexts.length||fpTomorrow().length?`<ul class="tasks">${nexts.map(taskLi).join('')}${fpTomorrow().map(fpLi).join('')}</ul>`:'<div class="empty">沒有資料</div>'}</div>
+      ${fpCardHTML()}
       ${r&&r.issues?`<div class="card"><h2>注意事項／問題</h2><p class="issues">${esc(r.issues)}</p></div>`:''}
       <div class="card"><h2>近期出工</h2>${chartHTML()}</div>
       ${CAN_WRITE&&r?`<button class="btn" id="editThis">修改這天的日報</button>`:''}
@@ -2468,6 +2481,36 @@ function hqWire(el){
   const on=!!(HQ.q||HQ.pick); if(on){ const n=el.querySelectorAll('#hqList [data-d]').length; info.textContent=(HQ.pick?HQ_TAG[HQ.pick.type]+'「'+HQ.pick.name+'」':'「'+HQ.q+'」')+' · '+n+' 天'; }
 }
 /*HQ-END*/
+/*FP-BEGIN 未來預定工項：SITE.plans=[{id,date,text,trade}]，日期到了前一天會出現在「明日預定工項」 */
+let FPD={date:'',text:'',trade:'',open:false};
+const fpNext=(k,n)=>{ const d=parseKey(k); d.setDate(d.getDate()+n); return keyOf(d); };
+const fpAll=()=>(SITE&&Array.isArray(SITE.plans)?SITE.plans:[]).filter(x=>x&&x.text);
+function fpTomorrow(){ const t=fpNext(selDate,1), r=REPORTS[selDate], have=new Set(((r&&r.tasks)||[]).filter(x=>x.status==='next').map(x=>x.text)); return fpAll().filter(x=>x.date===t&&!have.has(x.text)); }
+function fpFuture(){ const t=fpNext(selDate,1); return fpAll().filter(x=>!x.date||x.date>t).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')); }
+const fpLi=x=>`<li><span class="st next">預定</span><span class="tx">${esc(x.text)}${x.trade?`<small class="tby">${esc(x.trade)}</small>`:''}</span></li>`;
+function fpCardHTML(){
+  const fs=fpFuture(), base=selDate;
+  const days=k=>Math.round((parseKey(k)-parseKey(base))/864e5);
+  const rows=fs.map(x=>`<li class="fpi"><span class="fpd">${x.date?`<b>${fmtShort(x.date)}（${WD[parseKey(x.date).getDay()]}）</b><small>${days(x.date)} 天後</small>`:'<b>日期未定</b>'}</span><span class="tx">${esc(x.text)}${x.trade?`<small class="tby">${esc(x.trade)}</small>`:''}</span>${CAN_WRITE?`<button type="button" class="fpx" data-fpdel="${esc(x.id)}" aria-label="刪除">✕</button>`:''}</li>`).join('');
+  const trades=[...new Set((SITE.trades||[]).concat(SITE.machines||[]))];
+  const form=CAN_WRITE?(FPD.open?`<div class="fpf"><div class="fpr"><input type="date" id="fpDate" value="${esc(FPD.date||fpNext(base,2))}" min="${fpNext(base,1)}"><select id="fpTrade"><option value="">工班（可不選）</option>${trades.map(t=>`<option${FPD.trade===t?' selected':''}>${esc(t)}</option>`).join('')}</select></div><input type="text" id="fpText" placeholder="工項，例如：鋼構進場吊裝" value="${esc(FPD.text)}" enterkeyhint="done" autocomplete="off"><div class="fpr"><button type="button" class="btn small" id="fpCancel">取消</button><button type="button" class="btn small primary" id="fpAdd">加入</button></div></div>`:`<button type="button" class="btn small fpnew" id="fpOpen">＋ 新增預定工項</button>`):'';
+  return `<div class="card" id="fpCard"><h2>未來預定工項<span class="k">${fs.length?fs.length+' 項':''}</span></h2>${fs.length?`<ul class="tasks fpl">${rows}</ul>`:'<div class="empty">沒有資料</div>'}${form}</div>`;
+}
+function fpWire(){
+  const c=document.querySelector('#fpCard'); if(!c) return;
+  const q=x=>c.querySelector(x), keep=()=>{ const d=q('#fpDate'), t=q('#fpText'), tr=q('#fpTrade'); if(d) FPD.date=d.value; if(t) FPD.text=t.value; if(tr) FPD.trade=tr.value; };
+  const redo=()=>{ c.outerHTML=fpCardHTML(); fpWire(); };
+  const o=q('#fpOpen'); if(o) o.onclick=()=>{ FPD.open=true; redo(); const t=document.querySelector('#fpText'); if(t) t.focus(); };
+  const ca=q('#fpCancel'); if(ca) ca.onclick=()=>{ FPD={date:'',text:'',trade:'',open:false}; redo(); };
+  ['#fpDate','#fpText','#fpTrade'].forEach(k=>{ const e=q(k); if(e) e.oninput=keep; });
+  const add=()=>{ keep(); const text=(FPD.text||'').trim(); if(!text){ const t=q('#fpText'); if(t) t.focus(); return; }
+    SITE.plans=fpAll().concat([{id:'fp'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),date:FPD.date||'',text,trade:FPD.trade||''}]);
+    FPD={date:FPD.date,text:'',trade:'',open:true}; const pr=saveSite(); if(pr&&pr.then) pr.then(()=>renderToday()); renderToday(); };
+  const ad=q('#fpAdd'); if(ad) ad.onclick=add;
+  const tx=q('#fpText'); if(tx) tx.onkeydown=e=>{ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); add(); } };
+  c.querySelectorAll('[data-fpdel]').forEach(b=>b.onclick=()=>{ const x=fpAll().find(v=>v.id===b.dataset.fpdel); if(!x) return; if(!confirm('刪除「'+x.text+'」？')) return; SITE.plans=fpAll().filter(v=>v.id!==x.id); const pr=saveSite(); if(pr&&pr.then) pr.then(()=>renderToday()); renderToday(); });
+}
+/*FP-END*/
 
 /* ============ SETTINGS ============ */
 let zoneDrawMode=false;
@@ -5933,7 +5976,7 @@ const XT=(()=>{
   return {folds,wire,clean,status,mountToday,mountSettings,mountHistory,blocksPeriod,pubPct,pubMats,pubItems,progAt,actualPct,planPct,parseBudget,items,weekOf,monthOf,formBlocks,blocksPdf};
 })();
 /* hook the pages: these are plain function declarations in the main script, so wrapping them here keeps the main code untouched */
-{ const rt=renderToday; renderToday=function(){ const v=rt.apply(this,arguments); try{ XT.mountToday(); }catch(err){ console.error(err); } return v; };
+{ const rt=renderToday; renderToday=function(){ const v=rt.apply(this,arguments); try{ XT.mountToday(); }catch(err){ console.error(err); } try{ fpWire(); }catch(err){ console.error(err); } return v; };
   const rh=renderHistory; renderHistory=function(){ const v=rh.apply(this,arguments); try{ XT.mountHistory(); }catch(err){ console.error(err); } return v; };
   const rs=renderSettings; renderSettings=function(){ const v=rs.apply(this,arguments); try{ XT.mountSettings(); }catch(err){ console.error(err); } return v; };
   const fs=foldStatus; foldStatus=function(){ return Object.assign(fs.apply(this,arguments),XT.status()); };
