@@ -70,7 +70,7 @@ function toolFor(act){ const hand=grp(), ground=grp(); let fx=null;
   case 'flag': hand.add(B(0.03,0.2,0.03,'#FF5A1F',0.02,-0.12,0)); break;
   case 'inspect': hand.add(B(0.02,0.2,0.15,'#FFF7E0',0.05,-0.02,0)); break;
   case 'vib': { hand.add(B(0.05,0.55,0.05,'#22282E',0.1,-0.27,0)); hand.add(B(0.07,0.24,0.07,'#C9CED2',0.1,-0.66,0)); const h=B(0.5,0.035,0.035,'#22282E',-0.2,0.02,0.16); h.rotation.y=0.5; ground.add(h); ground.add(B(0.2,0.16,0.14,'#E0A020',-0.5,0.08,0.3)); break; }   // 震動棒: rubber hose down into the concrete with the steel head, the motor on the ground behind
-  case 'spread': { const p=B(0.03,1.05,0.03,'#A0703C',0.3,-0.32,0); p.rotation.z=0.7; hand.add(p); hand.add(B(0.06,0.11,0.95,'#F1F3F4',0.66,-0.71,0)); hand.add(B(0.03,0.03,0.5,'#6F7A84',0.6,-0.64,0)); break; }   // 搗築: 水泥刮平器 — long handle with a wide aluminium blade pushed and pulled over the fresh concrete
+  case 'spread': { fx=grp(); const bl=B(0.06,0.11,0.95,'#F1F3F4',0,0.055,0), nk=B(0.03,0.03,0.5,'#6F7A84',-0.04,0.1,0), hd=B(0.03,1,0.03,'#A0703C',0,0,0); fx.add(bl); fx.add(nk); fx.add(hd); fx.userData.p={bl,nk,hd}; ground.add(fx); break; }   // 搗築: 水泥刮平器 — the wide blade stays flat on the fresh concrete and slides out and back; the handle runs from the blade up to the hands
   case 'screed': { fx=B(0.08,0.04,1.5,'#D9B26A',0.5,0.05,0); ground.add(fx); const sh=B(0.5,0.012,1.5,'#B4B6B0',0.2,0.012,0,{transparent:true,opacity:0.55}); sh.castShadow=false; ground.add(sh); break; }   // 刮尺: a straightedge drawn back and forth over the fresh surface, struck-off concrete behind it
   case 'rake': { const p=B(0.025,0.85,0.025,'#A0703C',0.24,-0.28,0); p.rotation.z=0.7; hand.add(p); hand.add(B(0.04,0.04,0.34,'#7C8791',0.55,-0.6,0)); break; }   // 整平: long handle, flat steel head
   case 'broom': { const p=B(0.025,0.75,0.025,'#A0703C',0.2,-0.24,0); p.rotation.z=0.7; hand.add(p); hand.add(B(0.1,0.06,0.22,'#D8B25A',0.48,-0.52,0)); break; }
@@ -109,6 +109,7 @@ function buildPerson(w){
   g.scale.setScalar(1.18*(w.sz||1));
   g.userData={body,legL,legR,armR,armL,handR,head,visor,plank,pipe,bag,groundSlot,seat,tool:null,toolKey:'',heading:(w.flip?2.4:0.7)+w.ph,eng};
   return g; }
+const _v1=new T.Vector3(), _v2=new T.Vector3(), _up=new T.Vector3(0,1,0);
 function poseOf(w,inYard){ const walking=w.state==='walk'; if(w.state==='rest') return 'rest';
   if(walking) return w.carry?'carry':w.pipe?'pipe':'walk';
   if(w.carry) return 'carry'; if(w.pipe) return 'pipe';
@@ -147,6 +148,9 @@ function animPerson(g,w,t,dt,st,inYard,view){ const u=g.userData, T0=t+w.ph, pos
     else if(a==='spray'){ fx.children.forEach((s,i)=>{ const k=((T0*1.6)+i/7)%1; s.position.set(k*0.6,(i%3-1)*k*0.14,((i*7)%5-2)*k*0.07); s.scale.setScalar(0.05+k*0.12); }); }
     else if(a==='hose'){ fx.children.forEach((s,i)=>{ const k=((t*1.8)+i/7)%1; s.position.set(0.1+k*0.85,Math.sin(k*Math.PI)*0.25-k*0.25,0); }); }
     else if(a==='float'||a==='waterproof'){ fx.position.x=0.7+Math.sin(T0*(a==='float'?3.5:2.6))*0.14; }
+    else if(a==='spread'){ const r=(1-Math.cos(T0*2.4))/2, bx=0.6+r*0.5, d=fx.userData.p; d.bl.position.x=bx; d.nk.position.x=bx-0.04;
+      u.handR.updateWorldMatrix(true,false); u.groundSlot.updateWorldMatrix(true,false); const hp=u.groundSlot.worldToLocal(u.handR.getWorldPosition(_v1)), dir=_v2.set(bx-0.04-hp.x,0.1-hp.y,-hp.z), L=dir.length()||1; dir.multiplyScalar(1/L);
+      d.hd.scale.y=L+0.3; d.hd.position.set(hp.x+dir.x*(L-0.3)/2,hp.y+dir.y*(L-0.3)/2,hp.z+dir.z*(L-0.3)/2); d.hd.quaternion.setFromUnitVectors(_up,dir); }
     else if(a==='screed'){ fx.position.z=Math.sin(T0*4.2)*0.16; }
     else if(a==='wire'){ fx.rotation.z=T0*3; } }
 }
