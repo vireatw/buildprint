@@ -3439,9 +3439,9 @@ function simBuild(r){
     const started=z=>!z||startedAll||startedIds.has(z.id)||startedIds.has('n:'+z.name);
     // 工序 is one-way: what the 日報 of earlier days already finished is never done again (unless it is broken out: 打除／敲除).
     // 0 nothing · 1 地樑鋼筋 · 2 地樑模板 · 3 地樑澆置 · 4 地樑拆模 · 5 回填 · 6 一樓地坪邊模 · 7 一樓地坪澆置
-    const P_REBAR=/綁筋|綁紮|鋼筋/, P_FORM=/模板|組立|封模|釘模|邊模|擋頭/, P_POUR=/灌漿|澆置|澆築|打設|澆灌/, P_STRIP=/拆模/, P_FILL=/回填|夯實|級配/, P_BREAK=/打除|敲除|拆除重做|重做/, P_BEAM=/地樑|地梁|基礎|筏基/, P_SLAB=/地坪|外圍|周邊|邊模|擋頭/, P_UPPER=/[2-9二三四五六七八九十]\s*(F|樓|層)|RF|屋頂|屋面|夾層|鋼構|鋼柱|鋼樑|鋼梁|吊裝|DECK|鋼承板|剪力釘|外牆/i;   // P_UPPER: work above the ground floor, not part of this chain
-    const P_SKIP=/進料|進場|卸料|退料|出料|清潔|清理|沖洗|整理|搬運|載運|清運|查驗|檢查|放樣|養護|灑水|會議|勘查|水溝|圍籬|止水墩|大門|貨櫃|廁所|臨時|化糞池|工務所|整地|勘驗|鑑界/;   // deliveries, cleaning, checks: nothing gets built
-    const stepOf=(s,t)=>{ if(P_UPPER.test(t)) return s; if(s<4&&/大底|PC|P\.C|打底|墊底|底板/i.test(t)&&!/地樑|地梁/.test(t)) return s;   // 基礎 PC／大底 under the beams is not the beams themselves
+    const P_REBAR=/綁筋|綁紮|鋼筋/, P_FORM=/模板|組立|封模|釘模|邊模|擋頭/, P_POUR=/灌漿|澆置|澆築|打設|澆灌/, P_STRIP=/拆模|模板拆除|拆除模板/, P_FILL=/回填|夯實|級配/, P_BREAK=/打除|敲除|拆除重做|重做/, P_BEAM=/地樑|地梁|基礎|筏基/, P_SLAB=/地坪|外圍|周邊|邊模|擋頭/, P_UPPER=/[2-9二三四五六七八九十]\s*(F|樓|層)|RF|屋頂|屋面|夾層|鋼構|鋼柱|鋼樑|鋼梁|吊裝|DECK|鋼承板|剪力釘|外牆/i;   // P_UPPER: work above the ground floor, not part of this chain
+    const P_SKIP=/進料|進場|卸料|退料|出料|清潔|清理|沖洗|整理|搬運|載運|清運|查驗|檢查|放樣|養護|灑水|會議|勘查|水溝|圍籬|止水墩|大門|貨櫃|廁所|臨時|化糞池|工務所|整地|勘驗|鑑界|入料|車道|斜坡|交管|協助/;   // deliveries, cleaning, checks: nothing gets built
+    const stepOf=(s,t)=>{ if(P_UPPER.test(t)) return s; if(/大底|PC|P\.C|打底|墊底|底板|底版|基礎版/i.test(t)&&!/地樑|地梁/.test(t)) return s;   // 基礎 PC／大底 under the beams is not the beams themselves
       if(P_SKIP.test(t)&&!P_BREAK.test(t)) return s; if(P_BREAK.test(t)) return P_SLAB.test(t)&&!P_BEAM.test(t)?Math.min(s,5):Math.min(s,0);
       if(s<4&&!(P_SLAB.test(t)&&!P_BEAM.test(t)&&s>=3)){ if(P_STRIP.test(t)) return s>=2?4:s; if(P_POUR.test(t)) return Math.max(s,3); if(P_FORM.test(t)) return Math.max(s,2); if(P_REBAR.test(t)) return Math.max(s,1); if(P_FILL.test(t)&&s>=3) return 5; return s; }
       if(s>=3&&P_STRIP.test(t)&&!P_SLAB.test(t)) return Math.max(s,4);
@@ -3460,8 +3460,8 @@ function simBuild(r){
       if(/拆模/.test(z.txt)) return 'concrete'; if(/(灌漿|澆置|打設|混凝土|混泥土)|組立/.test(z.txt)) return 'form'; if(/綁筋/.test(z.txt)) return 'form'; return 'concrete'; };
     wz.forEach(z=>{ const p0=preOf(z), n0=nowOf(z); z.slab=p0>=7?'set':n0>=7?'fresh':null; z.edge=n0>=6&&p0<7; });   // 一樓地坪: 邊模 up → poured today → set
     // 地坪打底（PC）: a thin layer of concrete on the backfill between the beams — the beams stay visible; it is not the 一樓地坪 slab
-    { const P_PC=/打底|墊底|PC|P\.C|素混凝土|底層混凝土/i, pcHit=(t,z,st0)=>P_PC.test(t)&&!P_BREAK.test(t)&&!(P_BEAM.test(t)&&!P_SLAB.test(t))&&(st0>=4||/地坪|回填/.test(t));
-      wz.forEach(z=>{ let s0=0, pre=false; Object.keys(REPORTS||{}).filter(d=>d<dayNow).sort().forEach(d=>{ ((REPORTS[d]&&REPORTS[d].tasks)||[]).forEach(t=>{ if(t.status==='next'||!(t.text||'').trim()||!taskIn(t,z)) return; if(pcHit(t.text,z,Math.max(s0,preOf(z)>=5?5:0))) pre=true; else if(P_BREAK.test(t.text)&&P_SLAB.test(t.text)) pre=false; s0=stepOf(s0,t.text); }); });
+    { const P_PC=/打底|墊底|PC|P\.C|素混凝土|底層混凝土/i, pcHit=(t,z,st0)=>P_PC.test(t)&&!P_SKIP.test(t)&&!P_BREAK.test(t)&&!(P_BEAM.test(t)&&!P_SLAB.test(t))&&(st0>=4||/地坪|回填/.test(t));
+      wz.forEach(z=>{ let s0=0, pre=false; Object.keys(REPORTS||{}).filter(d=>d<dayNow).sort().forEach(d=>{ ((REPORTS[d]&&REPORTS[d].tasks)||[]).forEach(t=>{ if(t.status==='next'||!(t.text||'').trim()||!taskIn(t,z)) return; if(pcHit(t.text,z,s0)) pre=true; else if(P_BREAK.test(t.text)&&P_SLAB.test(t.text)) pre=false; s0=stepOf(s0,t.text); }); });
         const now=z.tasks.concat(unz).some(t=>t.status!=='next'&&pcHit(t.text||'',z,nowOf(z)));
         z.pc=pre?'set':now?'fresh':null; }); }
     const TH=0.34, CH=0.23;   // beam width; half the column size (columns a little wider than the beams)
