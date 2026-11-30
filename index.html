@@ -432,15 +432,15 @@ textarea{min-height:84px;resize:vertical}
 .ctasks .trow .ti,.ctasks .trow .tz,.ctasks .ctadd input{width:100%;padding:8px 10px;border-radius:10px;font-size:16px}
 .ctasks .trow .x{width:36px;height:36px;font-size:18px;text-align:center;background:none}
 .ctasks .ctadd .btn{flex:none;padding:8px 14px;font-weight:600;text-align:center}
-.ctasks .trow.tin{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px;grid-template-areas:"s s x" "t t t" "z z z";padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
-.ctasks .trow.tin .seg{grid-area:s}.ctasks .trow.tin .ti{grid-area:t}.ctasks .trow.tin .tz{grid-area:z}.ctasks .trow.tin .x{grid-area:x}
-@media (min-width:761px){ .ctasks .trow.tin{grid-template-columns:auto minmax(0,1fr) 130px 36px;grid-template-areas:"s t z x"} }
-.ctasks .trow.tin.hasn{grid-template-areas:"s s x" "t t t" "n n n" "z z z"}
+.ctasks .trow.tin{grid-template-columns:104px minmax(0,1fr) 36px;grid-template-areas:"s s x" "t t t" "h z z";padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.ctasks .trow.tin .seg{grid-area:s}.ctasks .trow.tin .ti{grid-area:t}.ctasks .trow.tin .tz{grid-area:z}.ctasks .trow.tin .x{grid-area:x}.ctasks .trow.tin .th{grid-area:h;width:100%;padding:8px 8px;border-radius:10px;font-size:16px}
+@media (min-width:761px){ .ctasks .trow.tin{grid-template-columns:auto minmax(0,1fr) 96px 130px 36px;grid-template-areas:"s t h z x"} }
+.ctasks .trow.tin.hasn{grid-template-areas:"s s x" "t t t" "n n n" "h z z"}
 .ctasks .trow .tn{grid-area:n;justify-self:start;display:flex;align-items:center;gap:6px}
 .ctasks .trow .tn::before{content:"人數";font-size:13px;opacity:.75;margin-right:4px}
 .ctasks .trow .tn button{width:32px;height:32px;padding:0;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:17px;font-weight:600;text-align:center;line-height:1}
 .ctasks .trow .tn .nv{min-width:52px;text-align:center;font-size:14px;font-weight:600;white-space:nowrap}
-@media (min-width:761px){ .ctasks .trow.tin.hasn{grid-template-columns:auto minmax(0,1fr) 130px auto 36px;grid-template-areas:"s t z n x"} .ctasks .trow .tn::before{display:none} }
+@media (min-width:761px){ .ctasks .trow.tin.hasn{grid-template-columns:auto minmax(0,1fr) 96px 130px auto 36px;grid-template-areas:"s t h z n x"} .ctasks .trow .tn::before{display:none} }
 .ctadd{display:flex;gap:6px;margin-top:6px}
 .ctadd input{flex:1;min-width:0}
 .othertasks{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
@@ -1223,7 +1223,11 @@ function dayHighlights(r){
   (r.tasks||[]).filter(t=>t.status==='next').forEach(t=>next.push(li(`${esc(taskLabel(t))}${t.trade?`（${esc(V[t.trade]||t.trade)}）`:''}`)));
   return {info,work,next};
 }
-function taskLabel(t){ const zn=zoneName(t.zone); return (zn && !t.text.includes(zn)? zn+' ':'')+t.text; }
+// 上午／下午／晚上 of one work item: the picker in 填日報 (t.half), or （上午） typed into the text
+const HALF_TX={am:'上午',pm:'下午',ng:'晚上'};
+function taskHalf(t){ if(t.half) return t.half; const m=(t.text||'').match(/[（(]\s*(上午|下午|晚上|夜間)\s*[）)]/); return m?(m[1]==='上午'?'am':m[1]==='下午'?'pm':'ng'):''; }
+function halfTag(t){ return t.half&&!/上午|下午|晚上|夜間/.test(t.text||'')?'（'+HALF_TX[t.half]+'）':''; }
+function taskLabel(t){ const zn=zoneName(t.zone); return (zn && !t.text.includes(zn)? zn+' ':'')+t.text+halfTag(t); }
 function currentStage(){ const st=(SITE&&SITE.stages)||[]; return st.find(s=>s.status==='doing')||st.find(s=>s.status!=='done')||null; }
 function stagePct(){ const st=(SITE&&SITE.stages)||[]; if(!st.length) return 0; return Math.round(st.reduce((s,x)=>s+(x.status==='done'?1:x.status==='doing'?.5:0),0)/st.length*100); }
 function zoneStatus(r){ const m={}; const rank={doing:3,done:2,next:1}; const ids=((SITE&&SITE.zones)||[]).filter(z=>!/大門|出入口|堆置|材料|空地|停車|車道/.test(z.name)).map(z=>z.id); (r?r.tasks:[]).forEach(t=>{ const all=(SITE&&SITE.zones)||[], zn=zoneName(t.zone); const tid=zoneIds(t.zone), tn=tid.map(id=>zoneName(id)); const zs=(tid.length&&all.some(z=>tid.includes(z.id)))?all.filter(z=>tid.includes(z.id)||tn.includes(z.name)).map(z=>z.id):ids; zs.forEach(id=>{ if(!m[id]||rank[t.status]>rank[m[id]]) m[id]=t.status; }); }); return m; }
@@ -1496,7 +1500,7 @@ function renderToday(){
   const zs=zoneStatus(r);
   const todays = r? r.tasks.filter(t=>t.status!=='next') : [];
   const nexts = r? r.tasks.filter(t=>t.status==='next') : [];
-  const taskLi=t=>`<li class="${zoneSel&&(zoneHas(t.zone,zoneSel)||t.zone===ZONE_ALL)?'hl':''}"><span class="st ${t.status}">${STATUS[t.status]}</span><span class="tx">${esc(t.text)}${t.trade?`<small class="tby">${esc(whoOf(t))}</small>`:''}</span>${zoneName(t.zone)?`<span class="zchip">${esc(zoneName(t.zone))}</span>`:''}</li>`;
+  const taskLi=t=>`<li class="${zoneSel&&(zoneHas(t.zone,zoneSel)||t.zone===ZONE_ALL)?'hl':''}"><span class="st ${t.status}">${STATUS[t.status]}</span><span class="tx">${esc(t.text+halfTag(t))}${t.trade?`<small class="tby">${esc(whoOf(t))}</small>`:''}</span>${zoneName(t.zone)?`<span class="zchip">${esc(zoneName(t.zone))}</span>`:''}</li>`;
   const planCard = `<div class="card"><h2>平面圖${SITE.drawing&&SITE.drawing.name?`<span class="k">${esc(SITE.drawing.name)}</span>`:''}</h2>${planHTML(zs,false)}
      ${SITE.drawing?`<div class="legend"><span><i style="border-color:var(--doing);background:color-mix(in srgb,var(--doing) 25%,transparent)"></i>進行中</span><span><i style="border-color:var(--done);background:color-mix(in srgb,var(--done) 20%,transparent)"></i>完成</span><span><i style="border-color:var(--next);border-style:dashed"></i>明日預定</span><button class="btn small" id="planBig" style="margin-left:auto">放大看圖</button></div>
      <div class="zcap" id="zcap">${zoneSel?zoneCaption(r):'<span class="muted">點平面圖上的區域，看該區今天的工作。</span>'}</div>`:''}</div>`;
@@ -2047,6 +2051,7 @@ function taskRow(t,inCrew){
     <div class="seg">${['done','doing'].map(s=>`<button type="button" class="s-${s}" data-s="${s}" aria-pressed="${t.status===s}">${STATUS[s]}</button>`).join('')}</div>
     ${inCrew&&tradeKind(t.trade)==='conc'?`<span class="tn" role="group" aria-label="這項工作的人數"><button type="button" data-n="-1" aria-label="減一人">−</button><b class="nv">${t.n>0?t.n+' 人':'自動'}</b><button type="button" data-n="1" aria-label="加一人">＋</button></span>`:''}
     <input type="text" class="ti" value="${esc(t.text)}" placeholder="${inCrew&&tradeKind(t.trade)==='conc'?'例如：管尾、搗築、震動搗實':'例如：地樑拆模'}" aria-label="工作內容">
+    ${inCrew?`<select class="th" aria-label="時段">${[['','整日'],['am','上午'],['pm','下午'],['ng','晚上']].map(([v,l])=>`<option value="${v}"${(t.half||'')===v?' selected':''}>${l}</option>`).join('')}</select>`:''}
     ${zoneBtnHTML(t)}
     ${inCrew?'':`<select class="tw" aria-label="負責工種">${twOpts(t)}</select>`}
     <button type="button" class="x" aria-label="刪除這一項">✕</button>
@@ -2169,7 +2174,7 @@ function wireReport(){
   $('#fSave').onclick=async()=>{
     // clean
     XT.clean(draft);
-    draft.tasks=draft.tasks.filter(t=>t.text.trim()).map(t=>Object.assign({id:t.id,text:t.text.trim(),zone:t.zone||'',status:t.status,trade:t.trade||''},t.n>0?{n:+t.n}:{}));
+    draft.tasks=draft.tasks.filter(t=>t.text.trim()).map(t=>Object.assign({id:t.id,text:t.text.trim(),zone:t.zone||'',status:t.status,trade:t.trade||''},t.n>0?{n:+t.n}:{},t.half?{half:t.half}:{}));
     Object.keys(draft.workers).forEach(k=>{ if(!(+draft.workers[k]>0)) delete draft.workers[k]; });
     Object.keys(draft.machines||{}).forEach(k=>{ if(!(+draft.machines[k]>0)) delete draft.machines[k]; });
     { const sp={}; Object.keys(draft.workers).forEach(k=>{ const x=splitD(k,false); sp[k]={f:+x.f||0,am:+x.am||0,pm:+x.pm||0,ng:+x.ng||0}; }); Object.keys(draft.machines||{}).forEach(k=>{ const x=splitD(k,true); sp[k]={f:+x.f||0,am:+x.am||0,pm:+x.pm||0,ng:+x.ng||0}; }); draft.split=sp; }
@@ -2193,6 +2198,7 @@ function wireTaskRows(){
     const t=draft.tasks.find(x=>x.id===row.dataset.t); if(!t) return;
     row.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ t.status=b.dataset.s; markDirty(); row.querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed',x===b)); });
     row.querySelector('.ti').oninput=e=>{ t.text=e.target.value; markDirty(); };
+    { const th=row.querySelector('select.th'); if(th) th.onchange=e=>{ t.half=e.target.value; if(!t.half) delete t.half; markDirty(); }; }
     row.querySelectorAll('.tn [data-n]').forEach(b=>b.onclick=()=>{ t.n=Math.max(0,Math.min(30,(+t.n||0)+(+b.dataset.n))); if(!t.n) delete t.n; row.querySelector('.tn .nv').textContent=t.n>0?t.n+' 人':'自動'; markDirty(); const sum=draft.tasks.filter(x=>x.trade===t.trade).reduce((a,x)=>a+(+x.n||0),0), hd=headsOf(splitD(t.trade,false)); if(+b.dataset.n>0&&sum>hd) toast(`已指定 ${sum} 人，超過${t.trade}今天的 ${fmtN(hd)} 人`); });
     { const zb=row.querySelector('button.tz'); zb.onclick=()=>pickZones(t.zone,v=>{ t.zone=v; markDirty(); zb.innerHTML=zoneBtnInner(t); zb.classList.toggle('none',!zoneName(v)); zb.setAttribute('aria-label','區域：'+(zoneName(v)||'不指定')); }); }
     { const tw=row.querySelector('select.tw'); if(tw) tw.onchange=e=>{ if(e.target.value===NEW_CREW){ e.target.value=t.trade||''; askNewCrew(nm=>{ if(nm){ t.trade=nm; markDirty(); } refreshCrewPickers(); }); return; } t.trade=e.target.value; markDirty(); }; }
@@ -3287,7 +3293,8 @@ function simBuild(r){
   } else if(SITE&&r&&r.date!==TODAY) r=engFill(r);   // past days: who was there, if the report didn't list engineers
   const rng=rngOf((r?r.date:'x')+(SITE.name||''));
   const all=(r?r.tasks:[]);
-  const tasks=all.filter(t=>t.status!=='next');
+  const hv0=((r?r.date:selDate)===TODAY)?(SIM.todayHalf||nowHalf()):(SIM.half||'all');   // 上午／下午／晚上 being shown ('all' = the whole day)
+  const tasks=all.filter(t=>{ if(t.status==='next') return false; const th=taskHalf(t); return !th||!hv0||hv0==='all'||th===hv0; });
   // today: crews leave once their work is done; after 「下班」 everyone leaves and the gate closes
   const isTodayR=(r?r.date:selDate)===TODAY, live=isTodayR&&!SIM.todayHalf, offNow=live&&isOffToday();   // 下班 closes the gate even before today's report is filled
   const allDone=live&&tasks.length>0&&!tasks.some(t=>t.status==='doing');
@@ -3670,7 +3677,7 @@ function simBuild(r){
            : v.type==='mcrane'?'吊掛作業' : v.type==='digger'?(v.dig?'挖土、整理土方':'待命') : v.type==='skid'?(v.work?'搬運土方':'待命') : (SMALL_JOB[v.sk]||'作業中');
       // what the 日報 says this machine is doing wins over the generic label
       const mt=((r&&r.tasks)||[]).filter(t=>t.trade===v.mk&&t.status!=='next'&&(t.text||'').trim()).sort((x,y)=>(x.status==='done')-(y.status==='done'));
-      if(mt.length) v.job=mt.map(t=>{ const zn=t.zone?zoneName(t.zone):''; return (zn?zn+' ':'')+t.text.trim()+(t.status==='done'?'（完成）':''); }).join('、'); });
+      if(mt.length) v.job=mt.map(t=>{ const zn=t.zone?zoneName(t.zone):''; return (zn?zn+' ':'')+t.text.trim()+halfTag(t)+(t.status==='done'?'（完成）':''); }).join('、'); });
     const seen={}, day=r?r.date:selDate;
     vehicles.forEach(v=>{ if(!v.mk) return; seen[v.mk]=(seen[v.mk]||0)+1; v.key=v.mk+'#'+seen[v.mk]; if(!machMovable(v)) return;
       const e=machPosOn(v.key,day); if(!e) return;
@@ -5054,7 +5061,7 @@ function setSimBtns(){ const zb=document.getElementById('simZoom'), pb=document.
   if(pb){ pb.innerHTML=SIM.paused?ICO.play:ICO.pause; pb.setAttribute('aria-label',SIM.paused?'播放動畫':'暫停動畫'); } }
 function simMount(r){
   const cv=document.getElementById('sim'); if(!cv) return;
-  const key=CUR+"|"+JSON.stringify(wxAuto(r?r.date:selDate)||0)+"|"+(SIM.half||'all')+"|"+(SIM.todayHalf||'')+"|"+gateState()+"|"+todayPunches().map(p=>p.id+(p.out?'o':'i')).join(',')+"|"+(r?punchesOn(r.date).map(p=>p.id+(p.out||'')).join(',')+'|':'')+(r?r.date+'|'+(r.at||'')+'|'+JSON.stringify(r.workers)+'|'+r.tasks.length:'none')+'|'+JSON.stringify(SITE.zones||[])+JSON.stringify(SITE.beams||[])+JSON.stringify(SITE.gate||{})+JSON.stringify(SITE.boundary||{})+JSON.stringify(SITE.office||{})+((SITE.drawing&&SITE.drawing.id)||'')+'|'+(layoutData()?((SITE.layout&&SITE.layout.id)||'L'):'')+'|'+JSON.stringify((SITE.mpos||{})['@haul']||0);
+  const key=CUR+"|"+JSON.stringify(wxAuto(r?r.date:selDate)||0)+"|"+(SIM.half||'all')+"|"+(SIM.todayHalf||'')+"|"+nowHalf()+"|"+gateState()+"|"+todayPunches().map(p=>p.id+(p.out?'o':'i')).join(',')+"|"+(r?punchesOn(r.date).map(p=>p.id+(p.out||'')).join(',')+'|':'')+(r?r.date+'|'+(r.at||'')+'|'+JSON.stringify(r.workers)+'|'+r.tasks.length:'none')+'|'+JSON.stringify(SITE.zones||[])+JSON.stringify(SITE.beams||[])+JSON.stringify(SITE.gate||{})+JSON.stringify(SITE.boundary||{})+JSON.stringify(SITE.office||{})+((SITE.drawing&&SITE.drawing.id)||'')+'|'+(layoutData()?((SITE.layout&&SITE.layout.id)||'L'):'')+'|'+JSON.stringify((SITE.mpos||{})['@haul']||0);
   if(key!==SIM.key){ SIM.st=simBuild(r); SIM.key=key; SIM.selZone=null; } else { soilProps(SIM.st); fillsBuild(SIM.st); }
   rotCentre(SIM.st); setRot(SIM.rot||0); rotBtn();
   SIM.cv=cv; SIM.ctx=cv.getContext('2d'); g3Mount();
@@ -5217,7 +5224,7 @@ const isPour=t=>/澆置|灌漿|打設|混凝土|混泥土/.test(t);
 function vlabel(r,k){ const v=(r.vendors||{})[k]; return v&&!isEngT(k)?`${k}（${v}）`:(v&&isEngT(k)?`${k}（${v}）`:k); }
 function workersRows(r){ return Object.entries(r.workers||{}).filter(([k,v])=>+v>0&&!isMachTrade(k)).sort((a,b)=>isEngT(b[0])-isEngT(a[0])); }
 function machRows(r){ return Object.entries(machinesOf(r)); }
-function dayTaskText(r){ return r.tasks.filter(t=>t.status!=='next').map(t=>`${zoneName(t.zone)?zoneName(t.zone)+' ':''}${t.text}${t.status==='doing'?'（進行中）':''}${t.trade&&!/（/.test(t.text)?'（'+((r.vendors||{})[t.trade]||t.trade)+'）':''}`); }
+function dayTaskText(r){ return r.tasks.filter(t=>t.status!=='next').map(t=>`${zoneName(t.zone)?zoneName(t.zone)+' ':''}${t.text}${halfTag(t)}${t.status==='doing'?'（進行中）':''}${t.trade&&!/（/.test(t.text)?'（'+((r.vendors||{})[t.trade]||t.trade)+'）':''}`); }
 function pours(ds){ const out=[]; ds.forEach(d=>{ const r=REPORTS[d]; r.tasks.filter(t=>t.status!=='next'&&isPour(t.text)).forEach(t=>{ const q=qtyOf(t.text); if(q) out.push({d,zone:zoneName(t.zone),text:t.text,q:q.q,about:q.about,s:strengthOf(t.text),mix:(r.vendors||{})['預拌車']||(r.vendors||{})['混凝土工']||'',pump:(r.vendors||{})['押送車']||(r.vendors||{})['押送工']||''}); }); }); return out; }
 function blocksGeneral(ds,from,to){
   const B=[]; const e=esc;
