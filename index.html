@@ -886,6 +886,28 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
 }
 .toast{border-radius:999px;padding:11px 18px;font-weight:600;background:rgba(40,40,42,.9);color:#fff;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 8px 28px rgba(0,0,0,.22);transition:opacity .2s ease,transform .32s cubic-bezier(.2,.9,.25,1.15)}
 @media (prefers-reduced-motion:reduce){ button{transition:none} button:active:not(:disabled){transform:none} }
+
+/* history search */
+.hq{position:relative;margin:0 0 4px;scroll-margin-top:64px}
+.hq .hqbar{position:relative;top:auto;margin:0;box-shadow:none;background:var(--fill,rgba(120,120,128,.12));border-color:transparent;height:40px;border-radius:11px}
+.hq .hqbar input,.hq .hqbar input:focus,.hq .hqbar input:focus-visible{height:38px;background:transparent!important;border:0!important;box-shadow:none!important;outline:none!important;border-radius:0;padding:0}
+.hqx{flex:none;width:22px;height:22px;border-radius:50%;background:var(--muted);color:var(--panel);font-size:11px;line-height:22px;text-align:center;padding:0;opacity:.75}
+.hqx[hidden]{display:none}
+.hqdd{position:absolute;left:0;right:0;top:46px;z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.18);overflow:hidden;max-height:min(56vh,420px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.hqdd[hidden]{display:none}
+.hqdd button{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 14px;text-align:left;font-size:16px;border-bottom:1px solid var(--line)}
+.hqdd button:last-child{border-bottom:0}
+.hqdd button:active{background:var(--fill,rgba(120,120,128,.12))}
+.hqdd button span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hqdd button small{flex:none;color:var(--muted);font-size:13px}
+.hqdd mark{background:transparent;color:#007AFF;font-weight:600}
+.hqt{flex:none;font-style:normal;font-size:11.5px;font-weight:600;padding:3px 7px;border-radius:6px;background:rgba(0,122,255,.12);color:#007AFF}
+.hqt-vendor{background:rgba(255,149,0,.14);color:#C96A00}
+.hqt-task{background:rgba(52,199,89,.14);color:#1E8E3E}
+.hqe{padding:14px;color:var(--muted);font-size:14px}
+.hqinfo{font-size:12.5px;color:var(--muted);padding:6px 2px 0;min-height:0}
+.hqinfo:empty{display:none}
+.hist .hqnone{padding:18px 0;color:var(--muted);font-size:14px;text-align:center}
 </style>
 </head>
 <body>
@@ -2374,9 +2396,78 @@ function renderHistory(){
      <div class="tile"><span class="k">平均每日</span><span class="v num">${fmtN(Math.round(sum/ds.length*10)/10)}<small>人</small></span></div>
    </div>
    ${wxCardHTML()}
-   <div class="card"><h2>每日日報</h2><ul class="hist">${ds.map(d=>{const r=REPORTS[d]; const main=mergeLabels(r.tasks.filter(t=>t.status!=='next')); return `<li><button data-d="${d}"><span class="d"><b>${fmtShort(d)}（${WD[parseKey(d).getDay()]}）</b><small>${esc(wxLabel(r)||'')}${r.photos&&r.photos.length?' · '+r.photos.length+' 張照片':''}</small></span><span class="sum">${esc(main.join('、')||'—')}</span><span class="w"><span class="num">${fmtN(total(r))}</span><small>人</small></span></button></li>`;}).join('')}</ul></div>`;
+   <div class="card"><h2>每日日報</h2>${hqBoxHTML()}<ul class="hist" id="hqList">${hqDates(ds).map(d=>{const r=REPORTS[d]; const hv=hqRow(d); const main=hv?hv.main:mergeLabels(r.tasks.filter(t=>t.status!=='next')); return `<li><button data-d="${d}"><span class="d"><b>${fmtShort(d)}（${WD[parseKey(d).getDay()]}）</b><small>${esc(wxLabel(r)||'')}${r.photos&&r.photos.length?' · '+r.photos.length+' 張照片':''}</small></span><span class="sum">${esc(main.join('、')||'—')}</span><span class="w"><span class="num">${fmtN(hv&&hv.n!=null?hv.n:total(r))}</span><small>${hv&&hv.unit||'人'}</small></span></button></li>`;}).join('')||'<li class="hqnone">找不到符合的日報</li>'}</ul></div>`;
   el.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{ selDate=b.dataset.d; zoneSel=null; go('today'); });
+  hqWire(el);
 }
+/*HQ-BEGIN 紀錄頁搜尋：工項／工班／廠商，打字時出現可點選的選單 */
+let HQ={q:'',pick:null};
+const hqN=x=>String(x||'').toLowerCase().replace(/\s+/g,'');
+function hqIndex(){
+  const m=new Map(), add=(type,name,d)=>{ name=String(name||'').trim(); if(!name) return; const k=type+'|'+name; let o=m.get(k); if(!o){ o={type,name,days:new Set()}; m.set(k,o); } o.days.add(d); };
+  Object.keys(REPORTS).forEach(d=>{ const r=REPORTS[d]; if(!r) return;
+    Object.entries(r.workers||{}).forEach(([k,v])=>{ if(+v>0) add('crew',k,d); });
+    Object.entries(r.machines||{}).forEach(([k,v])=>{ if(+v>0) add('crew',k,d); });
+    Object.values(r.vendors||{}).forEach(v=>add('vendor',v,d));
+    (r.tasks||[]).forEach(t=>{ if(t.status!=='next') add('task',t.text,d); });
+  });
+  return [...m.values()];
+}
+function hqMatch(r,d){
+  if(!HQ.q&&!HQ.pick) return true;
+  const p=HQ.pick, ts=(r.tasks||[]).filter(t=>t.status!=='next');
+  if(p){
+    if(p.type==='crew') return (+((r.workers||{})[p.name])||0)>0||(+((r.machines||{})[p.name])||0)>0;
+    if(p.type==='vendor') return Object.values(r.vendors||{}).includes(p.name);
+    return ts.some(t=>t.text===p.name);
+  }
+  const q=hqN(HQ.q);
+  return ts.some(t=>hqN(t.text).includes(q)||hqN(t.trade).includes(q))||Object.keys(r.workers||{}).some(k=>+r.workers[k]>0&&hqN(k).includes(q))||Object.keys(r.machines||{}).some(k=>+r.machines[k]>0&&hqN(k).includes(q))||Object.values(r.vendors||{}).some(v=>hqN(v).includes(q));
+}
+function hqDates(ds){ return ds.filter(d=>REPORTS[d]&&hqMatch(REPORTS[d],d)); }
+function hqRow(d){
+  if(!HQ.q&&!HQ.pick) return null;
+  const r=REPORTS[d], p=HQ.pick, ts=(r.tasks||[]).filter(t=>t.status!=='next'); let hit=[], n=null, unit='人';
+  const crewN=k=>{ const m=+((r.machines||{})[k])||0, w=+((r.workers||{})[k])||0; if(m&&!w){ unit='台'; return m; } if(typeof isMachTrade==='function'&&isMachTrade(k)) unit='台'; return w||m; };
+  if(p&&p.type==='crew'){ hit=ts.filter(t=>t.trade===p.name); n=crewN(p.name); }
+  else if(p&&p.type==='vendor'){ const ks=Object.keys(r.vendors||{}).filter(k=>r.vendors[k]===p.name); hit=ts.filter(t=>ks.includes(t.trade)); const ws=ks.filter(k=>+((r.workers||{})[k])>0); if(ws.length) n=ws.reduce((s0,k)=>s0+(+r.workers[k]||0),0); else if(ks.length){ n=ks.reduce((s0,k)=>s0+(+((r.machines||{})[k])||0),0); unit='台'; } }
+  else if(p){ hit=ts.filter(t=>t.text===p.name); }
+  else { const q=hqN(HQ.q); hit=ts.filter(t=>hqN(t.text).includes(q)||hqN(t.trade).includes(q)); }
+  const main=mergeLabels(hit.length?hit:ts);
+  return {main, n:(n!=null&&n>0)?n:null, unit};
+}
+const HQ_TAG={crew:'工班',vendor:'廠商',task:'工項'};
+function hqBoxHTML(){
+  return `<div class="hq"><label class="crewq hqbar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="hqIn" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="搜尋工項、工班或廠商" value="${esc(HQ.pick?HQ.pick.name:HQ.q)}"><button type="button" class="hqx" id="hqX" aria-label="清除"${HQ.q||HQ.pick?'':' hidden'}>✕</button></label><div class="hqdd" id="hqDD" hidden></div><div class="hqinfo" id="hqInfo"></div></div>`;
+}
+function hqWire(el){
+  const inp=el.querySelector('#hqIn'); if(!inp) return;
+  const dd=el.querySelector('#hqDD'), x=el.querySelector('#hqX'), info=el.querySelector('#hqInfo'); let idx=null;
+  const hl=(name,q)=>{ const s0=String(name), i=q?s0.toLowerCase().indexOf(q.toLowerCase()):-1; return i<0?esc(s0):esc(s0.slice(0,i))+'<mark>'+esc(s0.slice(i,i+q.length))+'</mark>'+esc(s0.slice(i+q.length)); };
+  const list=()=>{
+    const all=sortedDates().reverse(), ds=hqDates(all), ul=el.querySelector('#hqList'); if(!ul) return;
+    ul.innerHTML=ds.map(d=>{ const r=REPORTS[d], hv=hqRow(d), main=hv?hv.main:mergeLabels(r.tasks.filter(t=>t.status!=='next')); return `<li><button data-d="${d}"><span class="d"><b>${fmtShort(d)}（${WD[parseKey(d).getDay()]}）</b><small>${esc(wxLabel(r)||'')}${r.photos&&r.photos.length?' · '+r.photos.length+' 張照片':''}</small></span><span class="sum">${esc(main.join('、')||'—')}</span><span class="w"><span class="num">${fmtN(hv&&hv.n!=null?hv.n:total(r))}</span><small>${hv&&hv.unit||'人'}</small></span></button></li>`; }).join('')||'<li class="hqnone">找不到符合的日報</li>';
+    ul.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{ selDate=b.dataset.d; zoneSel=null; go('today'); });
+    const on=!!(HQ.q||HQ.pick); x.hidden=!on;
+    info.textContent=on?(HQ.pick?HQ_TAG[HQ.pick.type]+'「'+HQ.pick.name+'」':'「'+HQ.q+'」')+' · '+ds.length+' 天':'';
+  };
+  const drop=()=>{
+    const q=inp.value.trim(); if(!q||HQ.pick){ dd.hidden=true; dd.innerHTML=''; return; }
+    idx=idx||hqIndex(); const nq=hqN(q), ord={crew:0,vendor:1,task:2};
+    const hits=idx.filter(o=>hqN(o.name).includes(nq)).sort((a,b)=>(hqN(b.name).startsWith(nq)-hqN(a.name).startsWith(nq))||(ord[a.type]-ord[b.type])||(b.days.size-a.days.size)).slice(0,8);
+    if(!hits.length){ dd.innerHTML='<div class="hqe">沒有符合的工項或工班</div>'; dd.hidden=false; return; }
+    dd.innerHTML=hits.map((o,i)=>`<button type="button" data-i="${i}"><i class="hqt hqt-${o.type}">${HQ_TAG[o.type]}</i><span>${hl(o.name,q)}</span><small>${o.days.size} 天</small></button>`).join(''); dd.hidden=false;
+    dd.querySelectorAll('button').forEach(b=>{ const pick=e=>{ e.preventDefault(); const o=hits[+b.dataset.i]; HQ={q:'',pick:{type:o.type,name:o.name}}; inp.value=o.name; dd.hidden=true; inp.blur(); list(); }; b.onpointerdown=e=>e.preventDefault(); b.onclick=pick; });
+  };
+  inp.oninput=()=>{ HQ={q:inp.value.trim(),pick:null}; list(); drop(); };
+  inp.onfocus=()=>{ if(HQ.pick){ inp.select&&inp.select(); } else drop(); setTimeout(()=>{ try{ el.querySelector('.hq').scrollIntoView({block:'start',behavior:'smooth'}); }catch(e){} },280); };
+  inp.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); dd.hidden=true; inp.blur(); } };
+  inp.onblur=()=>setTimeout(()=>{ dd.hidden=true; },160);
+  x.onpointerdown=e=>e.preventDefault();
+  x.onclick=e=>{ e.preventDefault(); HQ={q:'',pick:null}; inp.value=''; dd.hidden=true; list(); };
+  const on=!!(HQ.q||HQ.pick); if(on){ const n=el.querySelectorAll('#hqList [data-d]').length; info.textContent=(HQ.pick?HQ_TAG[HQ.pick.type]+'「'+HQ.pick.name+'」':'「'+HQ.q+'」')+' · '+n+' 天'; }
+}
+/*HQ-END*/
 
 /* ============ SETTINGS ============ */
 let zoneDrawMode=false;
