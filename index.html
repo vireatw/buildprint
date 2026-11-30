@@ -435,11 +435,12 @@ textarea{min-height:84px;resize:vertical}
 .ctasks .trow.tin{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px;grid-template-areas:"s s x" "t t t" "z z z";padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
 .ctasks .trow.tin .seg{grid-area:s}.ctasks .trow.tin .ti{grid-area:t}.ctasks .trow.tin .tz{grid-area:z}.ctasks .trow.tin .x{grid-area:x}
 @media (min-width:761px){ .ctasks .trow.tin{grid-template-columns:auto minmax(0,1fr) 130px 36px;grid-template-areas:"s t z x"} }
-.ctasks .trow.tin.hasn{grid-template-columns:auto minmax(0,1fr) 36px;grid-template-areas:"s n x" "t t t" "z z z"}
-.ctasks .trow .tn{grid-area:n;justify-self:end;display:flex;align-items:center;gap:4px}
+.ctasks .trow.tin.hasn{grid-template-areas:"s s x" "t t t" "n n n" "z z z"}
+.ctasks .trow .tn{grid-area:n;justify-self:start;display:flex;align-items:center;gap:6px}
+.ctasks .trow .tn::before{content:"人數";font-size:13px;opacity:.75;margin-right:4px}
 .ctasks .trow .tn button{width:32px;height:32px;padding:0;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:17px;font-weight:600;text-align:center;line-height:1}
-.ctasks .trow .tn .nv{min-width:62px;text-align:center;font-size:13px;font-weight:600;white-space:nowrap}
-@media (min-width:761px){ .ctasks .trow.tin.hasn{grid-template-columns:auto minmax(0,1fr) 130px auto 36px;grid-template-areas:"s t z n x"} }
+.ctasks .trow .tn .nv{min-width:52px;text-align:center;font-size:14px;font-weight:600;white-space:nowrap}
+@media (min-width:761px){ .ctasks .trow.tin.hasn{grid-template-columns:auto minmax(0,1fr) 130px auto 36px;grid-template-areas:"s t z n x"} .ctasks .trow .tn::before{display:none} }
 .ctadd{display:flex;gap:6px;margin-top:6px}
 .ctadd input{flex:1;min-width:0}
 .othertasks{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
@@ -2047,7 +2048,7 @@ function pickZones(cur,onChange){
 function taskRow(t,inCrew){
   return `<div class="trow${inCrew?' tin':''}${inCrew&&tradeKind(t.trade)==='conc'?' hasn':''}" data-t="${t.id}">
     <div class="seg">${['done','doing'].map(s=>`<button type="button" class="s-${s}" data-s="${s}" aria-pressed="${t.status===s}">${STATUS[s]}</button>`).join('')}</div>
-    ${inCrew&&tradeKind(t.trade)==='conc'?`<span class="tn" role="group" aria-label="這項工作的人數"><button type="button" data-n="-1" aria-label="減一人">−</button><b class="nv">${t.n>0?t.n+' 人':'人數自動'}</b><button type="button" data-n="1" aria-label="加一人">＋</button></span>`:''}
+    ${inCrew&&tradeKind(t.trade)==='conc'?`<span class="tn" role="group" aria-label="這項工作的人數"><button type="button" data-n="-1" aria-label="減一人">−</button><b class="nv">${t.n>0?t.n+' 人':'自動'}</b><button type="button" data-n="1" aria-label="加一人">＋</button></span>`:''}
     <input type="text" class="ti" value="${esc(t.text)}" placeholder="${inCrew&&tradeKind(t.trade)==='conc'?'例如：管尾、搗築、震動搗實':'例如：地樑拆模'}" aria-label="工作內容">
     ${zoneBtnHTML(t)}
     ${inCrew?'':`<select class="tw" aria-label="負責工種">${twOpts(t)}</select>`}
@@ -2195,7 +2196,7 @@ function wireTaskRows(){
     const t=draft.tasks.find(x=>x.id===row.dataset.t); if(!t) return;
     row.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ t.status=b.dataset.s; markDirty(); row.querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed',x===b)); });
     row.querySelector('.ti').oninput=e=>{ t.text=e.target.value; markDirty(); };
-    row.querySelectorAll('.tn [data-n]').forEach(b=>b.onclick=()=>{ t.n=Math.max(0,Math.min(30,(+t.n||0)+(+b.dataset.n))); if(!t.n) delete t.n; row.querySelector('.tn .nv').textContent=t.n>0?t.n+' 人':'人數自動'; markDirty(); const sum=draft.tasks.filter(x=>x.trade===t.trade).reduce((a,x)=>a+(+x.n||0),0), hd=headsOf(splitD(t.trade,false)); if(+b.dataset.n>0&&sum>hd) toast(`已指定 ${sum} 人，超過${t.trade}今天的 ${fmtN(hd)} 人`); });
+    row.querySelectorAll('.tn [data-n]').forEach(b=>b.onclick=()=>{ t.n=Math.max(0,Math.min(30,(+t.n||0)+(+b.dataset.n))); if(!t.n) delete t.n; row.querySelector('.tn .nv').textContent=t.n>0?t.n+' 人':'自動'; markDirty(); const sum=draft.tasks.filter(x=>x.trade===t.trade).reduce((a,x)=>a+(+x.n||0),0), hd=headsOf(splitD(t.trade,false)); if(+b.dataset.n>0&&sum>hd) toast(`已指定 ${sum} 人，超過${t.trade}今天的 ${fmtN(hd)} 人`); });
     { const zb=row.querySelector('button.tz'); zb.onclick=()=>pickZones(t.zone,v=>{ t.zone=v; markDirty(); zb.innerHTML=zoneBtnInner(t); zb.classList.toggle('none',!zoneName(v)); zb.setAttribute('aria-label','區域：'+(zoneName(v)||'不指定')); }); }
     { const tw=row.querySelector('select.tw'); if(tw) tw.onchange=e=>{ if(e.target.value===NEW_CREW){ e.target.value=t.trade||''; askNewCrew(nm=>{ if(nm){ t.trade=nm; markDirty(); } refreshCrewPickers(); }); return; } t.trade=e.target.value; markDirty(); }; }
     row.querySelector('.x').onclick=()=>{ draft.tasks=draft.tasks.filter(x=>x!==t); markDirty(); row.remove(); };
