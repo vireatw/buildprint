@@ -70,6 +70,8 @@ function toolFor(act){ const hand=grp(), ground=grp(); let fx=null;
   case 'flag': hand.add(B(0.03,0.2,0.03,'#FF5A1F',0.02,-0.12,0)); break;
   case 'inspect': hand.add(B(0.02,0.2,0.15,'#FFF7E0',0.05,-0.02,0)); break;
   case 'vib': { hand.add(B(0.05,0.55,0.05,'#22282E',0.1,-0.27,0)); hand.add(B(0.07,0.24,0.07,'#C9CED2',0.1,-0.66,0)); const h=B(0.5,0.035,0.035,'#22282E',-0.2,0.02,0.16); h.rotation.y=0.5; ground.add(h); ground.add(B(0.2,0.16,0.14,'#E0A020',-0.5,0.08,0.3)); break; }   // 震動棒: rubber hose down into the concrete with the steel head, the motor on the ground behind
+  case 'spread': { const p=B(0.03,1.15,0.03,'#A0703C',0.33,-0.36,0); p.rotation.z=0.7; hand.add(p); hand.add(B(0.03,0.15,0.5,'#8A939B',0.71,-0.82,0)); break; }   // 搗築: concrete rake (come-along) — long handle, wide blade that pulls the concrete
+  case 'screed': { fx=B(0.08,0.04,1.5,'#D9B26A',0.5,0.05,0); ground.add(fx); const sh=B(0.5,0.012,1.5,'#B4B6B0',0.2,0.012,0,{transparent:true,opacity:0.55}); sh.castShadow=false; ground.add(sh); break; }   // 刮尺: a straightedge drawn back and forth over the fresh surface, struck-off concrete behind it
   case 'rake': { const p=B(0.025,0.85,0.025,'#A0703C',0.24,-0.28,0); p.rotation.z=0.7; hand.add(p); hand.add(B(0.04,0.04,0.34,'#7C8791',0.55,-0.6,0)); break; }   // 整平: long handle, flat steel head
   case 'broom': { const p=B(0.025,0.75,0.025,'#A0703C',0.2,-0.24,0); p.rotation.z=0.7; hand.add(p); hand.add(B(0.1,0.06,0.22,'#D8B25A',0.48,-0.52,0)); break; }
   case 'bento': hand.add(B(0.2,0.08,0.15,'#F4F1E8',0.08,-0.02,-0.1),B(0.21,0.025,0.16,'#C0392B',0.08,0.025,-0.1)); break;
@@ -111,7 +113,7 @@ function poseOf(w,inYard){ const walking=w.state==='walk'; if(w.state==='rest') 
   if(walking) return w.carry?'carry':w.pipe?'pipe':'walk';
   if(w.carry) return 'carry'; if(w.pipe) return 'pipe';
   if(w.clean) return w.cmode==='pick'?'pick':'broom';
-  if(w.wash) return 'hose'; if(w.role==='signal') return 'flag'; if(w.role==='pour') return w.sub==='vib'?'vib':w.sub==='place'?'rake':'pour'; if(w.kind==='eng') return 'inspect';
+  if(w.wash) return 'hose'; if(w.role==='signal') return 'flag'; if(w.role==='pour') return w.sub==='vib'?'vib':w.sub==='place'?(w.subI%3===2?'screed':'spread'):'pour'; if(w.kind==='eng') return 'inspect';
   if(w.role==='carry'||(inYard&&!w.actOwn)) return 'handle';
   return w.act||'hammer'; }
 function animPerson(g,w,t,dt,st,inYard,view){ const u=g.userData, T0=t+w.ph, pose=poseOf(w,inYard), walking=w.state==='walk';
@@ -130,6 +132,8 @@ function animPerson(g,w,t,dt,st,inYard,view){ const u=g.userData, T0=t+w.ph, pos
   else if(pose==='hose'){ aR=0.2; aL=0.5; }
   else if(pose==='rest'){ const bite=((T0*0.6)%3)<0.7; aR=0.75; aL=bite?-0.6:0.75; drop=0.04; }
   else if(pose==='pour'){ aR=aL=0.3; lean=0.12; }
+  else if(pose==='spread'){ const k=(T0/2.6)%1, r=k<0.25?k/0.25:1-(k-0.25)/0.75; aR=1.2-r*0.72; aL=aR+0.12; lean=0.1+r*0.32; drop=r*0.03; }   // reach out to the pile, then draw the rake slowly back to the feet
+  else if(pose==='screed'){ aR=aL=1.12; lean=0.48; drop=0.08; bob=Math.sin(T0*4.2)*0.006; }
   else if(pose==='vib'){ aR=TOOL_ANG.vib(T0); aL=aR+0.15; lean=0.28; bob=((T0/4)%1>0.12&&(T0/4)%1<0.68)?Math.sin(T0*55)*0.004:0; }
   else if(pose==='flag'){ aR=TOOL_ANG.flag(T0); aL=-1.25-Math.sin(T0*3.2)*0.35; }
   else { const f=TOOL_ANG[pose]||TOOL_ANG.hammer; aR=f(T0); aL=TWO_HANDS[pose]?aR+0.15:1.45; const lw=LOW[pose]; if(lw){ lean=0.45*lw; drop=0.1*lw; } if(pose==='breaker') bob=Math.abs(Math.sin(T0*40))*0.012; if(pose==='hammer') bob=Math.abs(Math.sin(T0*6))*0.02; bob+=Math.sin(T0*2.2)*0.004; }
@@ -143,6 +147,7 @@ function animPerson(g,w,t,dt,st,inYard,view){ const u=g.userData, T0=t+w.ph, pos
     else if(a==='spray'){ fx.children.forEach((s,i)=>{ const k=((T0*1.6)+i/7)%1; s.position.set(k*0.6,(i%3-1)*k*0.14,((i*7)%5-2)*k*0.07); s.scale.setScalar(0.05+k*0.12); }); }
     else if(a==='hose'){ fx.children.forEach((s,i)=>{ const k=((t*1.8)+i/7)%1; s.position.set(0.1+k*0.85,Math.sin(k*Math.PI)*0.25-k*0.25,0); }); }
     else if(a==='float'||a==='waterproof'){ fx.position.x=0.7+Math.sin(T0*(a==='float'?3.5:2.6))*0.14; }
+    else if(a==='screed'){ fx.position.z=Math.sin(T0*4.2)*0.16; }
     else if(a==='wire'){ fx.rotation.z=T0*3; } }
 }
 
