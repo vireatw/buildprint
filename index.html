@@ -595,6 +595,8 @@ body.island-mode main{padding:0;max-width:none}
 .plticks i{position:absolute;top:calc(50% - 2px);width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--accent)}
 .plticks span{position:absolute;top:calc(50% + 8px);font-size:10px;line-height:1;opacity:.7;font-variant-numeric:tabular-nums}
 .plticks .t0{left:-6px}.plticks .t1{right:-6px}
+.plticks u{position:absolute;top:calc(50% - 8px);width:1px;height:5px;background:rgba(255,255,255,.5);text-decoration:none}
+.plticks b{position:absolute;top:calc(50% - 19px);transform:translateX(-50%);font-size:10px;font-weight:600;line-height:1;opacity:.75;white-space:nowrap}
 .pldate2{display:flex;align-items:stretch;border-radius:999px;background:rgba(16,26,36,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fff;overflow:hidden;height:36px;white-space:nowrap}
 .pldate2 .pldate{justify-content:center;padding:0 14px}
 .pldate2 .pltd{padding:0 10px;font-size:12.5px;font-weight:700;color:#1E1700;background:var(--accent)}
@@ -1646,7 +1648,10 @@ function islSync(){ const D=islDays(); const sc=$('#islScrub'); if(sc&&document.
   const pl=$('#islPlayer'); if(pl) $('#p-island').style.setProperty('--plH',pl.offsetHeight+'px'); fitLegend(); }
 function islTicks(){ const el=$('#islTicks'); if(!el) return; const D=islDays(); const ks=Object.keys(REPORTS).sort().filter(k=>k>=D.start&&k<=TODAY);
   const pct=k=>((parseKey(k)-parseKey(D.start))/864e5/D.n*100).toFixed(2);
-  el.innerHTML=ks.map(k=>`<i style="left:${pct(k)}%" title="${esc(fmtShort(k))}"></i>`).join('')+`<span class="t0">${esc(fmtShort(D.start))}</span><span class="t1">今天</span>`; }
+  el.innerHTML=ks.map(k=>`<i style="left:${pct(k)}%" title="${esc(fmtShort(k))}"></i>`).join('')+`<span class="t0">${esc(fmtShort(D.start))}</span><span class="t1">今天</span>`
+    +(()=>{ const ms=[]; let d=parseKey(D.start); d=new Date(d.getFullYear(),d.getMonth()+1,1); while(keyOf(d)<=TODAY){ ms.push(keyOf(d)); d=new Date(d.getFullYear(),d.getMonth()+1,1); }
+      const step=Math.max(1,Math.ceil(ms.length/7));   // months along the bar: a short mark and 「7月」 above it (every other one when there are many)
+      return ms.map((k,i)=>`<u style="left:${pct(k)}%"></u>`+(i%step===0&&+pct(k)>4&&+pct(k)<97?`<b style="left:${pct(k)}%">${parseKey(k).getMonth()+1}月</b>`:'')).join(''); })(); }
 function islPlay(){ const D=islDays(); const ks=Object.keys(REPORTS).sort().filter(k=>k>=D.start&&k<=TODAY); if(!ks.length) return;
   if(selDate>=TODAY||selDate>=ks[ks.length-1]) islSetDay(ks[0]); ISL.playing=true; islSync();
   const step=()=>{ const nxt=ks.find(k=>k>selDate); if(!nxt){ islStop(true); return; } islSetDay(nxt); ISL.timer=setTimeout(step,1600); };
