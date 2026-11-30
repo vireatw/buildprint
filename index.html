@@ -768,6 +768,8 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .stepper.cs .sp1 .sg input{grid-column:1 / -1;grid-row:1;width:100%;padding:4px 0;font-size:18px;text-align:center}
 .stepper.cs .sp1 .sg button{width:100%;height:32px;font-size:18px;grid-row:2}
 .stepper .names .nmi{max-width:100%;width:100%}
+.stepper .names .nmrow{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:6px}
+.stepper .names .nmh{padding:8px 8px;font-size:16px}
 .tasks .tby{display:block;font-size:12px;color:var(--muted);font-weight:500}
 /* lightbox & toast */
 .lightbox{position:fixed;inset:0;background:rgba(5,10,16,.88);z-index:60;display:flex;flex-direction:column}
@@ -1307,7 +1309,7 @@ function dayHighlights(r){
   const wl=String(r.issues||'').split('\n').find(l=>/上午\s*[：:].*下午\s*[：:]/.test(l));
   if(wl) info.push(li(`<b>天氣</b>　${esc(wl.trim())}`)); else if(wxLabel(r)) info.push(li(`<b>天氣</b>　上午：${esc(wxHalf(r,'am')||'—')}，下午：${esc(wxHalf(r,'pm')||'—')}`));
   { const f=engFill(r), et=Object.keys(f.workers||{}).find(k=>/工程師|監工|主任/.test(k)), nm=et&&((f.vendors||{})[et]||'').split(/[,，、]+/).map(x=>x.trim()).filter(Boolean);
-    if(nm&&nm.length) info.push(li(`<b>出席人員</b>　${esc(nm.join('、'))}`)); }
+    if(nm&&nm.length){ const ns=(r.nshift&&r.nshift[et])||{}; info.push(li(`<b>出席人員</b>　${esc(nm.map(n=>n+(ns[n]?'（'+({am:'上午',pm:'下午',ng:'晚上'})[ns[n]]+'）':'')).join('、'))}`)); } }
   const tasks=(r.tasks||[]).filter(t=>t.status!=='next'), V=r.vendors||{}, used=new Set();
   const txt=t=>esc(taskLabel(t))+(t.status==='doing'?'<span class="hl-st">進行中</span>':'');
   const cnt=(k,isM)=>{ const x=splitOf(r,k,isM), u=isM?'台':'人';
@@ -2095,8 +2097,16 @@ function wireFolds(){
   const el=$('#p-report'); if(!el.dataset.foldWired){ el.dataset.foldWired='1'; ['input','change','click'].forEach(ev=>el.addEventListener(ev,()=>setTimeout(updateFoldStatus,0))); }
 }
 const isEngT=k=>/工程師|監工|主任/.test(k)?1:0;
-function namesHTML(k){ const n=Math.max(0,Math.ceil(cntOf(k,false))); const arr=((draft.vendors&&draft.vendors[k])||'').split(/[,，、]+/).map(x=>x.trim());
-  return Array.from({length:n},(_,i)=>`<input type="text" class="vd nmi" data-nm="${i}" placeholder="第 ${i+1} 位姓名" value="${esc(arr[i]||'')}" aria-label="${esc(k)} 第 ${i+1} 位姓名">`).join(''); }
+// each engineer has a row: name + when he was on site (整日／上午／下午／晚上). The rows and the four counters are kept equal:
+// changing a counter adds or removes rows of that time; changing a row's time moves one head between counters. Saved as r.nshift[trade]={name:time}.
+const NSH=['f','am','pm','ng'], NSH_TX={f:'整日',am:'上午',pm:'下午',ng:'晚上'}; const NROWS=new WeakMap(), nrc=()=>{ let m=NROWS.get(draft); if(!m){ m={}; NROWS.set(draft,m); } return m; };
+function nameRows(k){ const x=splitD(k,false), want={f:Math.ceil(x.f),am:x.am|0,pm:x.pm|0,ng:x.ng|0}; let R=nrc()[k];
+  if(!R){ const sv=(draft.nshift&&draft.nshift[k])||{}, left=Object.assign({},want); R=((draft.vendors&&draft.vendors[k])||'').split(/[,，、]+/).map(x=>x.trim()).filter(Boolean).map(n=>({n,h:''}));
+    R.forEach(r=>{ const h=sv[r.n]; if(h&&left[h]>0){ r.h=h; left[h]--; } }); R.forEach(r=>{ if(!r.h){ const h=NSH.find(q=>left[q]>0); if(h){ r.h=h; left[h]--; } } }); R=R.filter(r=>r.h); }
+  NSH.forEach(h=>{ let have=R.filter(r=>r.h===h).length; while(have>want[h]){ let q=-1; R.forEach((r,i)=>{ if(r.h===h&&!r.n) q=i; }); if(q<0) R.forEach((r,i)=>{ if(r.h===h) q=i; }); R.splice(q,1); have--; } while(have<want[h]){ R.push({n:'',h}); have++; } });
+  nrc()[k]=R; return R; }
+function namesStore(k){ const R=nameRows(k); draft.vendors[k]=R.map(r=>r.n.trim()).filter(Boolean).join('，'); const m={}; R.forEach(r=>{ if(r.n.trim()&&r.h!=='f') m[r.n.trim()]=r.h; }); draft.nshift=draft.nshift||{}; if(Object.keys(m).length) draft.nshift[k]=m; else delete draft.nshift[k]; }
+function namesHTML(k){ return nameRows(k).map((r,i)=>`<div class="nmrow"><input type="text" class="vd nmi" data-nm="${i}" placeholder="第 ${i+1} 位姓名" value="${esc(r.n)}" aria-label="${esc(k)} 第 ${i+1} 位姓名"><select class="nmh" data-nh="${i}" aria-label="第 ${i+1} 位的時段">${NSH.map(h=>`<option value="${h}"${r.h===h?' selected':''}>${NSH_TX[h]}</option>`).join('')}</select></div>`).join(''); }
 function splitD(k,isMach){ draft.split=draft.split||{}; if(!draft.split[k]) draft.split[k]=splitOf(draft,k,isMach); return draft.split[k]; }
 function cntOf(k,isMach){ return headsOf(splitD(k,isMach)); }
 // headcount on top; for half days also the 工數 it counts as (上午/下午 = 半工)
@@ -2202,9 +2212,10 @@ function wireReport(){
   const wireM=()=>{ el.querySelectorAll('.stepper.cs').forEach(card=>{ if(card.dataset.wired) return; card.dataset.wired='1';
     const k=card.dataset.k, isM=card.dataset.mach==='1';
     const nb=card.querySelector('[data-names]');
-    const saveNames=()=>{ if(!nb) return; draft.vendors[k]=[...nb.querySelectorAll('[data-nm]')].map(i=>i.value.trim()).filter(Boolean).join('，'); markDirty(); };
-    const drawNames=()=>{ if(!nb) return; const old=[...nb.querySelectorAll('[data-nm]')].map(i=>i.value); nb.innerHTML=namesHTML(k); nb.querySelectorAll('[data-nm]').forEach((i,j)=>{ if(old[j]!=null) i.value=old[j]; i.oninput=saveNames; }); saveNames(); };
-    if(nb) nb.querySelectorAll('[data-nm]').forEach(i=>i.oninput=saveNames);
+    const wireNames=()=>{ if(!nb) return; nb.querySelectorAll('[data-nm]').forEach(i=>i.oninput=()=>{ nameRows(k)[+i.dataset.nm].n=i.value; namesStore(k); markDirty(); });
+      nb.querySelectorAll('[data-nh]').forEach(sel=>sel.onchange=()=>{ const R=nameRows(k), x=splitD(k,false); R[+sel.dataset.nh].h=sel.value; NSH.forEach(h=>{ x[h]=R.filter(r=>r.h===h).length; const c=card.querySelector(`[data-cnt="${h}"]`); if(c) c.value=fmtN(x[h]); }); after(); }); };
+    const drawNames=()=>{ if(!nb) return; nb.innerHTML=namesHTML(k); wireNames(); namesStore(k); };
+    wireNames();
     const tot=card.querySelector('[data-tot]'), u=isM?'台':'人';
     const ctb=card.querySelector('[data-ctasks]');
     const after=()=>{ apply(k,isM); const x=splitD(k,isM); tot.innerHTML=cstotHTML(x,isM); drawNames();
@@ -2294,7 +2305,7 @@ function wireReport(){
   wirePhotoRm();
   $('#fSave').onclick=async()=>{
     // clean
-    XT.clean(draft);
+    XT.clean(draft); if(draft.nshift&&!Object.keys(draft.nshift).length) delete draft.nshift;
     draft.tasks=draft.tasks.filter(t=>t.text.trim()).map(t=>Object.assign({id:t.id,text:t.text.trim(),zone:t.zone||'',status:t.status,trade:t.trade||''},t.n>0?{n:+t.n}:{},t.half?{half:t.half}:{}));
     Object.keys(draft.workers).forEach(k=>{ if(!(+draft.workers[k]>0)) delete draft.workers[k]; });
     Object.keys(draft.machines||{}).forEach(k=>{ if(!(+draft.machines[k]>0)) delete draft.machines[k]; });
