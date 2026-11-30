@@ -2824,6 +2824,7 @@ const ACT_TEXT=[
   ['spray',/噴漆|噴塗|噴漿|噴藥|消毒|噴砂|披覆|噴凝土/],
   ['paint',/油漆|塗裝|塗料|批土|刷漆|面漆|底漆|上漆|補漆|烤漆/],
   ['rake',/(土方|土壤|填土|回填|級配|碎石|砂石).*(整平|鋪平|刮平|推平|耙平|攤平)|(整平|攤平|推平).*(土方|級配|碎石)|整地/],   // earth being levelled is raked, not trowelled like concrete (must come before 粉光)
+  ['handle',/管尾|尾管|扶管/],['spread',/搗築|耙料|攤料/],['vib',/震動|振動|搗實|震實|振實|振動棒|震動棒/],   // a pour crew without a pump truck on site still rakes and vibrates
   ['float',/粉光|整平|鏝平|抹平|地坪|收面|刮平|找平|洩水坡|舖砂|鋪砂|環氧/],
   ['trowel',/泥作|粉刷|打底|抹灰|水泥砂漿|填縫|抿石|洗石|補土|修補|矽利康|打膠|嵌縫/],
   ['glass',/玻璃|帷幕/],
@@ -2883,7 +2884,7 @@ function rngOf(seed){ let s=0; for(const c of seed) s=(s*131+c.charCodeAt(0))>>>
 // 工地動畫 is drawn in 3D (sim3d.js) on every device. The module starts loading as the page opens; until it is ready the
 // 2D canvas shows only the plain ground. The old 2D drawing in simDraw is kept only for a device whose WebGL cannot start.
 try{ localStorage.removeItem('bp3d'); }catch(e){}
-let G3_MOD=null; const G3_LOAD=import('./sim3d.js?v=34').then(m=>(G3_MOD=m)).catch(e=>{ console.warn('3D off',e); return null; });
+let G3_MOD=null; const G3_LOAD=import('./sim3d.js?v=35').then(m=>(G3_MOD=m)).catch(e=>{ console.warn('3D off',e); return null; });
 function g3Mount(){ if(!SIM.cv) return;
   const put=()=>{ if(!SIM.gl||!SIM.cv) return; const h=SIM.cv.parentElement; if(SIM.gl.canvas.parentElement!==h) h.insertBefore(SIM.gl.canvas,SIM.cv); h.classList.add('g3'); simDraw(); };
   if(SIM.gl){ put(); return; } if(SIM.glWait) return; SIM.glWait=true;
