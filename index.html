@@ -571,6 +571,27 @@ body.island-mode main{padding:0;max-width:none}
 .plscrub input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:rgba(255,255,255,.22)}
 .plscrub input[type=range]::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:50%;background:#fff}
 .plticks{position:absolute;left:15px;right:15px;top:0;bottom:0;pointer-events:none}
+.plscrub{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.plscrub input[type=range]{pointer-events:none}
+/* precision scrubber: appears while the finger is down on the timeline — one tick per day under a fixed needle */
+.plzoom{position:absolute;left:0;right:0;bottom:calc(100% + 10px);height:104px;border-radius:26px;background:rgba(28,36,46,.62);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);box-shadow:0 10px 34px rgba(0,0,0,.28),inset 0 0 0 .5px rgba(255,255,255,.22);overflow:hidden;opacity:0;transform:translateY(10px) scale(.94);transform-origin:50% 100%;transition:opacity .16s ease,transform .34s cubic-bezier(.2,.9,.25,1.15);pointer-events:none;z-index:5}
+.plzoom.on{opacity:1;transform:none}
+.plzoom .pzd{text-align:center;padding-top:12px;font-size:22px;font-weight:700;letter-spacing:.01em;font-variant-numeric:tabular-nums;line-height:1.1}
+.plzoom .pzs{text-align:center;font-size:12.5px;opacity:.72;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 18px}
+.plzoom .pzw{position:absolute;left:0;right:0;bottom:0;height:40px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
+.plzoom .pzr{position:absolute;left:50%;bottom:0;height:40px;display:flex;will-change:transform}
+.plzoom .pzt{flex:none;width:14px;height:40px;position:relative}
+.plzoom .pzt::before{content:"";position:absolute;left:50%;bottom:6px;width:1.5px;height:9px;margin-left:-.75px;border-radius:1px;background:rgba(255,255,255,.3)}
+.plzoom .pzt.rep::before{background:var(--accent);height:13px;width:2px;margin-left:-1px}
+.plzoom .pzt.mon::before{height:20px;background:rgba(255,255,255,.75)}
+.plzoom .pzt.mon.rep::before{background:var(--accent)}
+.plzoom .pzt i{position:absolute;left:50%;top:0;margin-left:4px;font-style:normal;font-size:10.5px;font-weight:600;opacity:.75;white-space:nowrap}
+.plzoom .pzn{position:absolute;left:50%;bottom:3px;width:3px;height:36px;margin-left:-1.5px;border-radius:2px;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.25),0 1px 6px rgba(0,0,0,.35)}
+.isl-player{transition:transform .3s cubic-bezier(.2,.9,.25,1.15)}
+.isl-player.scrubbing{transform:scale(1.015)}
+.isl-legend{transition:opacity .18s ease}
+.isl-full:has(.isl-player.scrubbing) .isl-legend{opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){ .plzoom,.isl-player{transition:opacity .12s} }
 .plticks i{position:absolute;top:calc(50% - 2px);width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--accent)}
 .plticks span{position:absolute;top:calc(50% + 8px);font-size:10px;line-height:1;opacity:.7;font-variant-numeric:tabular-nums}
 .plticks .t0{left:-6px}.plticks .t1{right:-6px}
@@ -1578,6 +1599,21 @@ function renderIsland(){
   islBindTop();
   $('#islPlay').onclick=()=>ISL.playing?islStop(true):islPlay();
   { const eb=$('#islEdit'); if(eb) eb.onclick=()=>islEditMode(true); }
+  // press and drag on the timeline: a magnified day ruler opens above the bar and the finger moves one day per 14 px (the small bar alone is under 1 px a day)
+  { const sc=$('#islScrub'), box=sc.parentElement, pl=$('#islPlayer'), PX=14; let zm=null, st0=null;
+    const put=i=>{ const D=islDays(); i=Math.max(0,Math.min(D.n,i)); if(st0.cur===i&&zm.dataset.i) return; st0.cur=i; zm.dataset.i=i; const d=addDays(D.start,i), dt=parseKey(d), r=REPORTS[d];
+      zm.querySelector('.pzr').style.transform=`translateX(${-(i+0.5)*PX}px)`; zm.querySelector('.pzd').textContent=(d===TODAY?'今天 ':'')+(dt.getMonth()+1)+' 月 '+dt.getDate()+' 日（'+WD[dt.getDay()]+'）';
+      zm.querySelector('.pzs').textContent=r?(dayTaskText(r)[0]||'有日報')+(r.tasks.filter(t=>t.status!=='next').length>1?' 等 '+r.tasks.filter(t=>t.status!=='next').length+' 項':''):'沒有日報';
+      sc.value=i; ISL.want=i; if(!ISL.raf) ISL.raf=requestAnimationFrame(()=>{ ISL.raf=0; islSetDay(addDays(islDays().start,ISL.want)); }); };
+    box.addEventListener('pointerdown',e=>{ if(e.button) return; e.preventDefault(); islStop(); const D=islDays(), rc=sc.getBoundingClientRect(), kx=rc.left+13+(rc.width-26)*(D.n?D.idx/D.n:0);
+      const i0=Math.abs(e.clientX-kx)<26?D.idx:Math.round(Math.max(0,Math.min(1,(e.clientX-rc.left-13)/(rc.width-26)))*D.n);   // on the knob: start from the day shown; elsewhere on the bar: jump there first
+      if(zm) zm.remove(); zm=document.createElement('div'); zm.className='plzoom'; zm.setAttribute('aria-hidden','true');
+      let h=''; for(let i=0;i<=D.n;i++){ const d=addDays(D.start,i), dt=parseKey(d), m1=dt.getDate()===1; h+=`<div class="pzt${REPORTS[d]?' rep':''}${m1?' mon':''}">${m1?`<i>${dt.getMonth()+1} 月</i>`:''}</div>`; }
+      zm.innerHTML=`<div class="pzd"></div><div class="pzs"></div><div class="pzw"><div class="pzr">${h}</div></div><div class="pzn"></div>`; pl.appendChild(zm); st0={x:e.clientX,i0,cur:-1}; put(i0);
+      requestAnimationFrame(()=>{ if(zm) zm.classList.add('on'); pl.classList.add('scrubbing'); }); try{ box.setPointerCapture(e.pointerId); }catch(err){} });
+    box.addEventListener('pointermove',e=>{ if(!st0||!zm) return; put(Math.round(st0.i0+(e.clientX-st0.x)/PX)); });
+    const end=()=>{ if(!st0) return; st0=null; pl.classList.remove('scrubbing'); const z=zm; zm=null; if(z){ z.classList.remove('on'); setTimeout(()=>z.remove(),260); } };
+    box.addEventListener('pointerup',end); box.addEventListener('pointercancel',end); box.addEventListener('lostpointercapture',end); }
   $('#islScrub').oninput=e=>{ ISL.want=+e.target.value; islStop(); if(!ISL.raf) ISL.raf=requestAnimationFrame(()=>{ ISL.raf=0; islSetDay(addDays(islDays().start,ISL.want)); }); };
   try{ simMount(r); }catch(e){ console.error(e); }
   islLegend(); islNightGate(); islTicks(); islSync(); if(ISL.edit) islEditMode(true,true);
