@@ -38,7 +38,7 @@ function lerpAng(a,b,k){ let d=b-a; d=Math.atan2(Math.sin(d),Math.cos(d)); retur
 const TOOL_ANG={ tie:t=>1.15+Math.sin(t*9)*0.12, weld:t=>0.8+Math.sin(t*1.3)*0.06, trowel:t=>0.1+Math.sin(t*3.2)*0.7, float:t=>1.0+Math.sin(t*3.5)*0.1, brick:t=>1.2-(Math.sin(t*2.2)+1)/2, tile:t=>1.15+Math.abs(Math.sin(t*5))*0.18,
   paint:t=>-0.55+Math.sin(t*3)*0.45, waterproof:t=>0.9+Math.sin(t*2.6)*0.12, drill:t=>0.25+Math.sin(t*40)*0.02, saw:t=>0.85+Math.sin(t*8)*0.18, grind:t=>1.0+Math.sin(t*2)*0.05, rake:t=>0.95+Math.sin(t*3.2)*0.3, vib:t=>{ const k=(t/4)%1; return k<0.12?0.7+k/0.12*0.5:k<0.68?1.2:1.2-(k-0.68)/0.32*0.5; },   // 震動棒: in quickly, held still, drawn out slowly
   shovel:t=>{ const k=(t*0.9)%1; return k<0.5?1.2:1.2-(k-0.5)*2*1.5; },
-  survey:t=>0.25, wire:t=>0.3+Math.sin(t*3.5)*0.5, wrench:t=>0.55+Math.sin(t*5)*0.4, breaker:t=>1.15, glass:t=>0.5, spray:t=>0.3+Math.sin(t*2)*0.25, hammer:t=>0.4+Math.abs(Math.sin(t*6)), handle:t=>1.0+Math.sin(t*2.4)*0.22, flag:t=>-1.05+Math.sin(t*3.2)*0.55, inspect:t=>0.9 };
+  survey:t=>0.25, staff:t=>0.95+Math.sin(t*0.8)*0.04, wire:t=>0.3+Math.sin(t*3.5)*0.5, wrench:t=>0.55+Math.sin(t*5)*0.4, breaker:t=>1.15, glass:t=>0.5, spray:t=>0.3+Math.sin(t*2)*0.25, hammer:t=>0.4+Math.abs(Math.sin(t*6)), handle:t=>1.0+Math.sin(t*2.4)*0.22, flag:t=>-1.05+Math.sin(t*3.2)*0.55, inspect:t=>0.9 };
 TOOL_ANG.plant=TOOL_ANG.shovel;
 const TWO_HANDS={breaker:1,vib:1,rake:1,shovel:1,plant:1,paint:1,waterproof:1,float:1,glass:1,handle:1};
 const LOW={tie:1,tile:1,float:0.6};
@@ -60,6 +60,7 @@ function toolFor(act){ const hand=grp(), ground=grp(); let fx=null;
   case 'grind': hand.add(B(0.16,0.05,0.05,'#2B3238',0.07,-0.02,0)); { const d=C(0.07,0.015,'#8E99A3',0.17,-0.05,0); d.rotation.x=Math.PI/2; hand.add(d); fx=grp(); for(let i=0;i<5;i++){ const s=S(0.018,'#FFC83C',0,0,0,G.ico,{emissive:'#FFB020',emissiveIntensity:2}); s.castShadow=false; fx.add(s); } fx.position.set(0.17,-0.05,0); hand.add(fx); } break;
   case 'shovel': case 'plant': { const p=B(0.03,0.55,0.03,'#A0703C',0.16,-0.14,0); p.rotation.z=0.9; hand.add(p); const bl=B(0.14,0.02,0.12,'#8E99A3',0.42,-0.36,0); bl.rotation.z=-0.6; hand.add(bl); const md=S(0.2,'#A98B5E',0.55,0,0,G.ico1); md.scale.y=0.16; ground.add(md);
     if(act==='plant'){ ground.add(B(0.02,0.18,0.02,'#3F8F4A',0.82,0.09,0)); [[-0.05],[0.05]].forEach(([d])=>{ const l=S(0.05,'#57B15F',0.82+d,0.18,0,G.ico); l.scale.y=0.03; ground.add(l); }); } break; }
+  case 'staff': { for(let k=0;k<6;k++) hand.add(B(0.05,0.3,0.02,k%2?'#D32F2F':'#FFFFFF',0.34,-0.72+k*0.3,0)); break; }   // 水準尺: a red-and-white levelling staff held upright on the point being read
   case 'survey': { const tx=0.5; [[0.16,0],[-0.1,0.14],[-0.1,-0.14]].forEach(([dx,dz])=>ground.add(link(mesh(G.box,M('#D7A51E')),tx,0.62,0,tx+dx,0,dz,0.025))); ground.add(B(0.16,0.12,0.12,'#F2C200',tx,0.68,0),C(0.03,0.06,'#22282E',tx+0.1,0.68,0)); ground.children[4].rotation.z=Math.PI/2; break; }
   case 'wire': { const r=C(0.11,0.1,'#E0782A',0.42,0.11,0); r.rotation.x=Math.PI/2; ground.add(r); fx=r; const k=C(0.05,0.12,'#22282E',0.42,0.11,0); k.rotation.x=Math.PI/2; ground.add(k); hand.add(B(0.015,0.3,0.015,'#22282E',0.06,-0.12,0)); hand.children[0].rotation.z=0.9; break; }
   case 'wrench': { const w=B(0.035,0.2,0.02,'#C9CED2',0.06,0.06,0); w.rotation.z=-0.9; hand.add(w); hand.add(B(0.07,0.06,0.025,'#C9CED2',0.15,0.12,0)); break; }
@@ -114,7 +115,7 @@ function poseOf(w,inYard){ const walking=w.state==='walk'; if(w.state==='rest') 
   if(walking) return w.carry?'carry':w.pipe?'pipe':'walk';
   if(w.carry) return 'carry'; if(w.pipe) return 'pipe';
   if(w.clean) return w.cmode==='pick'?'pick':'broom';
-  if(w.wash) return 'hose'; if(w.role==='signal') return 'flag'; if(w.role==='pour') return w.sub==='vib'?'vib':w.sub==='place'?'spread':'pour'; if(w.kind==='eng') return 'inspect';
+  if(w.wash) return 'hose'; if(w.role==='signal') return 'flag'; if(w.role==='pour') return w.sub==='vib'?'vib':w.sub==='place'?'spread':'pour'; if(w.kind==='eng'&&w.role==='roam') return 'inspect';
   if(w.role==='carry'||(inYard&&!w.actOwn)) return 'handle';
   return w.act||'hammer'; }
 function animPerson(g,w,t,dt,st,inYard,view){ const u=g.userData, T0=t+w.ph, pose=poseOf(w,inYard), walking=w.state==='walk';

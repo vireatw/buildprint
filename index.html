@@ -3007,7 +3007,7 @@ function rngOf(seed){ let s=0; for(const c of seed) s=(s*131+c.charCodeAt(0))>>>
 // 工地動畫 is drawn in 3D (sim3d.js) on every device. The module starts loading as the page opens; until it is ready the
 // 2D canvas shows only the plain ground. The old 2D drawing in simDraw is kept only for a device whose WebGL cannot start.
 try{ localStorage.removeItem('bp3d'); }catch(e){}
-let G3_MOD=null; const G3_LOAD=import('./sim3d.js?v=38').then(m=>(G3_MOD=m)).catch(e=>{ console.warn('3D off',e); return null; });
+let G3_MOD=null; const G3_LOAD=import('./sim3d.js?v=39').then(m=>(G3_MOD=m)).catch(e=>{ console.warn('3D off',e); return null; });
 function g3Mount(){ if(!SIM.cv) return;
   const put=()=>{ if(!SIM.gl||!SIM.cv) return; const h=SIM.cv.parentElement; if(SIM.gl.canvas.parentElement!==h) h.insertBefore(SIM.gl.canvas,SIM.cv); h.classList.add('g3'); simDraw(); };
   if(SIM.gl){ put(); return; } if(SIM.glWait) return; SIM.glWait=true;
@@ -3651,7 +3651,7 @@ function simBuild(r){
       if(q){ pile={x:q.x-0.5,y:q.y-0.35,w:1.0,d:0.7,h:0.02,col:SC.ply,z0:0,ply:true,pile:true,n:0,taken:0}; props.push(pile); stacks.length=0; stacks.push({x:q.x,y:q.y-0.5}); } } }
   // transport trucks
   const SH=(r&&r.shifts)||{}, todayView=!!(r&&r.date===TODAY), hr=new Date().getHours();
-  const present=(k,v,isM)=>{ if(offNow) return 0; if(!isM&&todayView&&live&&tradeKind(k)==='eng'&&todayPunches().length) return punchedIn().length;   // whoever is clocked in right now is on site, whatever the hour (also at night)
+  const present=(k,v,isM)=>{ if(offNow) return 0; if(!isM&&todayView&&live&&tradeKind(k)==='eng'&&todayPunches().length){ const x0=splitOf(r,k,false), h0=nowHalf(), rp=Math.ceil(x0.f)+(h0==='am'?x0.am:h0==='pm'?x0.pm:h0==='ng'?x0.ng:0); return Math.max(punchedIn().length,rp); }   // on site now: everyone clocked in, and at least as many as the 日報 lists for this half   // whoever is clocked in right now is on site, whatever the hour (also at night)
     if(tradeKind(k)!=='eng'&&tradeDone(k)) return 0;
     const x=splitOf(r,k,isM), f=Math.ceil(x.f);
     if(todayView&&live) return hr>=18?x.ng:f+(hr<12?x.am:x.pm);
@@ -3880,7 +3880,8 @@ function simBuild(r){
       // the action: this crew's own 工作事項 (or one matched to it by keyword) says it, else the crew's name does
       const tAct=task&&src!=='any'?actFrom(ACT_TEXT,task.text):null;
       w.act=tAct||actFrom(ACT_TRADE,trade)||KIND_ACT[kind]||'hammer'; w.actOwn=!!tAct;
-      if(kind==='eng') w.role='roam';
+      if(kind==='eng'&&w.act==='survey'&&src==='own'&&i%2===1) w.act='staff';   // levelling takes two: one at the instrument, one holding the staff
+      if(kind==='eng'&&!(src==='own'&&tAct)) w.role='roam';   // an engineer with a hands-on work item of his own (測量高程, 放樣…) does it where it is; otherwise he walks the site
       else if(kind==='conc' && pumpV && !pumpV.parked){ w.role='pour'; w.pv=pumpV; w.zone=pumpV.zone||w.zone; const c=(pumpV.crew=(pumpV.crew||0)+1), tx=task&&src!=='any'?task.text:'';
         const isH=/尾管|管尾|扶管|軟管|持管/.test(tx), isV=/震動|振動|震實|振實|搗實|震搗|振搗|振動棒|震動棒/.test(tx), isP=/搗築|澆置|澆築|澆灌|灌漿|耙|鋪築|布料|攤平/.test(tx);
         // the 日報 says who does what; when it doesn't (or one item names several jobs) the crew splits itself: hose first, then a vibrator, the rest spread
