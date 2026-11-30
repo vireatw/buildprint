@@ -3295,7 +3295,9 @@ function simBuild(r){
   const rng=rngOf((r?r.date:'x')+(SITE.name||''));
   const all=(r?r.tasks:[]);
   const hv0=((r?r.date:selDate)===TODAY)?(SIM.todayHalf||nowHalf()):(SIM.half||'all');   // 上午／下午／晚上 being shown ('all' = the whole day)
-  const tasks=all.filter(t=>{ if(t.status==='next') return false; const th=taskHalf(t); return !th||!hv0||hv0==='all'||th===hv0; });
+  // live view: a crew that has finished everything it had for this half goes straight on to its next 進行中 item, even one set for later in the day
+  const liveNow0=((r?r.date:selDate)===TODAY)&&!SIM.todayHalf, HO={am:0,pm:1,ng:2}, cand0=all.filter(t=>t.status!=='next'), inHalf0=t=>{ const th=taskHalf(t); return !th||!hv0||hv0==='all'||th===hv0; };
+  const tasks=cand0.filter(t=>inHalf0(t)||(liveNow0&&t.status==='doing'&&HO[taskHalf(t)]>HO[hv0]&&!cand0.some(o=>o.trade===t.trade&&o.status==='doing'&&inHalf0(o))));
   // today: crews leave once their work is done; after 「下班」 everyone leaves and the gate closes
   const isTodayR=(r?r.date:selDate)===TODAY, live=isTodayR&&!SIM.todayHalf, offNow=live&&isOffToday();   // 下班 closes the gate even before today's report is filled
   const allDone=live&&tasks.length>0&&!tasks.some(t=>t.status==='doing');
