@@ -2884,7 +2884,7 @@ function rngOf(seed){ let s=0; for(const c of seed) s=(s*131+c.charCodeAt(0))>>>
 // 工地動畫 is drawn in 3D (sim3d.js) on every device. The module starts loading as the page opens; until it is ready the
 // 2D canvas shows only the plain ground. The old 2D drawing in simDraw is kept only for a device whose WebGL cannot start.
 try{ localStorage.removeItem('bp3d'); }catch(e){}
-let G3_MOD=null; const G3_LOAD=import('./sim3d.js?v=37').then(m=>(G3_MOD=m)).catch(e=>{ console.warn('3D off',e); return null; });
+let G3_MOD=null; const G3_LOAD=import('./sim3d.js?v=38').then(m=>(G3_MOD=m)).catch(e=>{ console.warn('3D off',e); return null; });
 function g3Mount(){ if(!SIM.cv) return;
   const put=()=>{ if(!SIM.gl||!SIM.cv) return; const h=SIM.cv.parentElement; if(SIM.gl.canvas.parentElement!==h) h.insertBefore(SIM.gl.canvas,SIM.cv); h.classList.add('g3'); simDraw(); };
   if(SIM.gl){ put(); return; } if(SIM.glWait) return; SIM.glWait=true;
@@ -3365,7 +3365,11 @@ function simBuild(r){
   const box=(x,y,w,d,h,col,o)=>props.push(Object.assign({x,y,w,d,h,col,z0:0},o||{}));
 
   // site office container
-  if(SITE.office){ const o=SITE.office; box(MX(+o.x),MY(+o.y),Math.max(0.8,o.w/bw*GW),Math.max(0.6,o.h/bh*GH),0.95,SC.office,{sign:'工務所'}); }
+  // 假設工程 follows the 日報: before the day the fence, the gate or the office container first appears in a report, it is not there yet
+  const dayV0=(r?r.date:selDate), firstOf0=re=>Object.keys(REPORTS||{}).filter(d=>((REPORTS[d]&&REPORTS[d].tasks)||[]).some(t=>t.status!=='next'&&re.test(t.text||''))).sort()[0]||null;
+  const fF0=firstOf0(/圍籬.*(施作|安裝|組立)|(施作|安裝|組立).*圍籬/), fG0=firstOf0(/大門.*安裝|安裝.*大門/), fO0=firstOf0(/工務所貨櫃|貨櫃.*(吊掛|進場)|入工務所/);
+  const noFence0=!!fF0&&dayV0<fF0, noGate0=!!fG0&&dayV0<fG0, noOffice0=!!fO0&&dayV0<fO0;
+  if(noOffice0){} else if(SITE.office){ const o=SITE.office; box(MX(+o.x),MY(+o.y),Math.max(0.8,o.w/bw*GW),Math.max(0.6,o.h/bh*GH),0.95,SC.office,{sign:'工務所'}); }
   else { const cands=[[0.3,0.35],[GW-2.7,0.35],[0.3,GH-1.35],[GW-2.7,GH-1.35]];
     const hit=(x,y)=>zones.some(z=>x<z.x+z.w&&x+2.4>z.x&&y<z.y+z.h&&y+1>z.y);
     const c=cands.find(([x,y])=>!hit(x,y)); if(c) box(c[0],c[1],2.4,1.0,0.95,SC.office,{sign:'工務所'}); }
@@ -3427,21 +3431,23 @@ function simBuild(r){
           if(d<bd-1e-6||(Math.abs(d-bd)<1e-6&&best&&z.pts&&P.length<(best.pts||[]).length)){ bd=d; best=z; } }); }); return best; };
     // a zone's 地樑 appear only once work has started there: some 日報 up to this day lists a job in that zone (or 全區, or a foundation job with no zone picked)
     const dayNow=r?r.date:selDate, startedIds=new Set(); let startedAll=false;
+    // the foundation begins on the first day a report names a zone or the 地樑／基礎開挖 itself; general words (鋼筋, 模板, 澆置…) before that day belong to site set-up
+    const P_SETUP0=/水溝|圍籬|止水墩|大門|貨櫃|廁所|臨時|化糞池|工務所|整地|指定勘驗|鑑界/, fStart0=Object.keys(REPORTS||{}).filter(d=>((REPORTS[d]&&REPORTS[d].tasks)||[]).some(t=>t.status!=='next'&&(zoneIds(t.zone).length||(/地樑|地梁|筏基|基礎開挖|土方開挖/.test(t.text||'')&&!P_SETUP0.test(t.text||''))))).sort()[0]||'';
     Object.keys(REPORTS||{}).forEach(d=>{ if(d>dayNow) return; ((REPORTS[d]&&REPORTS[d].tasks)||[]).forEach(t=>{ if(t.status==='next'||!(t.text||'').trim()) return; const ids=zoneIds(t.zone);
-      if(!ids.length){ if(/地樑|地梁|基礎|筏基|綁筋|鋼筋|模板|組立|灌漿|澆置|混凝土|拆模|放樣|開挖/.test(t.text)) startedAll=true; return; }
+      if(!ids.length){ if(d>=fStart0&&/地樑|地梁|基礎|筏基|綁筋|鋼筋|模板|組立|灌漿|澆置|混凝土|拆模|放樣|開挖/.test(t.text)&&!/水溝|圍籬|止水墩|大門|貨櫃|廁所|臨時|化糞池|工務所|整地|指定勘驗|鑑界/.test(t.text)) startedAll=true; return; }   // 假設工程 (drain, fence, gate, site office…) is not the foundation
       ids.forEach(id=>{ if(id===ZONE_ALL) startedAll=true; else { startedIds.add(id); const nm=zoneName(id); if(nm) startedIds.add('n:'+nm); } }); }); });
     const started=z=>!z||startedAll||startedIds.has(z.id)||startedIds.has('n:'+z.name);
     // 工序 is one-way: what the 日報 of earlier days already finished is never done again (unless it is broken out: 打除／敲除).
     // 0 nothing · 1 地樑鋼筋 · 2 地樑模板 · 3 地樑澆置 · 4 地樑拆模 · 5 回填 · 6 一樓地坪邊模 · 7 一樓地坪澆置
     const P_REBAR=/綁筋|綁紮|鋼筋/, P_FORM=/模板|組立|封模|釘模|邊模|擋頭/, P_POUR=/灌漿|澆置|澆築|打設|澆灌/, P_STRIP=/拆模/, P_FILL=/回填|夯實|級配/, P_BREAK=/打除|敲除|拆除重做|重做/, P_BEAM=/地樑|地梁|基礎|筏基/, P_SLAB=/地坪|外圍|周邊|邊模|擋頭/, P_UPPER=/[2-9二三四五六七八九十]\s*(F|樓|層)|RF|屋頂|屋面|夾層|鋼構|鋼柱|鋼樑|鋼梁|吊裝|DECK|鋼承板|剪力釘|外牆/i;   // P_UPPER: work above the ground floor, not part of this chain
-    const P_SKIP=/進料|進場|卸料|退料|出料|清潔|清理|沖洗|整理|搬運|載運|清運|查驗|檢查|放樣|養護|灑水|會議|勘查/;   // deliveries, cleaning, checks: nothing gets built
+    const P_SKIP=/進料|進場|卸料|退料|出料|清潔|清理|沖洗|整理|搬運|載運|清運|查驗|檢查|放樣|養護|灑水|會議|勘查|水溝|圍籬|止水墩|大門|貨櫃|廁所|臨時|化糞池|工務所|整地|勘驗|鑑界/;   // deliveries, cleaning, checks: nothing gets built
     const stepOf=(s,t)=>{ if(P_UPPER.test(t)) return s; if(P_SKIP.test(t)&&!P_BREAK.test(t)) return s; if(P_BREAK.test(t)) return P_SLAB.test(t)&&!P_BEAM.test(t)?Math.min(s,5):Math.min(s,0);
       if(s<4&&!(P_SLAB.test(t)&&!P_BEAM.test(t)&&s>=3)){ if(P_STRIP.test(t)) return s>=2?4:s; if(P_POUR.test(t)) return Math.max(s,3); if(P_FORM.test(t)) return Math.max(s,2); if(P_REBAR.test(t)) return Math.max(s,1); if(P_FILL.test(t)&&s>=3) return 5; return s; }
       if(s>=3&&P_STRIP.test(t)&&!P_SLAB.test(t)) return Math.max(s,4);
       if(P_POUR.test(t)&&!(P_BEAM.test(t)&&!P_SLAB.test(t))) return 7; if(P_FORM.test(t)&&!P_STRIP.test(t)&&!(P_BEAM.test(t)&&!P_SLAB.test(t))) return Math.max(s,6); if(P_FILL.test(t)) return Math.max(s,5); return s; };
     const taskIn=(t,z)=>{ const ids=zoneIds(t.zone); return !ids.length||ids.some(id=>id===ZONE_ALL||id===z.id||zoneName(id)===z.name); };
     const preMemo=new Map(), preOf=z=>{ if(!z) return 0; if(preMemo.has(z)) return preMemo.get(z); let st0=0;
-      Object.keys(REPORTS||{}).filter(d=>d<dayNow).sort().forEach(d=>{ ((REPORTS[d]&&REPORTS[d].tasks)||[]).forEach(t=>{ if(t.status==='next'||!(t.text||'').trim()||!taskIn(t,z)) return; st0=stepOf(st0,t.text); }); });
+      Object.keys(REPORTS||{}).filter(d=>d<dayNow&&d>=fStart0).sort().forEach(d=>{ ((REPORTS[d]&&REPORTS[d].tasks)||[]).forEach(t=>{ if(t.status==='next'||!(t.text||'').trim()||!taskIn(t,z)) return; st0=stepOf(st0,t.text); }); });
       if(st0<5&&((SITE&&SITE.fills)||[]).some(f=>f.from&&f.from<dayNow&&inZone(z,MX(+f.x),MY(+f.y)))) st0=Math.max(st0,5);   // cells already backfilled: the beams there were stripped long ago
       preMemo.set(z,st0); return st0; };
     const nowOf=z=>{ if(!z) return 0; let st0=preOf(z); z.tasks.concat(unz).forEach(t=>{ if(t.status==='next') return; st0=stepOf(st0,t.text||''); }); return st0; };
@@ -3806,7 +3812,7 @@ function simBuild(r){
   props.forEach(o=>{ if(o.fill==='dyn'&&(!pumpV||pumpV.parked||pumpV.zone!==o.zn)){ if(pourLater){ o.fill='empty'; o.filled=false; } else { o.fill='full'; o.filled=true; } } });
   const toG=(x,y)=>({x:MX(x),y:MY(y)}), toN=(gx,gy)=>({x:+(bx0+gx/GW*bw).toFixed(4),y:+(by0+gy/GH*bh).toFixed(4)});
   const pitAt=(x,y,stand)=>{ const z=zones.find(z=>z.pit&&inPolyS([x,y],z.pitPts.map(q=>[q.x,q.y]))); if(!z) return 0; if(stand&&z.slab) return -0.07; return z.pit; };   // (standing on backfill is climbTop's job: w.z)   // stand: where feet are (on top of the 一樓地坪 once it is poured)
-  const stOut={pitAt,bldg,snapped:!!beamTL,machCount:MM,drop,pile,dog,deco,fx:[],toG,toN,date:(r?r.date:selDate),gateClosed:offNow,isToday:isTodayR,weather:(()=>{ const a0=!r||!(r.weather||r.wx)?wxAuto(r?r.date:selDate):null; if(a0) r=Object.assign({},r||{},{wx:{am:a0.am,pm:a0.pm},weather:''}); if(!r) return ''; const h=isTodayR?(SIM.todayHalf||nowHalf()):(SIM.half||'all'); return h==='am'?wxHalf(r,'am'):(h==='pm'||h==='ng')?wxHalf(r,'pm'):wxLabel(r); })(),pumpV,decor,zones,props,vehicles,sprays,workers,stacks,gatePt,exitPt,GT,BND,yard,rng,anyZones,loadPt:z_loadPt,total:Object.values(W).reduce((s,v)=>s+(+v||0),0),drawn:workers.length,machN}; pitAt.st=stOut; soilProps(stOut); fillsBuild(stOut); stOut.slabs=zones.filter(z=>z.slab&&z.pit&&z.pitPts).map(z=>({poly:z.pitPts,pit:z.pit,fresh:z.slab==='fresh'})); return stOut;
+  const stOut={noFence:noFence0,noGate:noGate0,pitAt,bldg,snapped:!!beamTL,machCount:MM,drop,pile,dog,deco,fx:[],toG,toN,date:(r?r.date:selDate),gateClosed:offNow,isToday:isTodayR,weather:(()=>{ const a0=!r||!(r.weather||r.wx)?wxAuto(r?r.date:selDate):null; if(a0) r=Object.assign({},r||{},{wx:{am:a0.am,pm:a0.pm},weather:''}); if(!r) return ''; const h=isTodayR?(SIM.todayHalf||nowHalf()):(SIM.half||'all'); return h==='am'?wxHalf(r,'am'):(h==='pm'||h==='ng')?wxHalf(r,'pm'):wxLabel(r); })(),pumpV,decor,zones,props,vehicles,sprays,workers,stacks,gatePt,exitPt,GT,BND,yard,rng,anyZones,loadPt:z_loadPt,total:Object.values(W).reduce((s,v)=>s+(+v||0),0),drawn:workers.length,machN}; pitAt.st=stOut; soilProps(stOut); fillsBuild(stOut); stOut.slabs=zones.filter(z=>z.slab&&z.pit&&z.pitPts).map(z=>({poly:z.pitPts,pit:z.pit,fresh:z.slab==='fresh'})); return stOut;
 }
 let z_loadPt=null, st_pipePt=null;
 function inZone(z,x,y){ if(z.pts) return inPolyS([x,y],z.pts.map(p=>[p.x,p.y])); return x>=z.x-0.05&&x<=z.x+z.w+0.05&&y>=z.y-0.05&&y<=z.y+z.h+0.05; }
@@ -5537,12 +5543,28 @@ const XT=(()=>{
   function mountSettings(){ const el=$('#p-settings'); if(!el||!SITE||!CUR&&MODE!=='local') return; const old=$('#xtBud'); if(old) old.remove();
     const xp=$('#xpCard'); if(xp) xp.insertAdjacentHTML('beforebegin',budgetCard()); else { const lg=el.querySelector('.legal'); if(lg) lg.insertAdjacentHTML('beforebegin',budgetCard()); else el.insertAdjacentHTML('beforeend',budgetCard()); }
     $$('#xtBud li[data-id]').forEach(tr=>{ const it=items().find(i=>i.id===tr.dataset.id); if(!it) return; tr.querySelector('.xps').onchange=ev=>{ it.ps=ev.target.value; if(it.pe&&it.ps>it.pe){ it.pe=it.ps; tr.querySelector('.xpe').value=it.pe; } saveSite(); }; tr.querySelector('.xpe').onchange=ev=>{ it.pe=ev.target.value; if(it.ps&&it.pe<it.ps){ it.ps=it.pe; tr.querySelector('.xps').value=it.ps; } saveSite(); }; });
+    if(CAN_WRITE&&!$('#xtImp')){ $('#xtBud').insertAdjacentHTML('afterend',`<div class="card form" id="xtImp"><h2>補登以前的日報</h2><p class="note">選補登用的檔案（.json），會把裡面的日報加進這個工地。已經有日報的日子不會被覆蓋。</p><div class="actions"><label class="btn primary"><input type="file" accept=".json,application/json" id="xtImpFile" hidden>選補登檔案</label><span class="note" id="xtImpMsg" aria-live="polite"></span></div></div>`);
+      $('#xtImpFile').onchange=ev=>{ const f=ev.target.files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>importReports(String(rd.result),$('#xtImpMsg')); rd.readAsText(f); }; }
     const go=$('#xtBudGo'); if(!go) return; const msg=$('#xtBudMsg');
     const run=text=>{ const L=parseBudget(text||''); if(!L.length){ msg.textContent='讀不到工項：請連標題列一起貼上（要有「工項名稱」和「單位」或「數量」欄）。'; return; } SITE.budget=L; saveSite(); toast(`已匯入 ${L.length} 個工項`); mountSettings(); };
     go.onclick=()=>run($('#xtBudIn').value);
     $('#xtBudFile').onchange=ev=>{ const f=ev.target.files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>run(String(rd.result)); rd.readAsText(f); };
     const clr=$('#xtBudClr'); if(clr) clr.onclick=()=>{ if(clr.dataset.arm!=='1'){ clr.dataset.arm='1'; clr.textContent='再按一次確認清除'; setTimeout(()=>{ if(clr.isConnected){ clr.dataset.arm=''; clr.textContent='清除預算表'; } },4000); return; } SITE.budget=[]; saveSite(); toast('已清除預算表（日報裡填過的進度還在）'); mountSettings(); };
   }
+
+  /* ---------- 補登日報：匯入一個 JSON 檔，只加還沒有日報的日子 ---------- */
+  async function importReports(text,msg){ let J; try{ J=JSON.parse(text); }catch(err){ msg.textContent='這不是補登用的檔案（讀不出內容）。'; return; }
+    const L=(J&&J.reports)||[]; if(!L.length){ msg.textContent='檔案裡沒有日報。'; return; } const et=engTradeName(); let n=0, skip=0, site=false; msg.innerHTML='<span class="spin"></span> 匯入中…';
+    for(const x of L){ if(!x.date||REPORTS[x.date]){ skip++; continue; }
+      const r={date:x.date,wx:{am:(x.wx||[])[0]||'',pm:(x.wx||[])[1]||(x.wx||[])[0]||''},workers:{},machines:{},split:{},vendors:{},tasks:[],issues:x.note||'',photos:[]};
+      const put=(k,isM,n0,h,v)=>{ const o=isM?r.machines:r.workers, sp=r.split[k]||(r.split[k]={f:0,am:0,pm:0,ng:0}); sp[h||'f']+=n0; o[k]=sp.f+(sp.am+sp.pm+sp.ng)*(isM?1:0.5); if(v) r.vendors[k]=r.vendors[k]&&!r.vendors[k].includes(v)?r.vendors[k]+'、'+v:v;
+        if(isM){ if(!machList().includes(k)){ SITE.machines=machList().concat([k]); site=true; } } else if(Array.isArray(SITE.trades)&&!SITE.trades.includes(k)){ SITE.trades.push(k); site=true; } };
+      (x.eng||[]).forEach(e0=>put(et,false,1,e0.h,e0.n));
+      (x.crews||[]).forEach(c=>{ put(c.t,!!c.m,c.n||1,c.h,c.v); (c.tasks||[]).forEach(tx=>r.tasks.push(Object.assign({id:uid(),text:tx,zone:'',status:'done',trade:c.t},c.h?{half:c.h}:{}))); });
+      (x.tasks||[]).forEach(tx=>r.tasks.push({id:uid(),text:tx,zone:'',status:'done',trade:''}));
+      Object.keys(r.split).forEach(k=>{ const sp=r.split[k]; if(!sp.am&&!sp.pm&&!sp.ng) delete r.split[k]; });
+      await saveReport(r); if(MODE!=='local') REPORTS[r.date]=JSON.parse(JSON.stringify(r)); n++; }
+    if(site) saveSite(); msg.textContent=`已補上 ${n} 天的日報`+(skip?`；${skip} 天原本就有日報，沒有動。`:'。'); toast(`已補上 ${n} 天的日報`); if(n) renderAll(true); }
 
   /* ---------- 週報／月報 ---------- */
   const chunk=(B,head,rows,n)=>{ n=n||20; for(let i=0;i<rows.length;i+=n) B.push(`<table>${head}${rows.slice(i,i+n).join('')}</table>`); };
