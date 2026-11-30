@@ -2884,7 +2884,7 @@ function rngOf(seed){ let s=0; for(const c of seed) s=(s*131+c.charCodeAt(0))>>>
 // 工地動畫 is drawn in 3D (sim3d.js) on every device. The module starts loading as the page opens; until it is ready the
 // 2D canvas shows only the plain ground. The old 2D drawing in simDraw is kept only for a device whose WebGL cannot start.
 try{ localStorage.removeItem('bp3d'); }catch(e){}
-let G3_MOD=null; const G3_LOAD=import('./sim3d.js?v=35').then(m=>(G3_MOD=m)).catch(e=>{ console.warn('3D off',e); return null; });
+let G3_MOD=null; const G3_LOAD=import('./sim3d.js?v=36').then(m=>(G3_MOD=m)).catch(e=>{ console.warn('3D off',e); return null; });
 function g3Mount(){ if(!SIM.cv) return;
   const put=()=>{ if(!SIM.gl||!SIM.cv) return; const h=SIM.cv.parentElement; if(SIM.gl.canvas.parentElement!==h) h.insertBefore(SIM.gl.canvas,SIM.cv); h.classList.add('g3'); simDraw(); };
   if(SIM.gl){ put(); return; } if(SIM.glWait) return; SIM.glWait=true;
@@ -3752,7 +3752,7 @@ function simBuild(r){
         const k=(pumpV.subN=pumpV.subN||{hose:0,vib:0,place:0})[w.sub]++; w.subI=k;
         if(!tx||isH+isV+isP!==1) w.task=w.sub==='hose'?'管尾（扶管）':w.sub==='vib'?'震動搗實':'搗築'; if(w.sub==='place') w.act='rake';
         const boom=Math.atan2(pumpV.y-((pumpV.targets[0]||pumpV).y),pumpV.x-((pumpV.targets[0]||pumpV).x));   // toward the truck: the hose comes from there
-        const a=w.sub==='hose'?boom+(k%2?0.5:-0.5)*(k>1?1.6:1):w.sub==='vib'?boom+Math.PI+(k%2?1:-1)*(0.9+0.5*Math.floor(k/2)):k%3===2?boom+Math.PI+(Math.floor(k/3)%2?0.35:-0.35):boom+Math.PI+((k-Math.floor((k+1)/3))%2?1:-1)*(0.6+0.6*Math.floor((k-Math.floor((k+1)/3))/2)), rad=w.sub==='hose'?0.36+0.34*Math.floor(k/2):w.sub==='vib'?1.0:k%3===2?2.8:1.8+0.15*(k%2);   // 搗築: the rakes fan out facing the hose, every third man follows behind with the 刮尺
+        const a=w.sub==='hose'?boom+(k%2?0.5:-0.5)*(k>1?1.6:1):w.sub==='vib'?boom+Math.PI+(k%2?1:-1)*(0.9+0.5*Math.floor(k/2)):boom+Math.PI+(k%2?1:-1)*(0.45+0.6*Math.floor(k/2)), rad=w.sub==='hose'?0.36+0.34*Math.floor(k/2):w.sub==='vib'?1.0:1.9+0.2*(k%2);   // 搗築: the rakes fan out facing the hose, every third man follows behind with the 刮尺
         w.off={x:Math.cos(a)*rad,y:Math.sin(a)*rad}; w.offA=a; w.offR=rad; w.vt=1+k; }
       else if(willSig){ w.role='signal'; w.sig=sigPt; w.task=sigTask?sigTask.text:'指揮交通'; w.atSig=true; signaller=true; sigUsed=true; }
       else if(w.act==='pipe' && pipePt()){ w.role='pipe'; w.pipeAt=st_pipePt; w.pipe=i%2===0; }
