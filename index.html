@@ -1934,9 +1934,6 @@ function renderReport(fresh){
       ${(ASSETS||MODE==='local')?`<label class="btn" style="align-self:flex-start"><input type="file" accept="image/*" multiple id="fPhotoIn" hidden>📷 加入照片</label><span class="note" id="fPhotoMsg"></span>`:`<p class="note">你的權限不能上傳照片。</p>`}
     </div>`)}
   ${XT.folds(fold)}
-  ${XT.folds(fold)}
-  ${XT.folds(fold)}
-  ${XT.folds(fold)}
   ${fold('issues','注意事項／問題',`
     <div class="field"><textarea id="fIssues" aria-label="注意事項／問題" placeholder="例如：下午可能下雨、明天泵浦車 6:30 進場、需要老闆決定的事">${esc(draft.issues||'')}</textarea></div>`)}
   ${fold('next','明日工作事項',`
@@ -5164,12 +5161,6 @@ function exportCardHTML(){
       <button type="button" data-k="gen" aria-pressed="true">一般版</button>
       <button type="button" data-k="week" aria-pressed="false">週報</button>
       <button type="button" data-k="month" aria-pressed="false">月報</button>
-      <button type="button" data-k="week" aria-pressed="false">週報</button>
-      <button type="button" data-k="month" aria-pressed="false">月報</button>
-      <button type="button" data-k="week" aria-pressed="false">週報</button>
-      <button type="button" data-k="month" aria-pressed="false">月報</button>
-      <button type="button" data-k="week" aria-pressed="false">週報</button>
-      <button type="button" data-k="month" aria-pressed="false">月報</button>
       <button type="button" data-k="pub" aria-pressed="false">公共工程版</button></div>
       <p class="note" id="xpDesc">彙整報告：工程概要、進度、每日施工紀錄、混凝土澆置、出工與機具統計。</p></div>
     <div class="actions"><button class="btn primary" id="xpGo">匯出 PDF</button><span class="note" id="xpMsg"></span></div>
@@ -5179,10 +5170,7 @@ function wireExport(){
   let kind='gen';
   $$('#xpKind [data-k]').forEach(b=>b.onclick=()=>{ kind=b.dataset.k; $$('#xpKind [data-k]').forEach(x=>x.setAttribute('aria-pressed',x===b));
     if(kind==='week'||kind==='month'){ const [a,b]=(kind==='week'?XT.weekOf:XT.monthOf)(selDate||TODAY); $('#xpFrom').value=a; $('#xpTo').value=b; }
-    if(kind==='week'||kind==='month'){ const [a,b]=(kind==='week'?XT.weekOf:XT.monthOf)(selDate||TODAY); $('#xpFrom').value=a; $('#xpTo').value=b; }
-    if(kind==='week'||kind==='month'){ const [a,b]=(kind==='week'?XT.weekOf:XT.monthOf)(selDate||TODAY); $('#xpFrom').value=a; $('#xpTo').value=b; }
-    if(kind==='week'||kind==='month'){ const [a,b]=(kind==='week'?XT.weekOf:XT.monthOf)(selDate||TODAY); $('#xpFrom').value=a; $('#xpTo').value=b; }
-    $('#xpDesc').textContent= kind==='gen'?'彙整報告：工程概要、進度、每日施工紀錄、混凝土澆置、出工與機具統計。':kind==='week'||kind==='month'?'從日報自動彙整：進度與 S 曲線（有預算工項表時）、施工紀錄、材料進場、巡檢、出工與機具統計、下期預定、簽名欄。日期可以自己改。':kind==='week'||kind==='month'?'從日報自動彙整：進度與 S 曲線（有預算工項表時）、施工紀錄、材料進場、巡檢、出工與機具統計、下期預定、簽名欄。日期可以自己改。':kind==='week'||kind==='month'?'從日報自動彙整：進度與 S 曲線（有預算工項表時）、施工紀錄、材料進場、巡檢、出工與機具統計、下期預定、簽名欄。日期可以自己改。':kind==='week'||kind==='month'?'從日報自動彙整：進度與 S 曲線（有預算工項表時）、施工紀錄、材料進場、巡檢、出工與機具統計、下期預定、簽名欄。日期可以自己改。':'依工程會「公共工程施工日誌」（品管要點附表三-1）格式，每天一頁；契約數量、進度、安衛勾選等欄位留白供手寫。'; });
+    $('#xpDesc').textContent= kind==='gen'?'彙整報告：工程概要、進度、每日施工紀錄、混凝土澆置、出工與機具統計。':kind==='week'||kind==='month'?'從日報自動彙整：進度與 S 曲線（有預算工項表時）、施工紀錄、材料進場、巡檢、出工與機具統計、下期預定、簽名欄。日期可以自己改。':'依工程會「公共工程施工日誌」（品管要點附表三-1）格式，每天一頁；契約數量、進度、安衛勾選等欄位留白供手寫。'; });
   $('#xpGo').onclick=async()=>{
     const from=$('#xpFrom').value, to=$('#xpTo').value, msg=$('#xpMsg'), btn=$('#xpGo');
     if(!from||!to||from>to){ msg.textContent='請確認開始日期不晚於結束日期'; return; }
