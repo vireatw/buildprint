@@ -87,3 +87,4 @@ No network on Claude's side is guaranteed, so test with a fake Firebase: serve t
 ## 澆置班的分工（管尾／搗築／震動搗實）
 - A work item may carry `n` (人數). In simBuild `taskAt` gives that many of the crew to the item; items without `n` share the rest. The stepper shows only on concrete crews' items (`tradeKind==='conc'`).
 - With a pump on site the crew is `role:'pour'` with `w.sub`: `hose` (stands at the end hose), `place` (rake, a step behind), `vib` (poker vibrator: in fast, held, out slowly, then moves on). The item text decides the sub-role; items naming none or several roles fall back to an automatic split. 3D: `poseOf` → 'pour' / 'rake' / 'vib'.
+- 地坪打底（PC）: a report item matching 打底／PC on a backfilled zone sets `z.pc` ('fresh' that day, 'set' after); `fillsBuild` copies it to each fill and sim3d draws a thin concrete layer on the backfill. It is separate from the 一樓地坪 slab (`z.slab`), and the beams stay visible.\n

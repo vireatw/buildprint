@@ -345,7 +345,8 @@ export function create(){
       const bm=B(w,h,d,o.col||'#B6B5AF',0,h/2,0); g.add(bm); if(o.ply&&h>0.2){ const k=Math.round(h/0.1); for(let i=1;i<k;i++){ const s=B(w+0.006,0.008,d+0.006,'#8A5A28',0,h*i/k,0); s.castShadow=false; g.add(s); } }
       if(o.pipes){ bm.visible=false; const n=4; for(let i=0;i<n;i++){ const p=C(Math.min(h,d/n)*0.48,w,'#E6EBEF',0,h/2,-d/2+d*(i+0.5)/n,G.cyl,{flatShading:false}); p.rotation.z=Math.PI/2; g.add(p); } } });
     // backfilled cells
-    (st.fills||[]).forEach(f=>{ const geo=new T.ExtrudeGeometry(shapeOf(f.poly),{depth:v.FILL_H,bevelEnabled:false}); const mm=mesh(geo,M('#B49A6E')); mm.rotation.x=-Math.PI/2; { let fx=0, fy=0; f.poly.forEach(q=>{ fx+=q.x/f.poly.length; fy+=q.y/f.poly.length; }); mm.position.y=-(f.pit!=null?f.pit:pit(fx,fy)); } stat.add(mm); });
+    (st.fills||[]).forEach(f=>{ const geo=new T.ExtrudeGeometry(shapeOf(f.poly),{depth:v.FILL_H,bevelEnabled:false}); const mm=mesh(geo,M('#B49A6E')); mm.rotation.x=-Math.PI/2; { let fx=0, fy=0; f.poly.forEach(q=>{ fx+=q.x/f.poly.length; fy+=q.y/f.poly.length; }); mm.position.y=-(f.pit!=null?f.pit:pit(fx,fy)); } stat.add(mm);
+      if(f.pc){ const g2=new T.ExtrudeGeometry(shapeOf(f.poly),{depth:0.045,bevelEnabled:false}), m2=mesh(g2,M(f.pc==='fresh'?'#9C9E98':'#C2C3BD')); m2.rotation.x=-Math.PI/2; m2.position.y=mm.position.y+v.FILL_H; stat.add(m2); } });   // 地坪打底: concrete on top of the backfill (darker while wet)
     // 一樓地坪 poured over a zone: a plate from the pit floor to just above ground (the 地樑 and the backfill are under it)
     (st.slabs||[]).forEach(f=>{ const geo=new T.ExtrudeGeometry(shapeOf(f.poly),{depth:f.pit+0.07,bevelEnabled:false}); const mm=mesh(geo,M(f.fresh?'#A9AAA4':'#C2C3BD')); mm.rotation.x=-Math.PI/2; mm.position.y=-f.pit; stat.add(mm); });
     // cones and the 安全第一 board
