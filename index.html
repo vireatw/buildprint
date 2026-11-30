@@ -867,6 +867,11 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
 .quick button{border:0;background:var(--fill);font-size:14px;padding:6px 12px;min-height:32px}
 .note{font-size:13px;line-height:1.4}
 .fchip{font-weight:500}
+/* stat tiles: the figure scales with the tile's own width and never wraps away from its unit */
+.tile{container-type:inline-size}
+.tile .v,.xt-t .v{font-size:clamp(17px,23cqi,32px);white-space:nowrap;line-height:1.1}
+.tile .v small{font-size:.46em;margin-left:2px}
+.xt-t .xt-m{font-size:clamp(14px,15cqi,20px)}
 /* tab bar */
 @media (max-width:760px){
   .btabs{background:color-mix(in srgb,var(--panel) 80%,transparent);-webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px);border-top:.5px solid var(--line)}
