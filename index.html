@@ -435,6 +435,11 @@ textarea{min-height:84px;resize:vertical}
 .ctasks .trow.tin{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px;grid-template-areas:"s s x" "t t t" "z z z";padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
 .ctasks .trow.tin .seg{grid-area:s}.ctasks .trow.tin .ti{grid-area:t}.ctasks .trow.tin .tz{grid-area:z}.ctasks .trow.tin .x{grid-area:x}
 @media (min-width:761px){ .ctasks .trow.tin{grid-template-columns:auto minmax(0,1fr) 130px 36px;grid-template-areas:"s t z x"} }
+.ctasks .trow.tin.hasn{grid-template-columns:auto minmax(0,1fr) 36px;grid-template-areas:"s n x" "t t t" "z z z"}
+.ctasks .trow .tn{grid-area:n;justify-self:end;display:flex;align-items:center;gap:4px}
+.ctasks .trow .tn button{width:32px;height:32px;padding:0;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:17px;font-weight:600;text-align:center;line-height:1}
+.ctasks .trow .tn .nv{min-width:62px;text-align:center;font-size:13px;font-weight:600;white-space:nowrap}
+@media (min-width:761px){ .ctasks .trow.tin.hasn{grid-template-columns:auto minmax(0,1fr) 130px auto 36px;grid-template-areas:"s t z n x"} }
 .ctadd{display:flex;gap:6px;margin-top:6px}
 .ctadd input{flex:1;min-width:0}
 .othertasks{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
@@ -2040,9 +2045,10 @@ function pickZones(cur,onChange){
   sh.querySelectorAll('[data-zsclose]').forEach(b=>b.onclick=close);
   draw(); sh.hidden=false; }
 function taskRow(t,inCrew){
-  return `<div class="trow${inCrew?' tin':''}" data-t="${t.id}">
+  return `<div class="trow${inCrew?' tin':''}${inCrew&&tradeKind(t.trade)==='conc'?' hasn':''}" data-t="${t.id}">
     <div class="seg">${['done','doing'].map(s=>`<button type="button" class="s-${s}" data-s="${s}" aria-pressed="${t.status===s}">${STATUS[s]}</button>`).join('')}</div>
-    <input type="text" class="ti" value="${esc(t.text)}" placeholder="例如：地樑拆模" aria-label="工作內容">
+    ${inCrew&&tradeKind(t.trade)==='conc'?`<span class="tn" role="group" aria-label="這項工作的人數"><button type="button" data-n="-1" aria-label="減一人">−</button><b class="nv">${t.n>0?t.n+' 人':'人數自動'}</b><button type="button" data-n="1" aria-label="加一人">＋</button></span>`:''}
+    <input type="text" class="ti" value="${esc(t.text)}" placeholder="${inCrew&&tradeKind(t.trade)==='conc'?'例如：管尾、搗築、震動搗實':'例如：地樑拆模'}" aria-label="工作內容">
     ${zoneBtnHTML(t)}
     ${inCrew?'':`<select class="tw" aria-label="負責工種">${twOpts(t)}</select>`}
     <button type="button" class="x" aria-label="刪除這一項">✕</button>
@@ -2165,7 +2171,7 @@ function wireReport(){
   $('#fSave').onclick=async()=>{
     // clean
     XT.clean(draft);
-    draft.tasks=draft.tasks.filter(t=>t.text.trim()).map(t=>({id:t.id,text:t.text.trim(),zone:t.zone||'',status:t.status,trade:t.trade||''}));
+    draft.tasks=draft.tasks.filter(t=>t.text.trim()).map(t=>Object.assign({id:t.id,text:t.text.trim(),zone:t.zone||'',status:t.status,trade:t.trade||''},t.n>0?{n:+t.n}:{}));
     Object.keys(draft.workers).forEach(k=>{ if(!(+draft.workers[k]>0)) delete draft.workers[k]; });
     Object.keys(draft.machines||{}).forEach(k=>{ if(!(+draft.machines[k]>0)) delete draft.machines[k]; });
     { const sp={}; Object.keys(draft.workers).forEach(k=>{ const x=splitD(k,false); sp[k]={f:+x.f||0,am:+x.am||0,pm:+x.pm||0,ng:+x.ng||0}; }); Object.keys(draft.machines||{}).forEach(k=>{ const x=splitD(k,true); sp[k]={f:+x.f||0,am:+x.am||0,pm:+x.pm||0,ng:+x.ng||0}; }); draft.split=sp; }
@@ -2189,6 +2195,7 @@ function wireTaskRows(){
     const t=draft.tasks.find(x=>x.id===row.dataset.t); if(!t) return;
     row.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ t.status=b.dataset.s; markDirty(); row.querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed',x===b)); });
     row.querySelector('.ti').oninput=e=>{ t.text=e.target.value; markDirty(); };
+    row.querySelectorAll('.tn [data-n]').forEach(b=>b.onclick=()=>{ t.n=Math.max(0,Math.min(30,(+t.n||0)+(+b.dataset.n))); if(!t.n) delete t.n; row.querySelector('.tn .nv').textContent=t.n>0?t.n+' 人':'人數自動'; markDirty(); const sum=draft.tasks.filter(x=>x.trade===t.trade).reduce((a,x)=>a+(+x.n||0),0), hd=headsOf(splitD(t.trade,false)); if(+b.dataset.n>0&&sum>hd) toast(`已指定 ${sum} 人，超過${t.trade}今天的 ${fmtN(hd)} 人`); });
     { const zb=row.querySelector('button.tz'); zb.onclick=()=>pickZones(t.zone,v=>{ t.zone=v; markDirty(); zb.innerHTML=zoneBtnInner(t); zb.classList.toggle('none',!zoneName(v)); zb.setAttribute('aria-label','區域：'+(zoneName(v)||'不指定')); }); }
     { const tw=row.querySelector('select.tw'); if(tw) tw.onchange=e=>{ if(e.target.value===NEW_CREW){ e.target.value=t.trade||''; askNewCrew(nm=>{ if(nm){ t.trade=nm; markDirty(); } refreshCrewPickers(); }); return; } t.trade=e.target.value; markDirty(); }; }
     row.querySelector('.x').onclick=()=>{ draft.tasks=draft.tasks.filter(x=>x!==t); markDirty(); row.remove(); };
@@ -2872,7 +2879,7 @@ function rngOf(seed){ let s=0; for(const c of seed) s=(s*131+c.charCodeAt(0))>>>
 // 工地動畫 is drawn in 3D (sim3d.js) on every device. The module starts loading as the page opens; until it is ready the
 // 2D canvas shows only the plain ground. The old 2D drawing in simDraw is kept only for a device whose WebGL cannot start.
 try{ localStorage.removeItem('bp3d'); }catch(e){}
-let G3_MOD=null; const G3_LOAD=import('./sim3d.js?v=31').then(m=>(G3_MOD=m)).catch(e=>{ console.warn('3D off',e); return null; });
+let G3_MOD=null; const G3_LOAD=import('./sim3d.js?v=32').then(m=>(G3_MOD=m)).catch(e=>{ console.warn('3D off',e); return null; });
 function g3Mount(){ if(!SIM.cv) return;
   const put=()=>{ if(!SIM.gl||!SIM.cv) return; const h=SIM.cv.parentElement; if(SIM.gl.canvas.parentElement!==h) h.insertBefore(SIM.gl.canvas,SIM.cv); h.classList.add('g3'); simDraw(); };
   if(SIM.gl){ put(); return; } if(SIM.glWait) return; SIM.glWait=true;
@@ -3709,9 +3716,12 @@ function simBuild(r){
     if(!matched.length) matched=pool;
     const pipePt=()=>{ if(!st_pipePt&&yard){ const R=rngOf('pipes'+(SITE.name||'')); for(let k=0;k<30;k++){ const q=randIn(yard,R); if(!z_loadPt||Math.hypot(q.x-z_loadPt.x,q.y-z_loadPt.y)>1.6){ st_pipePt=q; break; } } if(!st_pipePt) st_pipePt=randIn(yard,R); } return st_pipePt; };
     let sigUsed=false;
+    // 人數 set on a work item: that many of this crew do it; the rest share the items left on 自動
+    const nPlan=[]; matched.forEach(t=>{ for(let k=0;k<(+t.n||0);k++) nPlan.push(t); }); const nFree=matched.filter(t=>!(+t.n>0));
+    const taskAt=j=>!matched.length?null:j<nPlan.length?nPlan[j]:nFree.length?nFree[(j-nPlan.length)%nFree.length]:matched[j%matched.length];
     for(let i=0;i<n && total<60;i++,total++){
       const willSig=!!sigTask&&kind!=='eng'&&sigPt&&!signaller;
-      const task=matched.length?matched[(willSig?0:i-(sigUsed?1:0))%matched.length]:null;
+      const task=willSig?(matched[0]||null):taskAt(i-(sigUsed?1:0));
       let zone=task&&zoneOfTask(task,i); if(!zone||zone.isGate) zone=anyZones[i%anyZones.length];
       const _vd=((r&&r.vendors)||{})[trade]||'', _nm=kind==='eng'?_vd.split(/[,，、\s]+/).filter(Boolean):[];
       const w={vendor:kind==='eng'?(_nm.length?_nm[i%_nm.length]:''):_vd,loadPt:z_loadPt,trade,kind,hat:hatOf(trade),task:task?task.text:'',zone,x:0,y:0,tx:0,ty:0,state:'work',t:rng()*3,ph:rng()*6,flip:rng()<.5,carry:false,speed:kind==='eng'?0.75:0.95+rng()*0.3};
@@ -3722,7 +3732,15 @@ function simBuild(r){
       const tAct=task&&src!=='any'?actFrom(ACT_TEXT,task.text):null;
       w.act=tAct||actFrom(ACT_TRADE,trade)||KIND_ACT[kind]||'hammer'; w.actOwn=!!tAct;
       if(kind==='eng') w.role='roam';
-      else if(kind==='conc' && pumpV && !pumpV.parked){ w.role='pour'; w.pv=pumpV; w.task='管尾、震實'; w.zone=pumpV.zone||w.zone; const a=(pumpV.crew=(pumpV.crew||0)+1)*2.4; w.off={x:Math.cos(a)*(0.38+0.08*(pumpV.crew%2)),y:Math.sin(a)*(0.38+0.08*(pumpV.crew%2))}; }
+      else if(kind==='conc' && pumpV && !pumpV.parked){ w.role='pour'; w.pv=pumpV; w.zone=pumpV.zone||w.zone; const c=(pumpV.crew=(pumpV.crew||0)+1), tx=task&&src!=='any'?task.text:'';
+        const isH=/尾管|管尾|扶管|軟管|持管/.test(tx), isV=/震動|振動|震實|振實|搗實|震搗|振搗|振動棒|震動棒/.test(tx), isP=/搗築|澆置|澆築|澆灌|灌漿|耙|鋪築|布料|攤平/.test(tx);
+        // the 日報 says who does what; when it doesn't (or one item names several jobs) the crew splits itself: hose first, then a vibrator, the rest spread
+        w.sub=(isH+isV+isP===1)?(isH?'hose':isV?'vib':'place'):['hose','vib','place','place','vib','place','hose','place'][(c-1)%8];
+        const k=(pumpV.subN=pumpV.subN||{hose:0,vib:0,place:0})[w.sub]++; w.subI=k;
+        if(!tx||isH+isV+isP!==1) w.task=w.sub==='hose'?'管尾（扶管）':w.sub==='vib'?'震動搗實':'搗築'; if(w.sub==='place') w.act='rake';
+        const boom=Math.atan2(pumpV.y-((pumpV.targets[0]||pumpV).y),pumpV.x-((pumpV.targets[0]||pumpV).x));   // toward the truck: the hose comes from there
+        const a=w.sub==='hose'?boom+(k%2?0.5:-0.5)*(k>1?1.6:1):w.sub==='vib'?boom+Math.PI+(k%2?1:-1)*(0.9+0.5*Math.floor(k/2)):boom+Math.PI+(k%2?1:-1)*(0.35+0.55*Math.floor(k/2)), rad=w.sub==='hose'?0.36+0.34*Math.floor(k/2):w.sub==='vib'?1.0:1.5+0.2*(k%3);
+        w.off={x:Math.cos(a)*rad,y:Math.sin(a)*rad}; w.offA=a; w.offR=rad; w.vt=1+k; }
       else if(willSig){ w.role='signal'; w.sig=sigPt; w.task=sigTask?sigTask.text:'指揮交通'; w.atSig=true; signaller=true; sigUsed=true; }
       else if(w.act==='pipe' && pipePt()){ w.role='pipe'; w.pipeAt=st_pipePt; w.pipe=i%2===0; }
       else if(kind==='labor' && task && /運出|載出|清運|搬|運走|載走/.test(task.text) && z_loadPt) w.role='carry';
@@ -4504,7 +4522,10 @@ function simUpdate(dt){
       if(w.rB==null||d<w.rB-0.05){ w.rB=d; w.rT=0; } else if((w.rT=(w.rT||0)+dt)>1.2){ const fx=w.rx-w.x, fy=w.ry-w.y, fl=Math.hypot(fx,fy)||1, sg=(w.rN=(w.rN||0)+1)%2?1:-1, k=1.6+0.4*(w.rN%3);
         w.dt0={x:w.x-fy/fl*sg*k+fx/fl*0.6,y:w.y+fx/fl*sg*k+fy/fl*0.6}; w.rB=null; w.rT=0; return; }
       w.state='walk'; const v=w.speed*dt; w.x+=dx/d*Math.min(v,d); w.y+=dy/d*Math.min(v,d); const rr=RN(dx,dy), sx=rr[0]-rr[1]; if(Math.abs(sx)>0.01) w.flip=sx<0; return; }
-    if(w.role==='pour'&&st.pumpV&&st.pumpV.cur){ const c0=st.pumpV.cur, tx=c0.x+w.off.x, ty=c0.y+w.off.y, dx=tx-w.x, dy=ty-w.y, d=Math.hypot(dx,dy);
+    if(w.role==='pour'&&st.pumpV&&st.pumpV.cur){
+      // 震動搗實: put the poker in, hold a few seconds, draw it out, then move about half a metre and do it again; 搗築 shifts along the fresh edge
+      if(w.sub==='vib'||w.sub==='place'){ w.vt-=dt; if(w.vt<=0){ w.vt=w.sub==='vib'?4:5+st.rng()*4; const a=w.offA+(st.rng()-0.5)*(w.sub==='vib'?1.1:0.5), rr=w.offR+(st.rng()-0.5)*(w.sub==='vib'?0.3:0.25); w.off={x:Math.cos(a)*rr,y:Math.sin(a)*rr}; } }
+      const c0=st.pumpV.cur, tx=c0.x+w.off.x, ty=c0.y+w.off.y, dx=tx-w.x, dy=ty-w.y, d=Math.hypot(dx,dy);
       if(d>0.12){ const v=Math.min(d,(d>0.6?1.6:0.9)*dt); w.x+=dx/d*v; w.y+=dy/d*v; w.state=d>0.35?'walk':'hold'; } else w.state='hold'; return; }
     if(w.state==='walk'){
       const dx=w.tx-w.x, dy=w.ty-w.y, d=Math.hypot(dx,dy);

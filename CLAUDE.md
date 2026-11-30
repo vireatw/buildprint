@@ -83,3 +83,7 @@ No network on Claude's side is guaranteed, so test with a fake Firebase: serve t
 - 預算表 is imported by pasting from Excel or a CSV file in 設定; items with the same name keep their id (so progress survives a re-import). The owner's real budget must not be committed.
 - 週報／月報 and forms are PDF blocks (`XT.blocksPeriod`, `XT.formBlocks`) on the same page builder as 匯出報表. 公共工程版 now fills 預定／實際進度, 工項 and 材料 from this data.
 - Do not use short class names that the main CSS already owns (`.pe` is the plan editor overlay).
+
+## 澆置班的分工（管尾／搗築／震動搗實）
+- A work item may carry `n` (人數). In simBuild `taskAt` gives that many of the crew to the item; items without `n` share the rest. The stepper shows only on concrete crews' items (`tradeKind==='conc'`).
+- With a pump on site the crew is `role:'pour'` with `w.sub`: `hose` (stands at the end hose), `place` (rake, a step behind), `vib` (poker vibrator: in fast, held, out slowly, then moves on). The item text decides the sub-role; items naming none or several roles fall back to an automatic split. 3D: `poseOf` → 'pour' / 'rake' / 'vib'.

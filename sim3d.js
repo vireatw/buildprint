@@ -36,10 +36,11 @@ function lerpAng(a,b,k){ let d=b-a; d=Math.atan2(Math.sin(d),Math.cos(d)); retur
 
 /* ---------------- people ---------------- */
 const TOOL_ANG={ tie:t=>1.15+Math.sin(t*9)*0.12, weld:t=>0.8+Math.sin(t*1.3)*0.06, trowel:t=>0.1+Math.sin(t*3.2)*0.7, float:t=>1.0+Math.sin(t*3.5)*0.1, brick:t=>1.2-(Math.sin(t*2.2)+1)/2, tile:t=>1.15+Math.abs(Math.sin(t*5))*0.18,
-  paint:t=>-0.55+Math.sin(t*3)*0.45, waterproof:t=>0.9+Math.sin(t*2.6)*0.12, drill:t=>0.25+Math.sin(t*40)*0.02, saw:t=>0.85+Math.sin(t*8)*0.18, grind:t=>1.0+Math.sin(t*2)*0.05, rake:t=>0.95+Math.sin(t*3.2)*0.3, shovel:t=>{ const k=(t*0.9)%1; return k<0.5?1.2:1.2-(k-0.5)*2*1.5; },
+  paint:t=>-0.55+Math.sin(t*3)*0.45, waterproof:t=>0.9+Math.sin(t*2.6)*0.12, drill:t=>0.25+Math.sin(t*40)*0.02, saw:t=>0.85+Math.sin(t*8)*0.18, grind:t=>1.0+Math.sin(t*2)*0.05, rake:t=>0.95+Math.sin(t*3.2)*0.3, vib:t=>{ const k=(t/4)%1; return k<0.12?0.7+k/0.12*0.5:k<0.68?1.2:1.2-(k-0.68)/0.32*0.5; },   // 震動棒: in quickly, held still, drawn out slowly
+  shovel:t=>{ const k=(t*0.9)%1; return k<0.5?1.2:1.2-(k-0.5)*2*1.5; },
   survey:t=>0.25, wire:t=>0.3+Math.sin(t*3.5)*0.5, wrench:t=>0.55+Math.sin(t*5)*0.4, breaker:t=>1.15, glass:t=>0.5, spray:t=>0.3+Math.sin(t*2)*0.25, hammer:t=>0.4+Math.abs(Math.sin(t*6)), handle:t=>1.0+Math.sin(t*2.4)*0.22, flag:t=>-1.05+Math.sin(t*3.2)*0.55, inspect:t=>0.9 };
 TOOL_ANG.plant=TOOL_ANG.shovel;
-const TWO_HANDS={breaker:1,rake:1,shovel:1,plant:1,paint:1,waterproof:1,float:1,glass:1,handle:1};
+const TWO_HANDS={breaker:1,vib:1,rake:1,shovel:1,plant:1,paint:1,waterproof:1,float:1,glass:1,handle:1};
 const LOW={tie:1,tile:1,float:0.6};
 // what is in the hand (origin = the hand, +X forward, −Y down the arm) and what stands on the ground in front of the feet
 function toolFor(act){ const hand=grp(), ground=grp(); let fx=null;
@@ -68,6 +69,7 @@ function toolFor(act){ const hand=grp(), ground=grp(); let fx=null;
   case 'handle': hand.add(B(0.2,0.16,0.26,'#C99555',0.04,-0.04,0.14)); break;
   case 'flag': hand.add(B(0.03,0.2,0.03,'#FF5A1F',0.02,-0.12,0)); break;
   case 'inspect': hand.add(B(0.02,0.2,0.15,'#FFF7E0',0.05,-0.02,0)); break;
+  case 'vib': { hand.add(B(0.05,0.55,0.05,'#22282E',0.1,-0.27,0)); hand.add(B(0.07,0.24,0.07,'#C9CED2',0.1,-0.66,0)); const h=B(0.5,0.035,0.035,'#22282E',-0.2,0.02,0.16); h.rotation.y=0.5; ground.add(h); ground.add(B(0.2,0.16,0.14,'#E0A020',-0.5,0.08,0.3)); break; }   // 震動棒: rubber hose down into the concrete with the steel head, the motor on the ground behind
   case 'rake': { const p=B(0.025,0.85,0.025,'#A0703C',0.24,-0.28,0); p.rotation.z=0.7; hand.add(p); hand.add(B(0.04,0.04,0.34,'#7C8791',0.55,-0.6,0)); break; }   // 整平: long handle, flat steel head
   case 'broom': { const p=B(0.025,0.75,0.025,'#A0703C',0.2,-0.24,0); p.rotation.z=0.7; hand.add(p); hand.add(B(0.1,0.06,0.22,'#D8B25A',0.48,-0.52,0)); break; }
   case 'bento': hand.add(B(0.2,0.08,0.15,'#F4F1E8',0.08,-0.02,-0.1),B(0.21,0.025,0.16,'#C0392B',0.08,0.025,-0.1)); break;
@@ -109,7 +111,7 @@ function poseOf(w,inYard){ const walking=w.state==='walk'; if(w.state==='rest') 
   if(walking) return w.carry?'carry':w.pipe?'pipe':'walk';
   if(w.carry) return 'carry'; if(w.pipe) return 'pipe';
   if(w.clean) return w.cmode==='pick'?'pick':'broom';
-  if(w.wash) return 'hose'; if(w.role==='signal') return 'flag'; if(w.role==='pour') return 'pour'; if(w.kind==='eng') return 'inspect';
+  if(w.wash) return 'hose'; if(w.role==='signal') return 'flag'; if(w.role==='pour') return w.sub==='vib'?'vib':w.sub==='place'?'rake':'pour'; if(w.kind==='eng') return 'inspect';
   if(w.role==='carry'||(inYard&&!w.actOwn)) return 'handle';
   return w.act||'hammer'; }
 function animPerson(g,w,t,dt,st,inYard,view){ const u=g.userData, T0=t+w.ph, pose=poseOf(w,inYard), walking=w.state==='walk';
@@ -127,7 +129,8 @@ function animPerson(g,w,t,dt,st,inYard,view){ const u=g.userData, T0=t+w.ph, pos
   else if(pose==='broom'){ aR=aL=1.0+Math.sin(T0*4)*0.28; }
   else if(pose==='hose'){ aR=0.2; aL=0.5; }
   else if(pose==='rest'){ const bite=((T0*0.6)%3)<0.7; aR=0.75; aL=bite?-0.6:0.75; drop=0.04; }
-  else if(pose==='pour'){ aR=aL=0.3; }
+  else if(pose==='pour'){ aR=aL=0.3; lean=0.12; }
+  else if(pose==='vib'){ aR=TOOL_ANG.vib(T0); aL=aR+0.15; lean=0.28; bob=((T0/4)%1>0.12&&(T0/4)%1<0.68)?Math.sin(T0*55)*0.004:0; }
   else if(pose==='flag'){ aR=TOOL_ANG.flag(T0); aL=-1.25-Math.sin(T0*3.2)*0.35; }
   else { const f=TOOL_ANG[pose]||TOOL_ANG.hammer; aR=f(T0); aL=TWO_HANDS[pose]?aR+0.15:1.45; const lw=LOW[pose]; if(lw){ lean=0.45*lw; drop=0.1*lw; } if(pose==='breaker') bob=Math.abs(Math.sin(T0*40))*0.012; if(pose==='hammer') bob=Math.abs(Math.sin(T0*6))*0.02; bob+=Math.sin(T0*2.2)*0.004; }
   u.armR.rotation.z=Math.PI/2-aR; u.armL.rotation.z=Math.PI/2-aL; const sit=pose==='rest'; u.legL.rotation.z=sit?1.0:sw*0.55; u.legR.rotation.z=sit?1.0:-sw*0.55; u.legL.position.y=u.legR.position.y=0.3;
