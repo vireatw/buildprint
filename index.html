@@ -3126,7 +3126,7 @@ function supState(D){ const fl=(SITE&&SITE.floors)||[], n=fl.length; if(!n) retu
   const key=CUR+'|'+D+'|'+Object.keys(REPORTS||{}).length+'|'+((REPORTS[D]&&REPORTS[D].at)||'')+'|'+fl.map(f=>f.name).join(','); if(SUP_MEMO.k===key) return SUP_MEMO.v;
   const AL=[]; fl.forEach((f,i)=>floorAliases(f.name,i,n).forEach(a=>AL.push([a.toUpperCase(),i]))); AL.sort((a,b)=>b[0].length-a[0].length);
   const levelOf=t=>{ let u=t.toUpperCase(), best=-1; AL.forEach(([a,i])=>{ let p; while((p=u.indexOf(a))>=0){ best=Math.max(best,i); u=u.slice(0,p)+' '.repeat(a.length)+u.slice(p+a.length); } }); return best; };
-  const R_STEEL=/鋼柱|鋼樑|鋼梁|鋼構|鋼骨|大樑|小樑|吊裝|鎖固|高拉|高強度螺栓|電焊|銲接|焊接|斜撐/, R_DECK=/DECK|鋼承板|承板|剪力釘|植釘|植焊/i, R_SLAB=/樓板|樓版|版面/, R_POUR=/灌漿|澆置|澆築|打設|澆灌/, R_ROOF=/屋面|屋頂板|屋頂浪板|天溝|屋瓦/, R_CLAD=/外牆|帷幕|立面浪板|牆面浪板|外牆板/, R_SKIP=/進料|進場|卸料|退料|清潔|清理|沖洗|整理|搬運|載運|清運|查驗|檢查|放樣|養護|灑水|會議|勘查|錨栓|基礎螺栓|地樑|地梁|地坪|基礎/, R_BREAK=/打除|敲除|拆除重做|重做/;
+  const R_STEEL=/鋼柱|鋼樑|鋼梁|鋼構|鋼骨|大樑|小樑|吊裝|鎖固|高拉|高強度螺栓|電焊|銲接|焊接|斜撐/, R_DECK=/DECK|鋼承板|承板|剪力釘|植釘|植焊/i, R_SLAB=/樓板|樓版|版面/, R_POUR=/灌漿|澆置|澆築|打設|澆灌/, R_ROOF=/屋面|屋頂板|屋頂浪板|天溝|屋瓦/, R_CLAD=/外牆|帷幕|立面浪板|牆面浪板|外牆板/, R_SKIP=/進料|進場|卸料|退料|清潔|清理|沖洗|整理|搬運|載運|清運|查驗|檢查|放樣|養護|灑水|會議|勘查|錨栓|基礎螺栓|預埋|地樑|地梁|地坪|基礎/, R_BREAK=/打除|敲除|拆除重做|重做/;
   const S=new Array(n).fill(0); let roof=false, clad=false, any=false;
   const upTo=(k,v)=>{ for(let i=0;i<=Math.min(k,n-1);i++) S[i]=Math.max(S[i],v); };
   Object.keys(REPORTS||{}).filter(d=>d<=D).sort().forEach(d=>{ let dSteel=0, dDeck=0, dSlab=0;
@@ -3441,10 +3441,13 @@ function simBuild(r){
     // 0 nothing · 1 地樑鋼筋 · 2 地樑模板 · 3 地樑澆置 · 4 地樑拆模 · 5 回填 · 6 一樓地坪邊模 · 7 一樓地坪澆置
     const P_REBAR=/綁筋|綁紮|鋼筋/, P_FORM=/模板|組立|封模|釘模|邊模|擋頭/, P_POUR=/灌漿|澆置|澆築|打設|澆灌/, P_STRIP=/拆模/, P_FILL=/回填|夯實|級配/, P_BREAK=/打除|敲除|拆除重做|重做/, P_BEAM=/地樑|地梁|基礎|筏基/, P_SLAB=/地坪|外圍|周邊|邊模|擋頭/, P_UPPER=/[2-9二三四五六七八九十]\s*(F|樓|層)|RF|屋頂|屋面|夾層|鋼構|鋼柱|鋼樑|鋼梁|吊裝|DECK|鋼承板|剪力釘|外牆/i;   // P_UPPER: work above the ground floor, not part of this chain
     const P_SKIP=/進料|進場|卸料|退料|出料|清潔|清理|沖洗|整理|搬運|載運|清運|查驗|檢查|放樣|養護|灑水|會議|勘查|水溝|圍籬|止水墩|大門|貨櫃|廁所|臨時|化糞池|工務所|整地|勘驗|鑑界/;   // deliveries, cleaning, checks: nothing gets built
-    const stepOf=(s,t)=>{ if(P_UPPER.test(t)) return s; if(P_SKIP.test(t)&&!P_BREAK.test(t)) return s; if(P_BREAK.test(t)) return P_SLAB.test(t)&&!P_BEAM.test(t)?Math.min(s,5):Math.min(s,0);
+    const stepOf=(s,t)=>{ if(P_UPPER.test(t)) return s; if(s<4&&/大底|PC|P\.C|打底|墊底|底板/i.test(t)&&!/地樑|地梁/.test(t)) return s;   // 基礎 PC／大底 under the beams is not the beams themselves
+      if(P_SKIP.test(t)&&!P_BREAK.test(t)) return s; if(P_BREAK.test(t)) return P_SLAB.test(t)&&!P_BEAM.test(t)?Math.min(s,5):Math.min(s,0);
       if(s<4&&!(P_SLAB.test(t)&&!P_BEAM.test(t)&&s>=3)){ if(P_STRIP.test(t)) return s>=2?4:s; if(P_POUR.test(t)) return Math.max(s,3); if(P_FORM.test(t)) return Math.max(s,2); if(P_REBAR.test(t)) return Math.max(s,1); if(P_FILL.test(t)&&s>=3) return 5; return s; }
       if(s>=3&&P_STRIP.test(t)&&!P_SLAB.test(t)) return Math.max(s,4);
       if(P_POUR.test(t)&&!(P_BEAM.test(t)&&!P_SLAB.test(t))) return 7; if(P_FORM.test(t)&&!P_STRIP.test(t)&&!(P_BEAM.test(t)&&!P_SLAB.test(t))) return Math.max(s,6); if(P_FILL.test(t)) return Math.max(s,5); return s; };
+    // the history goes back to the excavation: until rebar or formwork is reported in a zone it is only a dug pit, with no 地樑 yet
+    const dig0=!!fStart0&&((REPORTS[fStart0]&&REPORTS[fStart0].tasks)||[]).some(t=>/開挖/.test(t.text||'')), bare0=z=>!!z&&dig0&&preOf(z)===0&&nowOf(z)===0;
     const taskIn=(t,z)=>{ const ids=zoneIds(t.zone); return !ids.length||ids.some(id=>id===ZONE_ALL||id===z.id||zoneName(id)===z.name); };
     const preMemo=new Map(), preOf=z=>{ if(!z) return 0; if(preMemo.has(z)) return preMemo.get(z); let st0=0;
       Object.keys(REPORTS||{}).filter(d=>d<dayNow&&d>=fStart0).sort().forEach(d=>{ ((REPORTS[d]&&REPORTS[d].tasks)||[]).forEach(t=>{ if(t.status==='next'||!(t.text||'').trim()||!taskIn(t,z)) return; st0=stepOf(st0,t.text); }); });
@@ -3491,7 +3494,7 @@ function simBuild(r){
           if((bx-ax)*ux+(by-ay)*uy<0.05) continue;
           const mx=(ax+bx)/2, my=(ay+by)/2;
           const z=zoneAt(mx-uy*0.4,my+ux*0.4)||zoneAt(mx+uy*0.4,my-ux*0.4)||zoneAt(mx,my)||zoneNear(mx,my,0.5);
-          if(started(z)){ const md=modeOf(z); beamPiece(ax,ay,bx,by,pick(md),fillOf(z,md),z); }
+          if(started(z)&&!bare0(z)){ const md=modeOf(z); beamPiece(ax,ay,bx,by,pick(md),fillOf(z,md),z); }
         }
       }
       const axTag=Math.abs(uy)<0.08?'h':Math.abs(ux)<0.08?'v':'d';
@@ -3501,7 +3504,7 @@ function simBuild(r){
     // the dig is a little wider than the zone (0.45), so a beam drawn along the zone's edge is down in it with the rest
     const grow=(P,d)=>{ let A=0; P.forEach((p,i)=>{ const q=P[(i+1)%P.length]; A+=p.x*q.y-q.x*p.y; }); const sg=A>0?1:-1; return P.map((p,i)=>{ const a=P[(i-1+P.length)%P.length], b=P[(i+1)%P.length], l1=Math.hypot(p.x-a.x,p.y-a.y)||1, l2=Math.hypot(b.x-p.x,b.y-p.y)||1, n1={x:(p.y-a.y)/l1*sg,y:-(p.x-a.x)/l1*sg}, n2={x:(b.y-p.y)/l2*sg,y:-(b.x-p.x)/l2*sg}, k=Math.min(2,1/Math.max(0.25,1+n1.x*n2.x+n1.y*n2.y)); return {x:p.x+(n1.x+n2.x)*k*d,y:p.y+(n1.y+n2.y)*k*d}; }); };
     zones.forEach(z=>{ if(z.beamPts&&z.beamPts.length&&started(z)&&!z.isYard&&!z.isStore&&!z.isGate){ z.pit=PIT_D; z.pitPts=grow(z.pts||[{x:z.x,y:z.y},{x:z.x+z.w,y:z.y},{x:z.x+z.w,y:z.y+z.h},{x:z.x,y:z.y+z.h}],0.45); } });
-    if(!slabOn) joints.forEach(j=>{ const z=zoneAt(j.x+0.3,j.y+0.3)||zoneAt(j.x-0.3,j.y-0.3)||zoneAt(j.x+0.3,j.y-0.3)||zoneAt(j.x-0.3,j.y+0.3); if(!started(z)||(z&&z.slab==='set')) return; const m=modeOf(z);
+    if(!slabOn) joints.forEach(j=>{ const z=zoneAt(j.x+0.3,j.y+0.3)||zoneAt(j.x-0.3,j.y-0.3)||zoneAt(j.x+0.3,j.y-0.3)||zoneAt(j.x-0.3,j.y+0.3); if(!started(z)||bare0(z)||(z&&z.slab==='set')) return; const m=modeOf(z);
       const fl=fillOf(z,m); const mm=m==='strip'?'form':m;
       box(j.x-CH,j.y-CH,CH*2,CH*2,0.56,mm==='rebar'?SC.rebar:mm==='form'?SC.ply:SC.fresh,{cage:mm==='rebar',ply:mm==='form',form:mm==='form',fill:fl,filled:fl==='full',cx:j.x,cy:j.y,zn:z,strip:m==='strip',stripped:m==='strip'&&rng()<0.3}); });
     // 一樓地坪: its 邊模 stands only round the outside of the building, on the outer 地樑 (the beams themselves are not formed again); once poured the slab covers the zone
@@ -5554,14 +5557,16 @@ const XT=(()=>{
 
   /* ---------- 補登日報：匯入一個 JSON 檔，只加還沒有日報的日子 ---------- */
   async function importReports(text,msg){ let J; try{ J=JSON.parse(text); }catch(err){ msg.textContent='這不是補登用的檔案（讀不出內容）。'; return; }
-    const L=(J&&J.reports)||[]; if(!L.length){ msg.textContent='檔案裡沒有日報。'; return; } const et=engTradeName(); let n=0, skip=0, site=false; msg.innerHTML='<span class="spin"></span> 匯入中…';
+    const L=(J&&J.reports)||[]; if(!L.length){ msg.textContent='檔案裡沒有日報。'; return; }
+    const zOf=tx=>((SITE.zones||[]).filter(z=>z.name&&z.name.length>1&&!/空地|堆置|大門|出入口/.test(z.name)&&tx.includes(z.name)).map(z=>z.id).filter((v,i,a)=>a.indexOf(v)===i)).join(',');   /* 「一區…」 in the text picks that zone */
+    const et=engTradeName(); let n=0, skip=0, site=false; msg.innerHTML='<span class="spin"></span> 匯入中…';
     for(const x of L){ if(!x.date||REPORTS[x.date]){ skip++; continue; }
       const r={date:x.date,wx:{am:(x.wx||[])[0]||'',pm:(x.wx||[])[1]||(x.wx||[])[0]||''},workers:{},machines:{},split:{},vendors:{},tasks:[],issues:x.note||'',photos:[]};
       const put=(k,isM,n0,h,v)=>{ const o=isM?r.machines:r.workers, sp=r.split[k]||(r.split[k]={f:0,am:0,pm:0,ng:0}); sp[h||'f']+=n0; o[k]=sp.f+(sp.am+sp.pm+sp.ng)*(isM?1:0.5); if(v) r.vendors[k]=r.vendors[k]&&!r.vendors[k].includes(v)?r.vendors[k]+'、'+v:v;
         if(isM){ if(!machList().includes(k)){ SITE.machines=machList().concat([k]); site=true; } } else if(Array.isArray(SITE.trades)&&!SITE.trades.includes(k)){ SITE.trades.push(k); site=true; } };
       (x.eng||[]).forEach(e0=>put(et,false,1,e0.h,e0.n));
-      (x.crews||[]).forEach(c=>{ put(c.t,!!c.m,c.n||1,c.h,c.v); (c.tasks||[]).forEach(tx=>r.tasks.push(Object.assign({id:uid(),text:tx,zone:'',status:'done',trade:c.t},c.h?{half:c.h}:{}))); });
-      (x.tasks||[]).forEach(tx=>r.tasks.push({id:uid(),text:tx,zone:'',status:'done',trade:''}));
+      (x.crews||[]).forEach(c=>{ put(c.t,!!c.m,c.n||1,c.h,c.v); (c.tasks||[]).forEach(tx=>r.tasks.push(Object.assign({id:uid(),text:tx,zone:zOf(tx),status:'done',trade:c.t},c.h?{half:c.h}:{}))); });
+      (x.tasks||[]).forEach(tx=>r.tasks.push({id:uid(),text:tx,zone:zOf(tx),status:'done',trade:''}));
       Object.keys(r.split).forEach(k=>{ const sp=r.split[k]; if(!sp.am&&!sp.pm&&!sp.ng) delete r.split[k]; });
       await saveReport(r); if(MODE!=='local') REPORTS[r.date]=JSON.parse(JSON.stringify(r)); n++; }
     if(site) saveSite(); msg.textContent=`已補上 ${n} 天的日報`+(skip?`；${skip} 天原本就有日報，沒有動。`:'。'); toast(`已補上 ${n} 天的日報`); if(n) renderAll(true); }
