@@ -95,3 +95,8 @@ No network on Claude's side is guaranteed, so test with a fake Firebase: serve t
 ## 未來預定工項（FP）
 - 今日 page: card renamed 「明日預定工項」; new card 「未來預定工項」 (`fpCardHTML`, `fpWire`, wired from the XT renderToday wrapper).
 - Stored in `SITE.plans=[{id,date,text,trade}]` (date may be empty = 日期未定). Items dated the day after `selDate` show in 明日預定工項 (unless the report already has the same text as a `next` task); later ones stay in 未來預定工項 with 「N 天後」.
+
+## 進料 ↔ 搬料連動（standing rule from Danny, 2026-12-01）
+- Material that came in must be visible in the 空地 from that day, and the crew that uses it fetches it from there — never materialise it in the work zone. Apply this to every new material/animation.
+- `matStock(kind,date)` (kinds `bar|pipe|ply`, `MAT_RX`, `MAT_IN`, `MAT_OUT`): an arrival is a non-`next` task naming the material + 入料／進料／進場／卸料…, or a 材料進場 (`r.mats`) entry. Stock = 8 per arrival (max 10), −1 per later day that trade worked (min 1), gone 14 days after the last arrival/use.
+- 鋼筋: `barN`/`barPt()` in simBuild put a `{bars:true,n}` prop (bundles on sleepers) in the yard; every third 鋼筋工 whose act is `tie` gets role `pipe` with `w.bar` — walks to the stock, shoulders bars (`u.bars` in sim3d), lays them in his zone, ties, goes back. 水電 pipes keep the older always-on bundle; 模板 (`ply`) is defined in `matStock` but not wired yet.

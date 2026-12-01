@@ -104,11 +104,12 @@ function buildPerson(w){
   // things carried over the head / on the shoulder
   const plank=B(0.95,0.05,0.3,'#C99555',0,1.08,0); plank.visible=false; g.add(plank);
   const pipe=C(0.05,1.5,'#EEF2F5',0,1.0,0.16); pipe.rotation.z=Math.PI/2; pipe.visible=false; g.add(pipe);
+  const bars=grp(); [[0,0],[0.035,0.03],[-0.03,0.035],[0.01,0.065]].forEach(([dz,dy],i)=>{ const b=C(0.02,2.5-i*0.12,'#3A4249',0.1*(i%2),1.0+dy,0.16+dz); b.rotation.z=Math.PI/2+0.02*(i-1.5); bars.add(b); }); bars.visible=false; g.add(bars);   // 鋼筋 shouldered in from the stock in the 空地
   const bag=S(0.1,'#F4F6F8',0,-0.3,0,G.ico1); bag.visible=false; armL.add(bag);
   const groundSlot=grp(); g.add(groundSlot);
   const seat=grp(C(0.15,0.27,'#3B7FC4',-0.03,0.135,0,G.cyl),C(0.16,0.03,'#2E6AA8',-0.03,0.27,0,G.cyl)); seat.visible=false; g.add(seat);   // an upturned bucket to sit on at 午休
   g.scale.setScalar(1.18*(w.sz||1));
-  g.userData={body,legL,legR,armR,armL,handR,head,visor,plank,pipe,bag,groundSlot,seat,tool:null,toolKey:'',heading:(w.flip?2.4:0.7)+w.ph,eng};
+  g.userData={body,legL,legR,armR,armL,handR,head,visor,plank,pipe,bars,bag,groundSlot,seat,tool:null,toolKey:'',heading:(w.flip?2.4:0.7)+w.ph,eng};
   return g; }
 const _v1=new T.Vector3(), _v2=new T.Vector3(), _up=new T.Vector3(0,1,0);
 function poseOf(w,inYard){ const walking=w.state==='walk'; if(w.state==='rest') return 'rest';
@@ -116,7 +117,7 @@ function poseOf(w,inYard){ const walking=w.state==='walk'; if(w.state==='rest') 
   if(w.carry) return 'carry'; if(w.pipe) return 'pipe';
   if(w.clean) return w.cmode==='pick'?'pick':'broom';
   if(w.wash) return 'hose'; if(w.role==='signal') return 'flag'; if(w.role==='pour') return w.sub==='vib'?'vib':w.sub==='place'?'spread':'pour'; if(w.kind==='eng'&&w.role==='roam') return 'inspect';
-  if(w.role==='carry'||(inYard&&!w.actOwn)) return 'handle';
+  if(w.role==='carry'||(inYard&&(!w.actOwn||w.fromYard))) return 'handle';
   return w.act||'hammer'; }
 function animPerson(g,w,t,dt,st,inYard,view){ const u=g.userData, T0=t+w.ph, pose=poseOf(w,inYard), walking=w.state==='walk';
   // heading: the way he walks; standing, toward what he works on
@@ -125,7 +126,7 @@ function animPerson(g,w,t,dt,st,inYard,view){ const u=g.userData, T0=t+w.ph, pos
   u.heading=lerpAng(u.heading,hd,Math.min(1,dt*7)); g.rotation.y=-u.heading;
   const key=walking?'':pose; if(key!==u.toolKey){ u.toolKey=key; if(u.tool){ u.handR.remove(u.tool.hand); u.groundSlot.remove(u.tool.ground); }
     const tk={rest:'bento',broom:'broom',pick:'',hose:'hose',flag:'flag',inspect:'inspect',handle:'handle',pour:'',carry:'',pipe:'',walk:'','':''}[key]; const act=tk!==undefined?tk:key; u.tool=act?toolFor(act):null; if(u.tool){ u.handR.add(u.tool.hand); u.groundSlot.add(u.tool.ground); } u.act=act; }
-  u.seat.visible=pose==='rest'; u.plank.visible=!!w.carry; u.pipe.visible=!!w.pipe; u.bag.visible=!!w.clean&&pose==='pick'; u.visor.visible=pose==='weld';
+  u.seat.visible=pose==='rest'; u.plank.visible=!!w.carry; u.pipe.visible=!!w.pipe&&!w.bar; u.bars.visible=!!w.pipe&&!!w.bar; u.bag.visible=!!w.clean&&pose==='pick'; u.visor.visible=pose==='weld';
   let aR=1.45, aL=1.45, lean=0, drop=0, bob=0, sw=0;
   if(walking){ sw=Math.sin(T0*9); bob=Math.abs(Math.sin(T0*9))*0.035; aR=1.45+sw*0.5; aL=1.45-sw*0.5; if(w.carry||w.pipe){ aR=aL=-1.3; } }
   else if(pose==='carry'||pose==='pipe'){ aR=aL=-1.3; }
@@ -353,6 +354,8 @@ export function create(){
         g.add(B(0.3,0.16,0.4,'#C9CED2',w/2-0.3,h+0.14,-d/2+0.3)); const pole=B(0.035,1.05,0.035,'#8E99A3',-w/2+0.12,h+0.52,-d/2+0.12); g.add(pole); const fg=grp(), nm=(v.company||v.site||'').trim(), ft=flagTex(nm), FH=0.34, FW=Math.min(1.8,Math.max(0.5,FH*ft.userData.asp)); const fl=mesh(new T.PlaneGeometry(FW,FH,10,1),new T.MeshBasicMaterial({map:ft,side:T.DoubleSide}),false); fl.position.x=FW/2; fl.userData.W=FW; fg.add(fl); fg.position.set(-w/2+0.12,h+0.84,-d/2+0.12); g.add(fg); flagM=fg; return; }
       if(o.pile){ const L=[]; for(let i=0;i<10;i++){ const b=B(w-(i%2)*0.06,0.062,d-((i+1)%2)*0.05,i%2?'#C99555':'#B98245',(i%3-1)*0.015,0.035+i*0.07,0); b.rotation.y=(i%3-1)*0.03; g.add(b); L.push(b); } [-0.3,0.3].forEach(x=>g.add(B(0.08,0.03,d,'#8A6B45',x,0.012,0))); pileM.push({o,L}); return; }   // 拆模 boards stacked up, one layer per piece stripped
       const bm=B(w,h,d,o.col||'#B6B5AF',0,h/2,0); g.add(bm); if(o.ply&&h>0.2){ const k=Math.round(h/0.1); for(let i=1;i<k;i++){ const s=B(w+0.006,0.008,d+0.006,'#8A5A28',0,h*i/k,0); s.castShadow=false; g.add(s); } }
+      if(o.bars){ bm.visible=false; const nb=o.n||1, bw=d/nb; [-0.32,0.32].forEach(k=>g.add(B(0.09,0.05,d+0.16,'#B98A55',k*w,0.025,0)));   // bundles of rebar on timber sleepers, as they are stacked on site
+        for(let j=0;j<nb;j++){ const z0=-d/2+bw*(j+0.5), L=w*(0.86+((j*37)%10)/70), off=((j*53)%7-3)*0.03; [[0,0.05],[0.045,0.05],[-0.045,0.05],[0.022,0.09],[-0.022,0.09],[0,0.125]].forEach(([dz,dy])=>{ const p=C(0.024,L,'#3F474E',off,0.05+dy,z0+dz,G.cyl,{flatShading:false}); p.rotation.z=Math.PI/2; g.add(p); }); [-0.3,0.3].forEach(k=>{ const t=C(0.075,0.012,'#1E2327',off+k*L,0.14,z0,G.cyl); t.rotation.z=Math.PI/2; g.add(t); }); } }
       if(o.pipes){ bm.visible=false; const n=4; for(let i=0;i<n;i++){ const p=C(Math.min(h,d/n)*0.48,w,'#E6EBEF',0,h/2,-d/2+d*(i+0.5)/n,G.cyl,{flatShading:false}); p.rotation.z=Math.PI/2; g.add(p); } } });
     // backfilled cells
     (st.fills||[]).forEach(f=>{ const geo=new T.ExtrudeGeometry(shapeOf(f.poly),{depth:v.FILL_H,bevelEnabled:false}); const mm=mesh(geo,M('#B49A6E')); mm.rotation.x=-Math.PI/2; { let fx=0, fy=0; f.poly.forEach(q=>{ fx+=q.x/f.poly.length; fy+=q.y/f.poly.length; }); mm.position.y=-(f.pit!=null?f.pit:pit(fx,fy)); } stat.add(mm);
