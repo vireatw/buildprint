@@ -111,7 +111,11 @@ function buildPerson(w){
   g.scale.setScalar(1.18*(w.sz||1));
   g.userData={body,legL,legR,armR,armL,handR,head,visor,plank,pipe,bars,bag,groundSlot,seat,tool:null,toolKey:'',heading:(w.flip?2.4:0.7)+w.ph,eng};
   return g; }
-let _matTex=null, _matMat=null;
+let _matTex=null, _matMat=null, _laidMat=null;
+function laidMat(){ if(_laidMat) return _laidMat; const N=128, c=document.createElement('canvas'); c.width=c.height=N; const x=c.getContext('2d');   // bars laid out one way, not yet crossed and tied
+  x.strokeStyle='rgba(20,26,32,.28)'; x.lineWidth=13; x.beginPath(); x.moveTo(0,8); x.lineTo(N,8); x.stroke(); x.strokeStyle='#46525E'; x.lineWidth=9; x.beginPath(); x.moveTo(0,5); x.lineTo(N,5); x.stroke(); x.strokeStyle='rgba(190,205,216,.55)'; x.lineWidth=2; x.beginPath(); x.moveTo(0,3); x.lineTo(N,3); x.stroke();
+  const t=new T.CanvasTexture(c); t.wrapS=t.wrapT=T.RepeatWrapping; t.repeat.set(1/0.2,1/0.2); t.anisotropy=8; if('colorSpace' in t) t.colorSpace=T.SRGBColorSpace;
+  _laidMat=new T.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}); _laidMat.userData.cached=true; return _laidMat; }
 function matMat(){ if(!_matMat){ _matMat=new T.MeshBasicMaterial({map:matTex(),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}); _matMat.userData.cached=true; } return _matMat; }   // shared: freeTree must not dispose it
 function matTex(){ if(_matTex) return _matTex; const N=128, c=document.createElement('canvas'); c.width=c.height=N; const x=c.getContext('2d'); x.clearRect(0,0,N,N);
   x.strokeStyle='rgba(20,26,32,.30)'; x.lineWidth=13; x.beginPath(); x.moveTo(8,0); x.lineTo(8,N); x.moveTo(0,8); x.lineTo(N,8); x.stroke();   // soft shadow under the bars
@@ -133,7 +137,7 @@ function animPerson(g,w,t,dt,st,inYard,view){ const u=g.userData, T0=t+w.ph, pos
   u.heading=lerpAng(u.heading,hd,Math.min(1,dt*7)); g.rotation.y=-u.heading;
   const key=walking?'':pose; if(key!==u.toolKey){ u.toolKey=key; if(u.tool){ u.handR.remove(u.tool.hand); u.groundSlot.remove(u.tool.ground); }
     const tk={rest:'bento',broom:'broom',pick:'',hose:'hose',flag:'flag',inspect:'inspect',handle:'handle',pour:'',carry:'',pipe:'',walk:'','':''}[key]; const act=tk!==undefined?tk:key; u.tool=act?toolFor(act):null; if(u.tool){ u.handR.add(u.tool.hand); u.groundSlot.add(u.tool.ground); } u.act=act; }
-  u.seat.visible=pose==='rest'; u.plank.visible=!!w.carry||(!!w.pipe&&!!w.ply); u.pipe.visible=!!w.pipe&&!w.bar&&!w.ply; u.bars.visible=!!w.pipe&&!!w.bar; u.bag.visible=!!w.clean&&pose==='pick'; u.visor.visible=pose==='weld';
+  u.seat.visible=pose==='rest'; if(u.tool&&u.tool.ground&&u.act==='tie') u.tool.ground.visible=!w.onMat;   /* on the 地坪 mat he ties the mat itself: no loose crossed bars at his feet */ u.plank.visible=!!w.carry||(!!w.pipe&&!!w.ply); u.pipe.visible=!!w.pipe&&!w.bar&&!w.ply; u.bars.visible=!!w.pipe&&!!w.bar; u.bag.visible=!!w.clean&&pose==='pick'; u.visor.visible=pose==='weld';
   let aR=1.45, aL=1.45, lean=0, drop=0, bob=0, sw=0;
   if(walking){ sw=Math.sin(T0*9); bob=Math.abs(Math.sin(T0*9))*0.035; aR=1.45+sw*0.5; aL=1.45-sw*0.5; if(w.carry||w.pipe){ aR=aL=-1.3; } }
   else if(pose==='carry'||pose==='pipe'){ aR=aL=-1.3; }
@@ -366,7 +370,7 @@ export function create(){
       if(o.pipes){ bm.visible=false; const n=4; for(let i=0;i<n;i++){ const p=C(Math.min(h,d/n)*0.48,w,'#E6EBEF',0,h/2,-d/2+d*(i+0.5)/n,G.cyl,{flatShading:false}); p.rotation.z=Math.PI/2; g.add(p); } } });
     // backfilled cells
     (st.fills||[]).forEach(f=>{ const geo=new T.ExtrudeGeometry(shapeOf(f.poly),{depth:v.FILL_H,bevelEnabled:false}); const mm=mesh(geo,M('#B49A6E')); mm.rotation.x=-Math.PI/2; { let fx=0, fy=0; f.poly.forEach(q=>{ fx+=q.x/f.poly.length; fy+=q.y/f.poly.length; }); mm.position.y=-(f.pit!=null?f.pit:pit(fx,fy)); } stat.add(mm);
-      if(f.mat){ const g3=new T.ShapeGeometry(shapeOf(f.poly)), m3=new T.Mesh(g3,matMat()); m3.rotation.x=-Math.PI/2; m3.position.y=mm.position.y+v.FILL_H+(f.pc?0.045:0)+0.022; m3.renderOrder=2; stat.add(m3); }   // 地坪底層鋼筋: a tied mat, one square after another
+      if(f.mat){ const g3=new T.ShapeGeometry(shapeOf(f.poly)), m3=new T.Mesh(g3,f.mat==='laid'?laidMat():matMat()); m3.rotation.x=-Math.PI/2; m3.position.y=mm.position.y+v.FILL_H+(f.pc?0.045:0)+0.022; m3.renderOrder=2; stat.add(m3); }   // 地坪底層鋼筋: a tied mat, one square after another
       if(f.pc){ const g2=new T.ExtrudeGeometry(shapeOf(f.poly),{depth:0.045,bevelEnabled:false}), m2=mesh(g2,M(f.pc==='fresh'?'#9C9E98':'#C2C3BD')); m2.rotation.x=-Math.PI/2; m2.position.y=mm.position.y+v.FILL_H; stat.add(m2); } });   // 地坪打底: concrete on top of the backfill (darker while wet)
     // 一樓地坪 poured over a zone: a plate from the pit floor to just above ground (the 地樑 and the backfill are under it)
     (st.slabs||[]).forEach(f=>{ const geo=new T.ExtrudeGeometry(shapeOf(f.poly),{depth:f.pit+0.07,bevelEnabled:false}); const mm=mesh(geo,M(f.fresh?'#A9AAA4':'#C2C3BD')); mm.rotation.x=-Math.PI/2; mm.position.y=-f.pit; stat.add(mm); });
