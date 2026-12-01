@@ -419,6 +419,7 @@ textarea{min-height:84px;resize:vertical}
 .trow .x{width:36px;height:36px;border-radius:8px;color:var(--muted);font-size:18px}
 .btn.carry{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0 0 12px;padding:12px}
 .note.autofill{color:var(--ink);background:rgba(242,169,0,.12);border:1px solid rgba(242,169,0,.35);border-radius:10px;padding:10px 12px;margin:0 0 12px}
+.btn.carry.alldone small{font-size:12.5px;font-weight:500;opacity:.6;margin-left:2px}
 .btn.carry svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .crewq{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:0 10px;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--panel);box-shadow:0 2px 8px rgba(0,0,0,.06)}
 .crewq svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round}
@@ -2087,6 +2088,7 @@ function renderReport(fresh){
   ${fold('crew','出工與工作',`
     <datalist id="vendorList">${knownVendors().map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
     ${prev?`<button class="btn carry" type="button" id="fCarry"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg>${prev.date===addDays(draft.date,-1)?'延續昨日工作':`延續 ${fmtShort(prev.date)} 的工作`}</button>`:''}
+    ${(n=>n?`<button class="btn carry alldone" type="button" id="fAllDone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12.5l4.5 4.5L15 8.5"/><path d="M11.5 16l1.5 1.5L22 8.5"/></svg>全部標為完成<small>${n} 項進行中</small></button>`:'')(draft.tasks.filter(t=>t.status==='doing'&&String(t.text||'').trim()).length)}
     ${draft.auto&&!exists?`<p class="note autofill">已從 ${fmtShort(draft.auto.from)} 的「明日工作事項」自動帶入 ${draft.auto.nt} 項工作${draft.auto.nc?`和 ${draft.auto.nc} 個工班／機具（人數照前一天）`:''}，請確認後儲存。</p>`:''}
     <div class="crewq"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" id="fCrewQ" placeholder="搜尋工種或廠商" aria-label="搜尋工種或廠商" autocomplete="off"><button type="button" class="crewq-x" id="fCrewQx" aria-label="清除搜尋" hidden>✕</button></div>
     <div class="crewq-add" id="fCrewNew" hidden></div>
@@ -2315,6 +2317,10 @@ function wireReport(){
   $('#fAdd').onclick=()=>addTask('');
   $$('#fQuick [data-q]').forEach(b=>b.onclick=()=>addTask(b.dataset.q));
   // 延續昨日工作: copy the previous report's crews, machines and work items into today's form (only what today doesn't have yet)
+  // 全部標為完成: every 進行中 work item becomes 完成 in one tap (明日預定 is left alone)
+  const ad=$('#fAllDone'); if(ad) ad.onclick=()=>{ const ts=draft.tasks.filter(t=>t.status==='doing'&&String(t.text||'').trim()); if(!ts.length) return;
+    ts.forEach(t=>{ t.status='done'; }); markDirty(); renderReport(false);
+    toast(`已把 ${ts.length} 項進行中的工作標為完成，還沒做完的請改回「進行中」`); };
   const cy=$('#fCarry'); if(cy) cy.onclick=()=>{
     const prev=prevReport(draft.date); if(!prev) return;
     draft.split=draft.split||{}; draft.vendors=draft.vendors||{}; draft.machines=draft.machines||{};

@@ -105,3 +105,6 @@ No network on Claude's side is guaranteed, so test with a fake Firebase: serve t
 - 地坪／樓板鋼筋綁紮 is always shown as a grid mat over the cells, never as beam cages. `z.mat` in simBuild (`mHit`): 鋼筋 work in a zone after 回填 (stage ≥5), or naming 地坪／底層／下層, or on a zone with `z.pc`; not 入料, not 地樑, not upper floors. 完成 on an earlier day → `done` (every cell); 進行中 → `doing` (about 55 % of the cells, nearest corner first); hidden once `z.slab`.
 - `fillsBuild` copies it to `f.mat`; sim3d draws a `ShapeGeometry` with the shared repeating `matTex()` (0.2 grid) just above the PC layer. `matMat()` is shared and marked `cached` so `freeTree` does not dispose it.
 - 分工 (Danny, 2026-12-01): with a rebar stock, every 4th 鋼筋工 is a hauler only (`w.hauler`, act `handle`, task 「搬運鋼筋（…）」) — stock → shoulder bars → lay them on the mat → back; the others only tie. A zone being tied has three kinds of cell: `doing` (tied grid, ~50 %), `laid` (bars laid one way, `laidMat()`, next ~28 %), none. `st.matPts[zoneId]={laid,grid}` (fillsBuild) feeds `matSpot()`: haulers drop on laid cells, tiers work mostly there. On the mat (`w.onMat`) the tie tool's loose crossed bars are hidden.
+
+## 填日報：全部標為完成
+- `#fAllDone` under 延續昨日工作 (shown only when the draft has 進行中 items, with their count): sets every `doing` task to `done`; `next` items are left alone.
