@@ -998,6 +998,18 @@ h1,h2,h3{text-wrap:balance}
 .sheet-in{animation:pgIn .3s var(--ease) both}
 .hqdd:not([hidden]){animation:pgIn .18s var(--ease) both}
 @media (prefers-reduced-motion:reduce){ .page.pg-in,.page.pg-in .headline::after,.page.pg-in .chart .b,.sheet-in,.hqdd:not([hidden]){animation:none} .btabs button::before,.btabs svg{transition:none} }
+
+/* 工地 page tools: one labelled toolbar instead of six anonymous round buttons. Top group = the view (暫停 / 全螢幕 / 轉向 / 轉正), bottom group = the building (剖面 / 蓋樓 / 圖說). */
+.isl-ctl{gap:1px;padding:4px;border-radius:18px;background:rgba(14,22,36,.62);-webkit-backdrop-filter:blur(10px) saturate(140%);backdrop-filter:blur(10px) saturate(140%);box-shadow:0 8px 22px -12px rgba(0,0,0,.5)}
+.isl-ctl .isl-btn{width:48px;height:auto;min-height:48px;padding:7px 0 5px;border-radius:14px;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#fff}
+.isl-ctl .isl-btn[hidden]{display:none}
+.isl-ctl .isl-btn svg{width:21px;height:21px}
+.isl-ctl .isl-btn::after{content:attr(data-l);font:600 10.5px/1.15 var(--body);letter-spacing:.01em;opacity:.92;white-space:nowrap}
+.isl-ctl .isl-btn:hover{background:rgba(255,255,255,.1)}
+.isl-ctl .isl-btn[aria-pressed=true]{background:#F5B700;color:#1B1500}
+.isl-ctl #simPause[aria-pressed=true]{background:rgba(255,255,255,.16);color:#fff}
+.isl-sep{display:block;height:1px;margin:3px 8px;background:rgba(255,255,255,.2)}
+.isl-sep:last-child{display:none}
 </style>
 </head>
 <body>
@@ -1465,7 +1477,7 @@ function fsApply(){ const el=$('#p-island'); if(!el) return; const rot=fsRot();
   fsBtns(); }
 function fsBtns(){ const b=$('#simFs'), r=$('#simFsRot'); if(!b) return;
   b.innerHTML=FS.on?'<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>':'<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
-  b.setAttribute('aria-label',FS.on?'離開全螢幕':'全螢幕'); b.title=FS.on?'離開全螢幕':'全螢幕';
+  b.setAttribute('aria-label',FS.on?'離開全螢幕':'全螢幕'); b.title=FS.on?'離開全螢幕':'全螢幕'; b.dataset.l=FS.on?'縮小':'全螢幕';
   b.onclick=()=>fsSet(!FS.on);
   if(r){ r.hidden=!(FS.on&&innerHeight>innerWidth); r.title=FS.land?'改成直向':'改成橫向'; r.setAttribute('aria-label',r.title); r.onclick=()=>{ FS.land=!FS.land; fsApply(); }; } }
 function fsSet(on){ FS.on=!!on; FS.hold=false; if(on) FS.land=true;
@@ -1775,7 +1787,7 @@ function renderIsland(){
   el.innerHTML=`<div class="isl-full"><canvas id="sim" role="img" aria-label="工地動畫：依${esc(fmtK(selDate))}日報產生的工地動畫"></canvas><div class="simtip" id="simtip" hidden></div>
     <button class="isl-btn isl-back" id="islBack" aria-label="離開全螢幕，回到今日進度"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     ${views}
-    <div class="isl-ctl"><button class="isl-btn" id="simPause"></button><button class="isl-btn" id="simFs" aria-label="全螢幕"></button><button class="isl-btn" id="simFsRot" aria-label="切換直向或橫向" hidden><svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="13" rx="1.5"/><path d="M4 14v3a3 3 0 0 0 3 3h4"/><path d="M9 18l2 2-2 2"/></svg></button><button class="isl-btn isl-rot" id="simRot" aria-label="轉回正面" title="轉回正面" hidden><svg viewBox="0 0 24 24"><path d="M12 3l4 9h-8z" fill="#FF6B5B" stroke="#FF6B5B"/><path d="M12 21l-4-9h8z" fill="#fff" stroke="#fff"/></svg></button>${(SITE.floors||[]).length?'<button class="isl-btn" id="simCut" aria-label="剖開看各層" title="剖開看各層"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button><button class="isl-btn" id="simBPrev" aria-label="預覽蓋樓" title="預覽蓋樓" aria-pressed="'+(SIM.bPrev!=null)+'"><svg viewBox="0 0 24 24"><path d="M5 21V8l7-4 7 4v13"/><path d="M3 21h18"/><path d="M9 21v-4h6v4"/><path d="M9 10h.01M15 10h.01M9 13.5h.01M15 13.5h.01"/></svg></button>':''}${(SITE.drawings||[]).length?'<button class="isl-btn" id="simDocs" aria-label="圖說" title="圖說"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h6"/></svg></button>':''}</div>
+    <div class="isl-ctl"><button class="isl-btn" id="simPause"></button><button class="isl-btn" id="simFs" aria-label="全螢幕"></button><button class="isl-btn" id="simFsRot" aria-label="切換直向或橫向" data-l="轉向" hidden><svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="13" rx="1.5"/><path d="M4 14v3a3 3 0 0 0 3 3h4"/><path d="M9 18l2 2-2 2"/></svg></button><button class="isl-btn isl-rot" id="simRot" aria-label="轉回正面" title="轉回正面" data-l="轉正" hidden><svg viewBox="0 0 24 24"><path d="M12 3l4 9h-8z" fill="#FF6B5B" stroke="#FF6B5B"/><path d="M12 21l-4-9h8z" fill="#fff" stroke="#fff"/></svg></button><i class="isl-sep"></i>${(SITE.floors||[]).length?'<button class="isl-btn" id="simCut" aria-label="剖開看各層" title="剖開看各層" data-l="剖面"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button><button class="isl-btn" id="simBPrev" aria-label="預覽蓋樓" title="預覽蓋樓" data-l="蓋樓" aria-pressed="'+(SIM.bPrev!=null)+'"><svg viewBox="0 0 24 24"><path d="M5 21V8l7-4 7 4v13"/><path d="M3 21h18"/><path d="M9 21v-4h6v4"/><path d="M9 10h.01M15 10h.01M9 13.5h.01M15 13.5h.01"/></svg></button>':''}${(SITE.drawings||[]).length?'<button class="isl-btn" id="simDocs" aria-label="圖說" title="圖說" data-l="圖說"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h6"/></svg></button>':''}</div>
     <div class="isl-date2"><div class="pldate2" id="islCap"></div></div>
     <div id="islTop">${islTopHTML(r)}</div>
     <div class="isl-legend" id="islLegend" aria-label="工地上的工班" hidden></div>
@@ -5471,7 +5483,7 @@ const ICO={zin:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path 
 function rotBtn(){ const b=document.getElementById('simRot'); if(!b) return; const on=Math.abs(SIM.rot||0)>0.01; b.hidden=!on; const sv=b.querySelector('svg'); if(sv) sv.style.transform=`rotate(${(SIM.rot||0)*180/Math.PI}deg)`; }
 function setSimBtns(){ const zb=document.getElementById('simZoom'), pb=document.getElementById('simPause');
   if(zb){ zb.innerHTML=SIM.zoom>1?ICO.zout:ICO.zin; zb.setAttribute('aria-label',SIM.zoom>1?'縮小看全景':'放大看人'); }
-  if(pb){ pb.innerHTML=SIM.paused?ICO.play:ICO.pause; pb.setAttribute('aria-label',SIM.paused?'播放動畫':'暫停動畫'); } }
+  if(pb){ pb.innerHTML=SIM.paused?ICO.play:ICO.pause; pb.setAttribute('aria-label',SIM.paused?'播放動畫':'暫停動畫'); pb.dataset.l=SIM.paused?'播放':'暫停'; pb.setAttribute('aria-pressed',SIM.paused?'true':'false'); } }
 function simMount(r){
   const cv=document.getElementById('sim'); if(!cv) return;
   const key=CUR+"|"+JSON.stringify(wxAuto(r?r.date:selDate)||0)+"|"+(SIM.half||'all')+"|"+(SIM.todayHalf||'')+"|"+nowHalf()+"|"+gateState()+"|"+todayPunches().map(p=>p.id+(p.out?'o':'i')).join(',')+"|"+(r?punchesOn(r.date).map(p=>p.id+(p.out||'')).join(',')+'|':'')+(r?r.date+'|'+(r.at||'')+'|'+JSON.stringify(r.workers)+'|'+r.tasks.length:'none')+'|'+JSON.stringify(SITE.zones||[])+JSON.stringify(SITE.beams||[])+JSON.stringify(SITE.gate||{})+JSON.stringify(SITE.boundary||{})+JSON.stringify(SITE.office||{})+((SITE.drawing&&SITE.drawing.id)||'')+'|'+(layoutData()?((SITE.layout&&SITE.layout.id)||'L'):'')+'|'+JSON.stringify((SITE.mpos||{})['@haul']||0);

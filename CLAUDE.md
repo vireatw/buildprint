@@ -115,3 +115,4 @@ No network on Claude's side is guaranteed, so test with a fake Firebase: serve t
 - Hero = `.headline` (今日重點): blueprint-blue surface with a white drawing grid (`::after`); no side stripe. Don't add side-stripe borders, gradient text, nested cards, eyebrow labels, decorative glass or scroll fade-ins.
 - Motion: `go()` adds `.pg-in` to the page for 1.2 s — page rise 260 ms, the hero grid is drawn (`bpDraw`), chart bars rise (`barUp`). Re-renders don't replay it. Everything else 150–300 ms state feedback; `prefers-reduced-motion` turns it all off.
 - Browser surfaces are themed: `::selection`, caret, `accent-color`, focus ring (`--focus`), `scrollbar-color`, tabular numerals on figures.
+- 工地 page tools (`.isl-ctl`): one labelled vertical toolbar, never anonymous round icon buttons. Labels come from `data-l` (`::after`): 暫停／播放, 全螢幕／縮小, 轉向, 轉正 | `.isl-sep` | 剖面, 蓋樓, 圖說. Active tool = amber plate. New tools need a 2–3 character `data-l`.
