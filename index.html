@@ -1045,6 +1045,57 @@ h1,h2,h3{text-wrap:balance}
 .seg2 button[aria-checked="true"],.isl-ctl .isl-btn[aria-pressed=true]{background:linear-gradient(180deg,#FFD24D,#F5B700);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 4px 10px -4px rgba(245,183,0,.6)}
 .isl-ctl #simPause[aria-pressed=true]{background:rgba(255,255,255,.16);box-shadow:none}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){ :root{--glass:rgba(255,255,255,.94);--sglass:rgba(16,24,40,.82)} }
+
+/* ---- 工地 page layout by available room (Danny: 直向和橫向東西都擠在一起). Nothing may overlap anything else at any size. ---- */
+/* portrait phone: the toolbar lives between the pills and the player; when the screen is short its items shrink, and it scrolls as a last resort */
+@media (max-width:520px){
+  .isl-full .isl-ctl{top:calc(158px + env(safe-area-inset-top));max-height:calc(100% - 158px - var(--plH,96px) - 26px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:hidden auto;scrollbar-width:none}
+  .isl-full .isl-ctl::-webkit-scrollbar{display:none}
+  .isl-full .isl-ctl .isl-btn{flex:0 1 48px;min-height:36px;padding:2px 0;gap:2px}
+  .isl-full .isl-sep{flex:none}
+}
+/* short portrait (large text, or the browser bars eating the height): the toolbar lies flat as a fourth centred row under the pills */
+@media (max-width:520px) and (max-height:640px) and (orientation:portrait){
+  .isl-full .isl-ctl{right:auto;left:50%;transform:translateX(-50%);flex-direction:row;max-height:none;overflow:visible;padding:3px}
+  .isl-full .isl-ctl .isl-btn{flex:none;width:min(46px,calc((100vw - 34px)/7));min-height:40px;padding:5px 0 4px;gap:2px}
+  .isl-full .isl-ctl .isl-btn svg{width:19px;height:19px}
+  .isl-full .isl-ctl .isl-btn::after{font-size:10px}
+  .isl-full .isl-sep{width:1px;height:auto;margin:7px 3px;flex:none}
+}
+/* wide and short (a phone held sideways): one row of pills, the toolbar lies flat under it on the right, the tab bar steps aside (the back button still leads out) */
+@media (orientation:landscape) and (max-height:480px){
+  body.island-mode .btabs{display:none}
+  #p-island{bottom:0!important}
+  .isl-full .isl-back{top:calc(8px + env(safe-area-inset-top))!important;left:8px!important;width:38px;height:38px}
+  .isl-full .isl-views{top:calc(8px + env(safe-area-inset-top))!important;left:54px!important;transform:none!important;max-width:none}
+  .isl-full .isl-views button{height:32px;padding:0 11px;font-size:13px}
+  .isl-full .isl-date2{top:calc(9px + env(safe-area-inset-top))!important;left:50%!important;transform:translateX(-50%)!important;max-width:calc(100% - 430px)!important}
+  #islTop .isl-half,  #islTop .isl-off{top:calc(8px + env(safe-area-inset-top))!important;left:auto!important;right:8px!important;transform:none!important;max-width:none!important}
+  .isl-full .isl-half .seg2 button{padding:6px 11px;font-size:13px}
+  .isl-full .isl-ctl{top:calc(54px + env(safe-area-inset-top))!important;right:8px;bottom:auto;flex-direction:row;max-height:none;overflow:visible;padding:3px}
+  .isl-full .isl-ctl .isl-btn{flex:none;width:46px;min-height:40px;padding:5px 0 4px;gap:2px}
+  .isl-full .isl-ctl .isl-btn svg{width:19px;height:19px}
+  .isl-full .isl-ctl .isl-btn::after{font-size:10px}
+  .isl-full .isl-sep{width:1px;height:auto;margin:7px 3px}
+  .isl-full .isl-legend,  .isl-full .isl-hint{display:none!important}
+  .isl-full .isl-player{bottom:calc(6px + env(safe-area-inset-bottom))}
+}
+@media (orientation:landscape) and (max-height:230px){ .isl-full .isl-ctl .isl-btn::after{display:none} .isl-full .isl-ctl .isl-btn{min-height:34px;width:40px} }
+/* the same layout when the page is turned sideways by 全螢幕 → 轉向 */
+body.isl-land .isl-full .isl-back{top:calc(8px + env(safe-area-inset-top))!important;left:8px!important;width:38px;height:38px}
+body.isl-land .isl-full .isl-views{top:calc(8px + env(safe-area-inset-top))!important;left:54px!important;transform:none!important;max-width:none}
+body.isl-land .isl-full .isl-views button{height:32px;padding:0 11px;font-size:13px}
+body.isl-land .isl-full .isl-date2{top:calc(9px + env(safe-area-inset-top))!important;left:50%!important;transform:translateX(-50%)!important;max-width:calc(100% - 430px)!important}
+body.isl-land #islTop .isl-half,body.isl-land #islTop .isl-off{top:calc(8px + env(safe-area-inset-top))!important;left:auto!important;right:8px!important;transform:none!important;max-width:none!important}
+body.isl-land .isl-full .isl-half .seg2 button{padding:6px 11px;font-size:13px}
+body.isl-land .isl-full .isl-ctl{top:calc(54px + env(safe-area-inset-top))!important;right:8px;bottom:auto;flex-direction:row;max-height:none;overflow:visible;padding:3px}
+body.isl-land .isl-full .isl-ctl .isl-btn{flex:none;width:46px;min-height:40px;padding:5px 0 4px;gap:2px}
+body.isl-land .isl-full .isl-ctl .isl-btn svg{width:19px;height:19px}
+body.isl-land .isl-full .isl-ctl .isl-btn::after{font-size:10px}
+body.isl-land .isl-full .isl-sep{width:1px;height:auto;margin:7px 3px}
+body.isl-land .isl-full .isl-legend,body.isl-land .isl-full .isl-hint{display:none!important}
+body.isl-land .isl-full .isl-player{bottom:calc(6px + env(safe-area-inset-bottom))}
+
 </style>
 </head>
 <body>
