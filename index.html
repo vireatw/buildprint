@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>築跡 Buildprint</title>
-<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F4F2EC" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0A0E0C" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=5">
@@ -930,6 +930,74 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
 .crewq:focus-within{box-shadow:0 0 0 2px rgba(0,122,255,.35)}
 .crewq-x{width:20px;height:20px;border-radius:50%;background:var(--muted);color:var(--panel);font-size:10px;line-height:20px;padding:0;opacity:.75}
 .crewq-x[hidden]{display:none}
+
+/* ============ Buildprint world (v3): ink-green site office, warm concrete paper, one signal colour (safety amber). Operate-mode UI: restraint in the chrome, identity in the hero, the numerals and the motion. Overrides only. ============ */
+:root{ --paper:#F4F2EC; --panel:#FFFFFF; --ink:#15201B; --muted:#5C6861; --line:rgba(21,32,27,.11); --fill:rgba(21,32,27,.06); --fill2:rgba(21,32,27,.12);
+  --shadow:0 1px 0 rgba(21,32,27,.04),0 10px 24px -18px rgba(21,32,27,.28); --pri:#134B36; --pri-ink:#F4F7F2; --hero:#134B36; --hero2:#0E3828; --focus:#134B36; --bar:rgba(21,32,27,.16);
+  --ease:cubic-bezier(.16,1,.3,1); accent-color:var(--pri); caret-color:var(--pri); scrollbar-color:var(--fill2) transparent; }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --paper:#0A0E0C; --panel:#131917; --ink:#F1F4EF; --muted:#94A199; --line:rgba(205,228,212,.13); --fill:rgba(200,226,209,.09); --fill2:rgba(200,226,209,.17); --shadow:inset 0 0 0 1px rgba(205,228,212,.07); --pri:#F5B700; --pri-ink:#1B1500; --hero:#103526; --hero2:#0C2A1E; --focus:#F5B700; --bar:rgba(200,226,209,.2); } }
+:root[data-theme="dark"]{ --paper:#0A0E0C; --panel:#131917; --ink:#F1F4EF; --muted:#94A199; --line:rgba(205,228,212,.13); --fill:rgba(200,226,209,.09); --fill2:rgba(200,226,209,.17); --shadow:inset 0 0 0 1px rgba(205,228,212,.07); --pri:#F5B700; --pri-ink:#1B1500; --hero:#103526; --hero2:#0C2A1E; --focus:#F5B700; --bar:rgba(200,226,209,.2); }
+::selection{background:color-mix(in srgb,var(--accent) 42%,transparent);color:var(--ink)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+body{background:var(--paper)}
+.num,.tile .v,.xt-t .v,.chart .b span,.chart-x span,.hist .w,.fpd b,input[type=number],input[type=date]{font-variant-numeric:tabular-nums}
+h1,h2,h3{text-wrap:balance}
+.card,.tile{border-radius:16px}
+.card > h2{letter-spacing:-.022em}
+.fold-h{border-radius:16px}
+/* primary action = the brand colour; everything else stays neutral */
+.btn.primary{background:var(--pri);color:var(--pri-ink);box-shadow:0 1px 0 rgba(255,255,255,.14) inset,0 10px 18px -12px color-mix(in srgb,var(--pri) 80%,transparent)}
+.btn{transition:transform .14s var(--ease),background-color .18s ease,box-shadow .18s ease,opacity .14s ease}
+.seg button{transition:background-color .18s ease,color .18s ease}
+/* the hero: today's headline on site green, over a faint drawing grid (it is a build print) */
+.headline{background:linear-gradient(160deg,var(--hero),var(--hero2));color:#F1F6F0;box-shadow:0 14px 30px -20px rgba(8,40,27,.7);isolation:isolate}
+.headline::before{display:none}
+.headline::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:80px 80px,80px 80px,16px 16px,16px 16px;-webkit-mask-image:linear-gradient(115deg,transparent 30%,#000 100%);mask-image:linear-gradient(115deg,transparent 30%,#000 100%)}
+.headline .hl-top .k{color:#fff;letter-spacing:-.02em}
+.headline .hl-t{color:rgba(241,246,240,.66);font-weight:600}
+.headline .hl-l li{color:#F1F6F0}
+.headline .hl-l.next li{color:rgba(241,246,240,.7)}
+.headline .hl-l li::before{background:#7FE0A8}
+.headline .hl-l li.doing::before{background:var(--accent);box-shadow:0 0 0 3px rgba(245,183,0,.2)}
+.headline .hl-l.info li::before,.headline .hl-l.next li::before{background:rgba(241,246,240,.5)}
+.headline .hl-st{background:rgba(245,183,0,.18);color:#FFD466}
+.headline .st{background:rgba(255,255,255,.12);color:#F1F6F0}
+.headline mark{box-shadow:inset 0 -.45em 0 rgba(245,183,0,.32);color:inherit}
+.headline mark.d{box-shadow:inset 0 -.45em 0 rgba(127,224,168,.28)}
+.headline p{color:#F1F6F0}
+.headline .by,.headline .byb{color:rgba(241,246,240,.62)}
+.headline .btn,.headline .hl-edit{background:rgba(255,255,255,.13);color:#fff}
+.headline .empty,.headline .note{color:rgba(241,246,240,.7)}
+.headline a{color:#FFD466}
+/* figures */
+.tile .k{color:var(--muted)}
+.tile .v{letter-spacing:-.03em;font-weight:700}
+.chart{border-bottom-color:var(--line)}
+.chart .b{background:var(--bar);border-radius:6px 6px 0 0;transform-origin:50% 100%}
+.chart button.on .b{background:var(--accent)}
+.chart button.on .b span{color:var(--ink)}
+/* tab bar: the current tab sits on an amber plate */
+@media (max-width:760px){
+  .btabs{background:color-mix(in srgb,var(--panel) 84%,transparent)}
+  .btabs button{transition:color .18s ease}
+  .btabs svg{position:relative;z-index:1;transition:stroke .18s ease,transform .3s var(--ease)}
+  .btabs button::before{content:"";display:block!important;position:absolute;top:4px;left:50%;width:54px;height:31px;margin-left:-27px;border-radius:16px;background:var(--accent);opacity:0;transform:scale(.6);transition:opacity .2s ease,transform .34s var(--ease)}
+  .btabs button[aria-selected="true"]::before{top:4px;width:54px;height:31px;border-radius:16px;background:var(--accent);opacity:1;transform:none}
+  .btabs button[aria-selected="true"] svg{stroke:#1B1500}
+  .btabs button[aria-selected="true"]{color:var(--ink)}
+}
+/* motion: one authored moment on arrival (the print is drawn, the bars rise); everything else is quick state feedback */
+@keyframes pgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes bpDraw{from{clip-path:inset(0 100% 0 0);opacity:0}to{clip-path:inset(0 0 0 0);opacity:1}}
+@keyframes barUp{from{transform:scaleY(0)}to{transform:none}}
+.page.pg-in{animation:pgIn .26s var(--ease) both}
+.page.pg-in .headline::after{animation:bpDraw .8s var(--ease) .08s both}
+.page.pg-in .chart .b{animation:barUp .6s var(--ease) both}
+.page.pg-in .chart button:nth-child(2) .b{animation-delay:.03s}.page.pg-in .chart button:nth-child(3) .b{animation-delay:.06s}.page.pg-in .chart button:nth-child(4) .b{animation-delay:.09s}.page.pg-in .chart button:nth-child(5) .b{animation-delay:.12s}.page.pg-in .chart button:nth-child(6) .b{animation-delay:.15s}.page.pg-in .chart button:nth-child(7) .b{animation-delay:.18s}.page.pg-in .chart button:nth-child(n+8) .b{animation-delay:.21s}
+.sheet-in{animation:pgIn .3s var(--ease) both}
+.hqdd:not([hidden]){animation:pgIn .18s var(--ease) both}
+@media (prefers-reduced-motion:reduce){ .page.pg-in,.page.pg-in .headline::after,.page.pg-in .chart .b,.sheet-in,.hqdd:not([hidden]){animation:none} .btabs button::before,.btabs svg{transition:none} }
 </style>
 </head>
 <body>
@@ -1418,6 +1486,7 @@ function go(p){
   document.body.classList.toggle('island-mode',p==='island');
   $$('[data-p]').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===p));
   ['today','island','report','history','settings'].forEach(x=>$('#p-'+x).hidden=x!==p);
+  { const el=$('#p-'+p); if(el&&p!=='island'){ el.classList.remove('pg-in'); void el.offsetWidth; el.classList.add('pg-in'); clearTimeout(go._t); go._t=setTimeout(()=>el.classList.remove('pg-in'),1200); } }   /* arrival motion plays once per visit, not on every re-render */
   if(p==='report') renderReport(true);
   if(p==='history') renderHistory();
   if(p==='settings') renderSettings();

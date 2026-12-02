@@ -108,3 +108,10 @@ No network on Claude's side is guaranteed, so test with a fake Firebase: serve t
 
 ## 填日報：全部標為完成
 - `#fAllDone` under 延續昨日工作 (shown only when the draft has 進行中 items, with their count): sets every `doing` task to `done`; `next` items are left alone.
+
+## Design system (v3 "Buildprint world", 2026-12-02)
+- Direction after reading pbakaus/impeccable (Operate mode + craft floor) and Leonxlnx/taste-skill (motion / never lists): restraint in the chrome, identity in one hero, the numerals and one arrival moment. cth9191/animate is a video-making skill and was not applicable to the app UI.
+- Tokens (last override block in the main `<style>`, comment `Buildprint world`): paper `#F4F2EC` / `#0A0E0C`, panel `#FFFFFF` / `#131917`, ink `#15201B` / `#F1F4EF`, tinted (green) neutrals, never pure grey. `--pri` = primary action (site green `#134B36` in light, safety amber `#F5B700` in dark) with `--pri-ink`; `--accent` amber is for current selection / state only (active tab plate, selected bar, 進行中). `--ease: cubic-bezier(.16,1,.3,1)`.
+- Hero = `.headline` (今日重點): site-green surface with a faint drawing grid (`::after`); no side stripe. Don't add side-stripe borders, gradient text, nested cards, eyebrow labels, decorative glass or scroll fade-ins.
+- Motion: `go()` adds `.pg-in` to the page for 1.2 s — page rise 260 ms, the hero grid is drawn (`bpDraw`), chart bars rise (`barUp`). Re-renders don't replay it. Everything else 150–300 ms state feedback; `prefers-reduced-motion` turns it all off.
+- Browser surfaces are themed: `::selection`, caret, `accent-color`, focus ring (`--focus`), `scrollbar-color`, tabular numerals on figures.
