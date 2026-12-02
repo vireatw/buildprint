@@ -1010,6 +1010,14 @@ h1,h2,h3{text-wrap:balance}
 .isl-ctl #simPause[aria-pressed=true]{background:rgba(255,255,255,.16);color:#fff}
 .isl-sep{display:block;height:1px;margin:3px 8px;background:rgba(255,255,255,.2)}
 .isl-sep:last-child{display:none}
+
+/* 工地 page, phone width: the centred pills sit in the space left of the toolbar instead of the middle of the screen, so they can never run under it */
+@media (max-width:760px){
+  .isl-full .isl-views{left:calc(50% - 6px);max-width:calc(100% - 144px)}
+  .isl-full .isl-date2,.isl-full .isl-half{left:calc(50% - 34px);max-width:calc(100% - 92px)}
+  .isl-full .isl-half .seg2{max-width:100%}
+  .isl-full .isl-half .seg2 button{padding-left:clamp(8px,2.6vw,14px);padding-right:clamp(8px,2.6vw,14px)}
+}
 </style>
 </head>
 <body>
@@ -1477,7 +1485,7 @@ function fsApply(){ const el=$('#p-island'); if(!el) return; const rot=fsRot();
   fsBtns(); }
 function fsBtns(){ const b=$('#simFs'), r=$('#simFsRot'); if(!b) return;
   b.innerHTML=FS.on?'<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>':'<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
-  b.setAttribute('aria-label',FS.on?'離開全螢幕':'全螢幕'); b.title=FS.on?'離開全螢幕':'全螢幕'; b.dataset.l=FS.on?'縮小':'全螢幕';
+  b.setAttribute('aria-label',FS.on?'離開全螢幕':'全螢幕'); b.title=FS.on?'離開全螢幕':'全螢幕'; b.dataset.l=FS.on?'縮小':'放大';
   b.onclick=()=>fsSet(!FS.on);
   if(r){ r.hidden=!(FS.on&&innerHeight>innerWidth); r.title=FS.land?'改成直向':'改成橫向'; r.setAttribute('aria-label',r.title); r.onclick=()=>{ FS.land=!FS.land; fsApply(); }; } }
 function fsSet(on){ FS.on=!!on; FS.hold=false; if(on) FS.land=true;
