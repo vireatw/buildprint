@@ -1128,7 +1128,7 @@ body.isl-tools .isl-tool{background:rgba(255,255,255,.92);color:#121A2B}
 @media (max-width:760px){
   .isl-full .isl-tool{display:grid;position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:6}
   body .isl-full .isl-ctl{display:none!important}
-  body.isl-tools .isl-full .isl-ctl{display:flex!important;z-index:6;top:calc(158px + env(safe-area-inset-top))!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translateX(-50%)!important;flex-direction:row!important;padding:3px;max-height:none!important;overflow:visible!important;animation:ctlIn .2s var(--ease) both;background:rgba(16,24,40,.72)}
+  body.isl-tools .isl-full .isl-ctl{display:flex!important;z-index:6;top:calc(158px + env(safe-area-inset-top))!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translateX(-50%)!important;flex-direction:row!important;padding:3px;max-height:none!important;overflow:visible!important;animation:ctlIn .2s var(--ease) both;--gf:rgba(16,24,40,.5)}
   body.isl-tools .isl-full:not(:has(.isl-half,.isl-off)) .isl-ctl{top:calc(106px + env(safe-area-inset-top))!important}
   body.isl-tools .isl-full .isl-ctl .isl-btn{flex:none;width:min(46px,calc((100vw - 34px)/7));min-height:42px;padding:5px 0 4px;gap:2px}
   body.isl-tools .isl-full .isl-ctl .isl-btn[hidden]{display:none}
@@ -1141,7 +1141,7 @@ body.isl-tools .isl-tool{background:rgba(255,255,255,.92);color:#121A2B}
   .isl-full .isl-tool{display:grid;position:absolute;top:calc(8px + env(safe-area-inset-top));right:8px;width:38px;height:38px;z-index:6}
   #islTop .isl-half,#islTop .isl-off{right:54px!important}
   body .isl-full .isl-ctl{display:none!important}
-  body.isl-tools .isl-full .isl-ctl{display:flex!important;z-index:6;top:calc(52px + env(safe-area-inset-top))!important;right:8px!important;left:auto!important;transform:none!important;flex-direction:row!important;max-height:none!important;overflow:visible!important;padding:3px;transform-origin:100% 0;animation:ctlIn .2s var(--ease) both;background:rgba(16,24,40,.72)}
+  body.isl-tools .isl-full .isl-ctl{display:flex!important;z-index:6;top:calc(52px + env(safe-area-inset-top))!important;right:8px!important;left:auto!important;transform:none!important;flex-direction:row!important;max-height:none!important;overflow:visible!important;padding:3px;transform-origin:100% 0;animation:ctlIn .2s var(--ease) both;--gf:rgba(16,24,40,.5)}
   body.isl-tools .isl-full .isl-ctl .isl-btn{flex:none;width:40px;min-height:40px;padding:5px 0 4px;gap:2px}
   body.isl-tools .isl-full .isl-sep{width:1px;height:auto;margin:7px 3px}
   body.isl-tools .isl-full:not(:has(.isl-half,.isl-off)) .isl-ctl{top:calc(52px + env(safe-area-inset-top))!important}
@@ -1149,7 +1149,7 @@ body.isl-tools .isl-tool{background:rgba(255,255,255,.92);color:#121A2B}
 body.isl-land .isl-full .isl-tool{display:grid;position:absolute;top:calc(8px + env(safe-area-inset-top));right:8px;width:38px;height:38px;z-index:6}
 body.isl-land #islTop .isl-half,body.isl-land #islTop .isl-off{right:54px!important}
 body.isl-land .isl-full .isl-ctl{display:none!important}
-body.isl-land.isl-tools .isl-full .isl-ctl{display:flex!important;z-index:6;top:calc(52px + env(safe-area-inset-top))!important;right:8px!important;left:auto!important;transform:none!important;flex-direction:row!important;max-height:none!important;overflow:visible!important;padding:3px;background:rgba(16,24,40,.72)}
+body.isl-land.isl-tools .isl-full .isl-ctl{display:flex!important;z-index:6;top:calc(52px + env(safe-area-inset-top))!important;right:8px!important;left:auto!important;transform:none!important;flex-direction:row!important;max-height:none!important;overflow:visible!important;padding:3px;--gf:rgba(16,24,40,.5)}
 body.isl-land.isl-tools .isl-full .isl-ctl .isl-btn{flex:none;width:40px;min-height:40px;padding:5px 0 4px;gap:2px}
 body.isl-land.isl-tools .isl-full:not(:has(.isl-half,.isl-off)) .isl-ctl{top:calc(52px + env(safe-area-inset-top))!important}
 
@@ -1257,6 +1257,26 @@ body.isl-land:not(.isl-tl) .isl-full:not(.editing) .isl-legend.mini{min-height:4
 .sdc.empty b{color:var(--muted);font-weight:500}
 .slist .sdc input[type=date]{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;-webkit-appearance:none;appearance:none;border:0;padding:0;margin:0;cursor:pointer}
 .sdc:focus-within{box-shadow:0 0 0 2px var(--pri)}
+
+/* ============ Liquid Glass edge, second pass (Danny 2026-12-04: the edge looked cheap). No flat uniform border any more. The rim is a gradient border: a specular highlight where light enters (top-left), almost nothing along the sides, a softer bounce where it leaves (bottom-right). Inside: a faint sheen on the upper half and light pooling at the bottom edge; outside: a hairline contact edge and a layered soft drop. Fill colour of a glass piece = --gf (set --gf, never `background`, to tint one). ============ */
+:root{ --rim:linear-gradient(150deg,#fff 0%,rgba(255,255,255,.6) 24%,rgba(255,255,255,.22) 58%,rgba(255,255,255,.92) 100%); --sheen:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 52%); --gdepth:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -9px 12px -10px rgba(255,255,255,.9); --gedge:0 0 0 .5px rgba(18,26,43,.1); --gdrop:0 1px 2px rgba(18,26,43,.06),0 10px 24px -10px rgba(18,26,43,.22),0 26px 44px -24px rgba(18,26,43,.3);
+  --srim:linear-gradient(150deg,rgba(255,255,255,.66) 0%,rgba(255,255,255,.18) 26%,rgba(255,255,255,.05) 60%,rgba(255,255,255,.34) 100%); --ssheen:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0) 46%); --sdepth:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -9px 12px -10px rgba(255,255,255,.2); --sedge:0 0 0 .5px rgba(0,0,0,.34); --sdrop:0 1px 2px rgba(0,0,0,.18),0 10px 22px -10px rgba(0,0,0,.42),0 24px 40px -24px rgba(0,0,0,.5);
+  --sglass:rgba(16,24,40,.27); --sglass-blur:blur(20px) saturate(190%) brightness(1.06); --glass-blur:blur(24px) saturate(190%); }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --rim:linear-gradient(150deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,.13) 26%,rgba(255,255,255,.04) 60%,rgba(255,255,255,.26) 100%); --sheen:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,0) 46%); --gdepth:inset 0 1px 0 rgba(255,255,255,.1),inset 0 -9px 12px -10px rgba(255,255,255,.16); --gedge:0 0 0 .5px rgba(0,0,0,.55); --gdrop:0 1px 2px rgba(0,0,0,.3),0 10px 24px -10px rgba(0,0,0,.6),0 26px 44px -24px rgba(0,0,0,.7); } }
+:root[data-theme="dark"]{ --rim:linear-gradient(150deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,.13) 26%,rgba(255,255,255,.04) 60%,rgba(255,255,255,.26) 100%); --sheen:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,0) 46%); --gdepth:inset 0 1px 0 rgba(255,255,255,.1),inset 0 -9px 12px -10px rgba(255,255,255,.16); --gedge:0 0 0 .5px rgba(0,0,0,.55); --gdrop:0 1px 2px rgba(0,0,0,.3),0 10px 24px -10px rgba(0,0,0,.6),0 26px 44px -24px rgba(0,0,0,.7); }
+.isl-btn,.isl-views,.pldate2,.seg2,.isl-ctl,.isl-legend,.isl-player{--gf:var(--sglass);--gl:var(--ssheen) padding-box,linear-gradient(var(--gf),var(--gf)) padding-box,var(--srim) border-box,linear-gradient(var(--gf),var(--gf)) border-box;border:1px solid transparent;background:var(--gl);box-shadow:var(--sdepth),var(--sedge),var(--sdrop)}
+.isl-btn:hover{--gf:rgba(16,24,40,.4);background:var(--gl)}
+.isl-ctl .isl-btn{border:0;background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.isl-ctl .isl-btn:hover{background:rgba(255,255,255,.1)}
+.isl-views button[aria-selected="true"]{background:linear-gradient(180deg,#fff,rgba(255,255,255,.86));box-shadow:inset 0 1px 0 #fff,inset 0 0 0 .5px rgba(255,255,255,.9),0 1px 2px rgba(0,0,0,.2),0 6px 12px -6px rgba(0,0,0,.45)}
+.seg2 button[aria-checked="true"],.isl-ctl .isl-btn[aria-pressed=true]{background:linear-gradient(180deg,#FFDA66,#F5B700);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(140,96,0,.25),0 1px 2px rgba(0,0,0,.2),0 6px 12px -6px rgba(245,183,0,.7)}
+.isl-ctl #simPause[aria-pressed=true]{background:rgba(255,255,255,.16);box-shadow:none}
+.toast{border:1px solid transparent;background:linear-gradient(rgba(18,24,38,.92),rgba(18,24,38,.92)) padding-box,var(--srim) border-box,linear-gradient(rgba(18,24,38,.9),rgba(18,24,38,.9)) border-box;box-shadow:var(--sdepth),var(--sedge),var(--sdrop)}
+@media (max-width:760px){
+  .btabs::before,.sticky-save{border:1px solid transparent;background:var(--sheen) padding-box,linear-gradient(var(--glass),var(--glass)) padding-box,var(--rim) border-box;box-shadow:var(--gdepth),var(--gedge),var(--gdrop)}
+  .btabs button::before,.btabs button[aria-selected="true"]::before{border:1px solid transparent;background:linear-gradient(var(--lens),var(--lens)) padding-box,var(--rim) border-box;box-shadow:inset 0 -6px 8px -7px rgba(255,255,255,.35),0 1px 2px rgba(0,0,0,.08)}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){ :root{--glass:rgba(255,255,255,.94);--sglass:rgba(16,24,40,.82)} }
 </style>
 </head>
 <body>
