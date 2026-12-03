@@ -1081,7 +1081,7 @@ h1,h2,h3{text-wrap:balance}
   .isl-full .isl-back{top:calc(8px + env(safe-area-inset-top))!important;left:8px!important;width:38px;height:38px}
   .isl-full .isl-views{top:calc(8px + env(safe-area-inset-top))!important;left:54px!important;transform:none!important;max-width:none}
   .isl-full .isl-views button{height:32px;padding:0 11px;font-size:13px}
-  .isl-full .isl-date2{top:calc(56px + env(safe-area-inset-top))!important;left:54px!important;transform:none!important;max-width:calc(100% - 380px)!important}
+  .isl-full .isl-date2{top:calc(9px + env(safe-area-inset-top))!important;left:calc(50% - 17px)!important;transform:translateX(-50%)!important;max-width:calc(100% - 456px)!important}
   #islTop .isl-half,  #islTop .isl-off{top:calc(8px + env(safe-area-inset-top))!important;left:auto!important;right:8px!important;transform:none!important;max-width:none!important}
   .isl-full .isl-half .seg2 button{padding:6px 11px;font-size:13px}
   .isl-full .isl-ctl{top:calc(54px + env(safe-area-inset-top))!important;right:8px;bottom:auto;flex-direction:row;max-height:none;overflow:visible;padding:3px}
@@ -1097,7 +1097,7 @@ h1,h2,h3{text-wrap:balance}
 body.isl-land .isl-full .isl-back{top:calc(8px + env(safe-area-inset-top))!important;left:8px!important;width:38px;height:38px}
 body.isl-land .isl-full .isl-views{top:calc(8px + env(safe-area-inset-top))!important;left:54px!important;transform:none!important;max-width:none}
 body.isl-land .isl-full .isl-views button{height:32px;padding:0 11px;font-size:13px}
-body.isl-land .isl-full .isl-date2{top:calc(56px + env(safe-area-inset-top))!important;left:54px!important;transform:none!important;max-width:calc(100% - 380px)!important}
+body.isl-land .isl-full .isl-date2{top:calc(9px + env(safe-area-inset-top))!important;left:calc(50% - 17px)!important;transform:translateX(-50%)!important;max-width:calc(100% - 456px)!important}
 body.isl-land #islTop .isl-half,body.isl-land #islTop .isl-off{top:calc(8px + env(safe-area-inset-top))!important;left:auto!important;right:8px!important;transform:none!important;max-width:none!important}
 body.isl-land .isl-full .isl-half .seg2 button{padding:6px 11px;font-size:13px}
 body.isl-land .isl-full .isl-ctl{top:calc(54px + env(safe-area-inset-top))!important;right:8px;bottom:auto;flex-direction:row;max-height:none;overflow:visible;padding:3px}
@@ -1113,8 +1113,6 @@ body.isl-land .isl-full .isl-player{bottom:calc(6px + env(safe-area-inset-bottom
 @media (max-width:520px){ .isl-full:not(:has(.isl-half,.isl-off)) .isl-ctl{top:calc(106px + env(safe-area-inset-top))} }
 @media (orientation:landscape) and (max-height:480px){ .isl-full:not(:has(.isl-half,.isl-off)) .isl-ctl{top:calc(5px + env(safe-area-inset-top))!important} }
 body.isl-land .isl-full:not(:has(.isl-half,.isl-off)) .isl-ctl{top:calc(5px + env(safe-area-inset-top))!important}
-@media (orientation:landscape) and (max-height:480px){ .isl-full:not(:has(.isl-half,.isl-off)) .isl-date2{max-width:calc(100% - 70px)!important} }
-body.isl-land .isl-full:not(:has(.isl-half,.isl-off)) .isl-date2{max-width:calc(100% - 70px)!important}
 
 /* ---- 工地工具列 folded into one button on phones (Danny: the bar takes too much room; show the tools only when tapped) ---- */
 .isl-tool{display:none}
@@ -1143,22 +1141,43 @@ body.isl-tools .isl-tool{background:rgba(255,255,255,.92);color:#121A2B}
   body.isl-tools .isl-full .isl-ctl{display:flex!important;z-index:6;top:calc(52px + env(safe-area-inset-top))!important;right:8px!important;left:auto!important;transform:none!important;flex-direction:row!important;max-height:none!important;overflow:visible!important;padding:3px;transform-origin:100% 0;animation:ctlIn .2s var(--ease) both;background:rgba(16,24,40,.72)}
   body.isl-tools .isl-full .isl-ctl .isl-btn{flex:none;width:40px;min-height:40px;padding:5px 0 4px;gap:2px}
   body.isl-tools .isl-full .isl-sep{width:1px;height:auto;margin:7px 3px}
-  .isl-full .isl-date2{max-width:calc(100% - 70px)!important}
-  body.isl-tools .isl-full .isl-date2{max-width:calc(100% - 54px - 312px)!important}
   body.isl-tools .isl-full:not(:has(.isl-half,.isl-off)) .isl-ctl{top:calc(52px + env(safe-area-inset-top))!important}
-  .isl-full .pldate2 .pldate{min-width:5.8em}
 }
 body.isl-land .isl-full .isl-tool{display:grid;position:absolute;top:calc(8px + env(safe-area-inset-top));right:8px;width:38px;height:38px;z-index:6}
 body.isl-land #islTop .isl-half,body.isl-land #islTop .isl-off{right:54px!important}
 body.isl-land .isl-full .isl-ctl{display:none!important}
 body.isl-land.isl-tools .isl-full .isl-ctl{display:flex!important;z-index:6;top:calc(52px + env(safe-area-inset-top))!important;right:8px!important;left:auto!important;transform:none!important;flex-direction:row!important;max-height:none!important;overflow:visible!important;padding:3px;background:rgba(16,24,40,.72)}
 body.isl-land.isl-tools .isl-full .isl-ctl .isl-btn{flex:none;width:40px;min-height:40px;padding:5px 0 4px;gap:2px}
-body.isl-land.isl-tools .isl-full .isl-date2{max-width:calc(100% - 54px - 312px)!important}
 body.isl-land.isl-tools .isl-full:not(:has(.isl-half,.isl-off)) .isl-ctl{top:calc(52px + env(safe-area-inset-top))!important}
-body.isl-land .isl-full .pldate2 .pldate{min-width:5.8em}
+
 body.isl-land.isl-tools .isl-full .isl-sep{width:1px;height:auto;margin:7px 3px}
-body.isl-land .isl-full .isl-date2{max-width:calc(100% - 70px)!important}
 @media (prefers-reduced-motion:reduce){ body.isl-tools .isl-full .isl-ctl{animation:none} }
+
+/* landscape: back · views · date+weather (centred in the space between) · 時段 · 工具 all sit in ONE aligned row; the opened tools are the only thing in row 2 */
+@media (orientation:landscape) and (max-height:480px){
+  .isl-full .isl-views button{padding:0 8px!important}
+  .isl-full .isl-half .seg2 button{padding:6px 8px!important}
+  .isl-full .pldate2 .pldate{padding:0 10px;min-width:0}
+  .isl-full .pldate2 .plwx{padding:0 10px 0 8px}
+  .isl-full .pldate2 .pltd{padding:0 8px;font-size:12px}
+  .isl-full .pldate2:has(.pltd) .wd{display:none}
+  .isl-full:not(:has(.isl-half,.isl-off)) .isl-date2{left:50%!important;max-width:calc(100% - 436px)!important}
+}
+
+body.isl-land .isl-full .isl-views button{padding:0 8px!important}
+body.isl-land .isl-full .isl-half .seg2 button{padding:6px 8px!important}
+body.isl-land .isl-full .pldate2 .pldate{padding:0 10px;min-width:0}
+body.isl-land .isl-full .pldate2 .plwx{padding:0 10px 0 8px}
+body.isl-land .isl-full .pldate2 .pltd{padding:0 8px;font-size:12px}
+body.isl-land .isl-full .pldate2:has(.pltd) .wd{display:none}
+body.isl-land .isl-full:not(:has(.isl-half,.isl-off)) .isl-date2{left:50%!important;max-width:calc(100% - 436px)!important}
+
+/* a very small phone held sideways (under 640 wide): there is no room for the date in the first row, so it keeps its own place under 動畫／清單／時程 */
+@media (orientation:landscape) and (max-height:480px) and (max-width:640px){
+  .isl-full .isl-date2,.isl-full:not(:has(.isl-half,.isl-off)) .isl-date2{top:calc(54px + env(safe-area-inset-top))!important;left:54px!important;transform:none!important;max-width:calc(100% - 70px)!important}
+  body.isl-tools .isl-full .isl-date2{max-width:calc(100% - 54px - 290px)!important}
+  body.isl-tools .isl-full .pldate2 .plwx{display:none}
+}
 </style>
 </head>
 <body>
