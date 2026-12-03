@@ -1187,13 +1187,15 @@ body.isl-land .isl-full:not(:has(.isl-half,.isl-off)) .isl-date2{left:50%!import
 .isl-tlbtn svg,.isl-editbtn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .plclose{flex:none;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;place-items:center}
 .plclose svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-@keyframes tlIn{from{opacity:0;clip-path:inset(0 100% 0 0 round 999px)}to{opacity:1;clip-path:inset(0 0 0 0 round 999px)}}
+@keyframes tlIn{from{opacity:0}to{opacity:1}}   /* no clip-path here: it would cut off the magnified scrubber (.plzoom) that sits above the bar */
 @media (max-width:760px), (orientation:landscape) and (max-height:480px){
   .isl-full .isl-tlbtn{display:grid;position:absolute;left:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:5}
   .isl-full .isl-editbtn{display:grid;position:absolute;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:5}
   .isl-full .isl-player{display:none}
   .isl-full .isl-player .pledit{display:none}
   body.isl-tl .isl-full .isl-player{display:block;right:64px;animation:tlIn .22s var(--ease) both}
+  body.isl-tl .isl-full .isl-player .plzoom{right:-56px}   /* the magnifier spans the full width, over the 編輯 button, while dragging */
+  body.isl-tl .isl-full .plticks b:nth-of-type(even){display:none}   /* the folded bar is short: every other month label, so they do not run together */
   body.isl-tl .isl-full .isl-player .plclose{display:grid}
   body.isl-tl .isl-full .isl-tlbtn{display:none}
   .isl-full.editing .isl-player{display:block;right:8px;animation:none}
