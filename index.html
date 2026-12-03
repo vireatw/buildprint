@@ -1212,6 +1212,32 @@ body.isl-land .isl-full.editing .isl-player{display:block;right:8px}
 body.isl-land .isl-full.editing .isl-tlbtn,body.isl-land .isl-full.editing .isl-editbtn{display:none}
 body.isl-land .isl-full.editing .isl-player .plclose{display:none}
 @media (prefers-reduced-motion:reduce){ body.isl-tl .isl-full .isl-player{animation:none} }
+
+@keyframes hfIn{from{opacity:0}to{opacity:1}}
+/* ---- 時段 folded into the date pill on phones (Danny, 2026-12-03): the pill shows 「下午 ˅」; the row opens only when tapped ---- */
+.plhf{display:none;align-items:center;gap:1px;flex:none;padding:0 9px 0 11px;font-size:12.5px;font-weight:800;color:#FFD24D;border-left:1px solid rgba(255,255,255,.22)}
+.plhf svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+body.isl-hf .plhf{background:rgba(255,255,255,.14)}
+body.isl-hf .plhf svg{transform:rotate(180deg)}
+@media (max-width:760px), (orientation:landscape) and (max-height:480px){
+  .isl-full .pldate2 .plhf{display:flex}
+  #islTop .isl-half{display:none!important}
+  body.isl-hf #islTop .isl-half{display:flex!important;animation:hfIn .18s ease both}
+}
+body.isl-land .isl-full .pldate2 .plhf{display:flex}
+body.isl-land #islTop .isl-half{display:none!important}
+body.isl-land.isl-hf #islTop .isl-half{display:flex!important}
+/* portrait: with the row folded, the opened tools take its place */
+@media (max-width:760px) and (orientation:portrait){ body.isl-tools .isl-full:not(:has(.isl-off)) .isl-ctl{top:calc(106px + env(safe-area-inset-top))!important} }
+/* landscape: the date pill is centred on the screen; the opened row drops to the second line on the right, where the tools open */
+@media (orientation:landscape) and (max-height:480px) and (min-width:641px){
+  .isl-full .isl-date2{left:50%!important;max-width:calc(100% - 392px)!important}
+  body.isl-hf #islTop .isl-half{top:calc(54px + env(safe-area-inset-top))!important;right:8px!important}
+}
+@media (orientation:landscape) and (max-height:480px) and (max-width:640px){ body.isl-hf #islTop .isl-half{top:calc(100px + env(safe-area-inset-top))!important;right:8px!important} }
+body.isl-land .isl-full .isl-date2{left:50%!important;max-width:calc(100% - 392px)!important}
+body.isl-land.isl-hf #islTop .isl-half{top:calc(54px + env(safe-area-inset-top))!important;right:8px!important}
+@media (prefers-reduced-motion:reduce){ body.isl-hf #islTop .isl-half{animation:none} }
 </style>
 </head>
 <body>
@@ -2061,7 +2087,7 @@ function islSetDay(d,force){ if(!d||d>TODAY) return; if(d===selDate&&!force) { i
   try{ simMount(r); }catch(e){ console.error(e); } islLegend(); islNightGate(); islSync(); }
 function islCaption(r){ const today=selDate===TODAY;
   return `${today&&!SIM.todayHalf?'':`<button type="button" class="pltd" id="islToday">${today?'回到現在':'回到今天'}</button>`}<label class="pldate${r?'':' nor'}" title="${r?'':'這天沒有日報'}"><b>${today?'今天 ':''}${esc(fmtShort(selDate))}<span class="wd">(${WD[parseKey(selDate).getDay()]})</span></b><input type="date" id="islDate" value="${selDate}" max="${TODAY}" aria-label="選擇日期，目前 ${esc(fmtK(selDate))}"></label>${(()=>{ const w=wxDay(selDate), a=wxAuto(selDate); if(!w) return ''; const h=today?(SIM.todayHalf||nowHalf()):(SIM.half||'all'), t=h==='am'?w.am:(h==='pm'||h==='ng')?w.pm:(isRain(w.am)||isRain(w.pm)?(isHeavy(w.am)||isHeavy(w.pm)?'大雨':'雨'):w.am);
-    return `<span class="plwx" title="${esc(wxText(w))}${a&&a.hi!=null?'，'+a.lo+'–'+a.hi+'°C':''}${a&&a.mm?'，雨量 '+a.mm+' mm':''}">${wxIcon(t)}<span class="wxt">${esc(t.replace('停工',''))}</span>${a&&a.hi!=null?'<span>'+a.hi+'°</span>':''}</span>`; })()}`; }
+    return `<span class="plwx" title="${esc(wxText(w))}${a&&a.hi!=null?'，'+a.lo+'–'+a.hi+'°C':''}${a&&a.mm?'，雨量 '+a.mm+' mm':''}">${wxIcon(t)}<span class="wxt">${esc(t.replace('停工',''))}</span>${a&&a.hi!=null?'<span>'+a.hi+'°</span>':''}</span>`; })()}${r?`<button type="button" class="plhf" id="islHf" aria-label="選擇時段" aria-controls="islTop">${({all:'全天',am:'上午',pm:'下午',ng:'晚上'})[today?(SIM.todayHalf||nowHalf()):(SIM.half||'all')]}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>`:''}`; }
 function islSync(){ const D=islDays(); const sc=$('#islScrub'); if(sc&&document.activeElement!==sc){ sc.max=D.n; sc.value=D.idx; }
     const c=$('#islCap'); if(c){ c.innerHTML=islCaption(REPORTS[selDate]||null); const di=$('#islDate'); if(di){ di.onchange=e=>{ if(!e.target.value) return; islStop(); islSetDay(e.target.value); }; di.onclick=()=>{ try{ if(di.showPicker) di.showPicker(); }catch(_){} }; } const tb=$('#islToday'); if(tb) tb.onclick=()=>{ islStop(); SIM.todayHalf=null; islSetDay(TODAY,true); }; }
   const p=$('#islPlay'); if(p){ p.innerHTML=ISL.playing?'<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>':'<svg viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z"/></svg>'; p.setAttribute('aria-label',ISL.playing?'暫停':'播放工程進度'); }
@@ -6334,9 +6360,16 @@ document.addEventListener('click',e=>{ const C=s=>e.target.closest&&e.target.clo
   if(C('#islPlayer')||C('.plzoom')||C('.isl-date2')||C('#simTools')||C('.isl-ctl')||C('#islTop')) return;
   if(typeof ISL!=='undefined'&&ISL.playing) return;
   if(C('#p-island')) set(false); },true);
+/* 時段: on a phone the 全天／上午／下午／晚上 row is folded into the current label inside the date pill; tap it to open the row, pick one (or tap elsewhere) to fold it */
+document.addEventListener('click',e=>{ const C=s=>e.target.closest&&e.target.closest(s);
+  if(C('#islHf')){ const on=!document.body.classList.contains('isl-hf'); document.body.classList.toggle('isl-hf',on); if(on){ document.body.classList.remove('isl-tools'); const b=document.querySelector('#simTools'); if(b) b.setAttribute('aria-expanded','false'); } return; }
+  if(!document.body.classList.contains('isl-hf')) return;
+  if(C('[data-half]')){ setTimeout(()=>document.body.classList.remove('isl-hf'),0); return; }
+  if(C('.isl-half')||C('#simTools')) return;
+  document.body.classList.remove('isl-hf'); },true);
 /* 工地工具列: on a phone it is folded into one round 工具 button (top right); it opens on tap and folds again after a tool is picked or the scene is touched */
 document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('#simTools'); const set=on=>{ document.body.classList.toggle('isl-tools',on); const b=document.querySelector('#simTools'); if(b) b.setAttribute('aria-expanded',on?'true':'false'); };
-  if(t){ set(!document.body.classList.contains('isl-tools')); return; }
+  if(t){ document.body.classList.remove('isl-hf'); set(!document.body.classList.contains('isl-tools')); return; }
   if(!document.body.classList.contains('isl-tools')) return;
   if(e.target.closest&&e.target.closest('.isl-ctl')){ setTimeout(()=>set(false),0); return; }
   set(false); },true);
