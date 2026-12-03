@@ -1178,6 +1178,37 @@ body.isl-land .isl-full:not(:has(.isl-half,.isl-off)) .isl-date2{left:50%!import
   body.isl-tools .isl-full .isl-date2{max-width:calc(100% - 54px - 290px)!important}
   body.isl-tools .isl-full .pldate2 .plwx{display:none}
 }
+
+/* ---- timeline folded into a small button on phones; 編輯 is a separate small button bottom right (Danny, 2026-12-03) ---- */
+.isl-tlbtn,.isl-editbtn,.plclose{display:none}
+.isl-tlbtn svg,.isl-editbtn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.plclose{flex:none;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;place-items:center}
+.plclose svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+@keyframes tlIn{from{opacity:0;clip-path:inset(0 100% 0 0 round 999px)}to{opacity:1;clip-path:inset(0 0 0 0 round 999px)}}
+@media (max-width:760px), (orientation:landscape) and (max-height:480px){
+  .isl-full .isl-tlbtn{display:grid;position:absolute;left:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:5}
+  .isl-full .isl-editbtn{display:grid;position:absolute;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:5}
+  .isl-full .isl-player{display:none}
+  .isl-full .isl-player .pledit{display:none}
+  body.isl-tl .isl-full .isl-player{display:block;right:64px;animation:tlIn .22s var(--ease) both}
+  body.isl-tl .isl-full .isl-player .plclose{display:grid}
+  body.isl-tl .isl-full .isl-tlbtn{display:none}
+  .isl-full.editing .isl-player{display:block;right:8px;animation:none}
+  .isl-full.editing .isl-tlbtn,.isl-full.editing .isl-editbtn{display:none}
+  .isl-full.editing .isl-player .plclose{display:none}
+  body.isl-tl .isl-full:not(.editing) .isl-editbtn{bottom:calc(8px + env(safe-area-inset-bottom) + (var(--plH,60px) - 44px)/2)}
+}
+body.isl-land .isl-full .isl-tlbtn{display:grid;position:absolute;left:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:5}
+body.isl-land .isl-full .isl-editbtn{display:grid;position:absolute;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:5}
+body.isl-land .isl-full .isl-player{display:none}
+body.isl-land .isl-full .isl-player .pledit{display:none}
+body.isl-land.isl-tl .isl-full .isl-player{display:block;right:64px}
+body.isl-land.isl-tl .isl-full .isl-player .plclose{display:grid}
+body.isl-land.isl-tl .isl-full .isl-tlbtn{display:none}
+body.isl-land .isl-full.editing .isl-player{display:block;right:8px}
+body.isl-land .isl-full.editing .isl-tlbtn,body.isl-land .isl-full.editing .isl-editbtn{display:none}
+body.isl-land .isl-full.editing .isl-player .plclose{display:none}
+@media (prefers-reduced-motion:reduce){ body.isl-tl .isl-full .isl-player{animation:none} }
 </style>
 </head>
 <body>
@@ -1967,11 +1998,13 @@ function renderIsland(){
     ${SIM.bPrev!=null?'<div class="isl-cut isl-bp" id="islBPrev" role="group" aria-label="預覽蓋樓"><button type="button" data-bp="-1" aria-label="上一步"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><b id="islBPName" aria-live="polite"></b><button type="button" data-bp="1" aria-label="下一步"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><button type="button" data-bp="x" aria-label="結束預覽蓋樓"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>':''}
     <div class="isl-cut" id="islCut" ${SIM.cut!=null?'':'hidden'} role="group" aria-label="剖開看各層"><button type="button" data-cut="-1" aria-label="往下一層"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><b id="islCutName" aria-live="polite"></b><button type="button" data-cut="1" aria-label="往上一層"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><button type="button" data-cut="x" aria-label="結束剖開看"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <button type="button" class="isl-undo" id="islUndo" hidden aria-label="上一步"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>上一步</button>
+    <button type="button" class="isl-btn isl-tlbtn" id="islTl" aria-label="時間軸" aria-expanded="false" aria-controls="islPlayer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></button>
+    ${CAN_WRITE?`<button type="button" class="isl-btn isl-editbtn" id="islEdit2" aria-label="編輯工地"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>`:''}
     <div class="isl-player" id="islPlayer">
       <div class="plrow">
         <button type="button" class="plplay" id="islPlay" aria-label="播放工程進度"></button>
         <div class="plscrub"><input type="range" id="islScrub" min="0" max="${islDays().n}" step="1" value="${islDays().idx}" aria-label="選擇日期"><div class="plticks" id="islTicks"></div></div>
-        ${CAN_WRITE?`<button type="button" class="pledit" id="islEdit" aria-label="編輯工地"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>編輯</button>`:''}
+        <button type="button" class="plclose" id="islTlClose" aria-label="收起時間軸"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>${CAN_WRITE?`<button type="button" class="pledit" id="islEdit" aria-label="編輯工地"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>編輯</button>`:''}
       </div>
       <div class="pleditbar" id="islEditBar" hidden></div></div></div>`;
   $('#islBack').onclick=()=>go('today');
@@ -2029,7 +2062,7 @@ function islCaption(r){ const today=selDate===TODAY;
 function islSync(){ const D=islDays(); const sc=$('#islScrub'); if(sc&&document.activeElement!==sc){ sc.max=D.n; sc.value=D.idx; }
     const c=$('#islCap'); if(c){ c.innerHTML=islCaption(REPORTS[selDate]||null); const di=$('#islDate'); if(di){ di.onchange=e=>{ if(!e.target.value) return; islStop(); islSetDay(e.target.value); }; di.onclick=()=>{ try{ if(di.showPicker) di.showPicker(); }catch(_){} }; } const tb=$('#islToday'); if(tb) tb.onclick=()=>{ islStop(); SIM.todayHalf=null; islSetDay(TODAY,true); }; }
   const p=$('#islPlay'); if(p){ p.innerHTML=ISL.playing?'<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>':'<svg viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z"/></svg>'; p.setAttribute('aria-label',ISL.playing?'暫停':'播放工程進度'); }
-  const pl=$('#islPlayer'); if(pl) $('#p-island').style.setProperty('--plH',pl.offsetHeight+'px'); fitLegend(); }
+  const pl=$('#islPlayer'); if(pl) $('#p-island').style.setProperty('--plH',(pl.offsetHeight||44)+'px'); fitLegend(); }   /* folded timeline (phones): the two small bottom buttons are 44 high */
 function islTicks(){ const el=$('#islTicks'); if(!el) return; const D=islDays(); const ks=Object.keys(REPORTS).sort().filter(k=>k>=D.start&&k<=TODAY);
   const pct=k=>((parseKey(k)-parseKey(D.start))/864e5/D.n*100).toFixed(2);
   el.innerHTML=ks.map(k=>`<i style="left:${pct(k)}%" title="${esc(fmtShort(k))}"></i>`).join('')+`<span class="t0">${esc(fmtShort(D.start))}</span><span class="t1">今天</span>`
@@ -2062,7 +2095,7 @@ async function islUndo(){ const u=UNDO.pop(); islUndoBtn(); if(!u) return; const
     islSetDay(selDate,true); islEditBar(); toast('已回到上一步');
   }catch(e){ toast(writeFailed(e)); }
   if(b) b.disabled=false; islUndoBtn(); }
-function islEditMode(on,quiet){ ISL.edit=!!on&&CAN_WRITE; if(!ISL.edit){ ISL.soilSel=null; ISL.machSel=null; ISL.mode=null; UNDO.length=0; }
+function islEditMode(on,quiet){ ISL.edit=!!on&&CAN_WRITE; if(ISL.edit) document.body.classList.remove('isl-tl'); if(!ISL.edit){ ISL.soilSel=null; ISL.machSel=null; ISL.mode=null; UNDO.length=0; }
   const row=$('#islPlayer .plrow'), bar=$('#islEditBar'); if(!row||!bar) return;
   if(ISL.edit){ islStop(); row.hidden=true; bar.hidden=false; islEditBar(); if(!quiet) toast('編輯模式：土方和機具都可以按住拖曳移動'); }
   else { row.hidden=false; bar.hidden=true; }
@@ -6286,6 +6319,15 @@ const XT=(()=>{
   const fs=foldStatus; foldStatus=function(){ return Object.assign(fs.apply(this,arguments),XT.status()); };
   const rd=reportDiff; reportDiff=function(a,b){ const out=rd.apply(this,arguments); if(a){ const j=x=>JSON.stringify(x||null); if(j(a.mats)!==j(b.mats)) out.push('修改材料進場'); if(j(a.insp)!==j(b.insp)) out.push('修改巡檢紀錄'); if(j(a.prog)!==j(b.prog)) out.push('修改工項進度'); } return out; }; }
 /*XT-END*/
+/* 時間軸: on a phone it is folded into a small clock button (bottom left) and 編輯 is its own small button (bottom right). It opens on tap; ˅ or a tap elsewhere folds it again, unless it is playing. */
+document.addEventListener('click',e=>{ const C=s=>e.target.closest&&e.target.closest(s); const set=on=>{ document.body.classList.toggle('isl-tl',on); const b=document.querySelector('#islTl'); if(b) b.setAttribute('aria-expanded',on?'true':'false'); try{ islSync(); }catch(err){} };
+  if(C('#islEdit2')){ const b=document.querySelector('#islEdit'); if(b) b.click(); return; }
+  if(C('#islTl')){ set(true); return; }
+  if(C('#islTlClose')){ try{ islStop(true); }catch(err){} set(false); return; }
+  if(!document.body.classList.contains('isl-tl')) return;
+  if(C('#islPlayer')||C('.plzoom')||C('.isl-date2')||C('#simTools')||C('.isl-ctl')||C('#islTop')) return;
+  if(typeof ISL!=='undefined'&&ISL.playing) return;
+  if(C('#p-island')) set(false); },true);
 /* 工地工具列: on a phone it is folded into one round 工具 button (top right); it opens on tap and folds again after a tool is picked or the scene is touched */
 document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('#simTools'); const set=on=>{ document.body.classList.toggle('isl-tools',on); const b=document.querySelector('#simTools'); if(b) b.setAttribute('aria-expanded',on?'true':'false'); };
   if(t){ set(!document.body.classList.contains('isl-tools')); return; }
