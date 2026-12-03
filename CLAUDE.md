@@ -136,3 +136,5 @@ No network on Claude's side is guaranteed, so test with a fake Firebase: serve t
 - Never animate `.isl-player` with clip-path (or give it overflow hidden): the magnified scrubber `.plzoom` is its child and sits above it. Test dragging with `/home/claude/work/zm.py`.
 
 - 工地頁工種圖例（`.isl-legend`）：手機上時間軸收合時放在底部正中央（時鐘鈕與編輯鈕之間，max-width `calc(100% - 136px)`）；點開時間軸（`body.isl-tl`）或編輯模式時回到原位（左側、時間軸上方）。
+
+- 設定 → 工程階段的開始／完成日：用 `.sdc` 日期卡（`sdChip()`／`sdFmt()`），上面小字標籤、下面中文日期（今年省略年份，如「10/15（四）」），沒填顯示「未填」；原生日期選擇器透明蓋在整張卡上。不要再用裸的 `input[type=date]`（iPhone 空值會縮成一小顆、還會顯示英文日期）。

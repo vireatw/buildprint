@@ -1248,6 +1248,15 @@ body.isl-land.isl-hf #islTop .isl-half{top:calc(54px + env(safe-area-inset-top))
 }
 body.isl-land:not(.isl-tl) .isl-full:not(.editing) .isl-legend{left:50%!important;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom))!important;max-width:calc(100% - 136px)!important}
 body.isl-land:not(.isl-tl) .isl-full:not(.editing) .isl-legend.mini{min-height:44px;justify-content:center;padding:4px 14px 4px 12px}
+
+/* 工程階段 date chips */
+.slist .sdates{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex-basis:100%;width:100%}
+.slist .sdates .sdc{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;gap:1px;min-height:52px;padding:7px 12px;border-radius:12px;background:var(--fill,rgba(127,127,127,.12));cursor:pointer;min-width:0}
+.sdc .k{font-size:12px;color:var(--muted);font-weight:600;line-height:1.2}
+.sdc b{font-size:15px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.sdc.empty b{color:var(--muted);font-weight:500}
+.slist .sdc input[type=date]{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;-webkit-appearance:none;appearance:none;border:0;padding:0;margin:0;cursor:pointer}
+.sdc:focus-within{box-shadow:0 0 0 2px var(--pri)}
 </style>
 </head>
 <body>
@@ -2280,6 +2289,9 @@ function islLegend(){
   $('#lgTog').onclick=()=>{ try{ localStorage.setItem('gongdi.legendMini',mini?'0':'1'); }catch(e){} islLegend(); };
 }
 // keep the legend clear of the date chip, whatever the screen width
+/* 設定 → 工程階段: date chips (label + readable 中文 date, native picker over the whole chip) */
+function sdFmt(v){ if(!v) return '未填'; const d=new Date(v+'T00:00:00'); if(isNaN(d)) return v; return (d.getFullYear()===new Date().getFullYear()?'':d.getFullYear()+'/')+(d.getMonth()+1)+'/'+d.getDate()+'（'+'日一二三四五六'[d.getDay()]+'）'; }
+function sdChip(s,k,t,dis){ const v=s[k]||''; return `<label class="sdc${v?'':' empty'}"><span class="k">${t}</span><b>${sdFmt(v)}</b><input type="date" value="${esc(v)}" data-sdt="${s.id}" data-k="${k}" aria-label="${esc(s.name)} ${t}日" ${dis}></label>`; }
 function fitLegend(){ const el=$('#islLegend'); if(!el) return; el.style.maxWidth='min(70%, 320px)'; }
 addEventListener('resize',()=>fitLegend());
 // 工種與安全帽顏色 (settings)
@@ -2907,7 +2919,7 @@ function _renderSettings(){
     <p class="note">點狀態切換：完成／進行中／未開始。「進行中」的那一項會顯示為目前階段。</p>
     <ul class="slist">${SITE.stages.map((s,i)=>`<li><input type="text" value="${esc(s.name)}" data-sn="${s.id}" aria-label="階段名稱" ${dis}>
       <div class="seg">${[['done','完成'],['doing','進行中'],['upcoming','未開始']].map(([k,t])=>`<button type="button" data-ss="${s.id}" data-v="${k}" aria-pressed="${s.status===k}" ${dis}>${t}</button>`).join('')}</div>
-      ${s.status!=='upcoming'?`<div class="sdates"><label>開始 <input type="date" value="${esc(s.since||'')}" data-sdt="${s.id}" data-k="since" aria-label="${esc(s.name)} 開始日" ${dis}></label>${s.status==='done'?`<label>完成 <input type="date" value="${esc(s.doneOn||'')}" data-sdt="${s.id}" data-k="doneOn" aria-label="${esc(s.name)} 完成日" ${dis}></label>`:''}</div>`:''}
+      ${s.status!=='upcoming'?`<div class="sdates">${sdChip(s,'since','開始',dis)}${s.status==='done'?`${sdChip(s,'doneOn','完成',dis)}`:''}</div>`:''}
       ${ro?'':`<button class="mini" data-sup="${i}" aria-label="上移" ${i===0?'disabled':''}>↑</button><button class="mini" data-sdown="${i}" aria-label="下移" ${i===SITE.stages.length-1?'disabled':''}>↓</button><button class="mini" data-sdel="${s.id}" aria-label="刪除階段">✕</button>`}</li>`).join('')}</ul>
     ${ro?'':'<div class="actions"><button class="btn" id="sAddStage">＋ 新增階段</button></div>'}
   </div>
@@ -2945,7 +2957,7 @@ function _renderSettings(){
     // remember when each stage started and finished, so past days in 工地動畫 show the building as it was
     if(v==='upcoming'){ delete s.since; delete s.doneOn; } else { if(!s.since) s.since=TODAY; if(v==='done') s.doneOn=TODAY; else delete s.doneOn; }
     s.status=v; saveSite(); renderSettings(); });
-  el.querySelectorAll('[data-sdt]').forEach(i=>i.onchange=()=>{ const s=SITE.stages.find(s=>s.id===i.dataset.sdt); if(!s) return; if(i.value) s[i.dataset.k]=i.value; else delete s[i.dataset.k]; saveSite(); });
+  el.querySelectorAll('[data-sdt]').forEach(i=>i.onchange=()=>{ const s=SITE.stages.find(s=>s.id===i.dataset.sdt); if(!s) return; if(i.value) s[i.dataset.k]=i.value; else delete s[i.dataset.k]; const c=i.closest('.sdc'); if(c){ c.classList.toggle('empty',!i.value); const b=c.querySelector('b'); if(b) b.textContent=sdFmt(i.value); } saveSite(); });
   el.querySelectorAll('[data-sup]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.sup; if(i<1) return; const a=SITE.stages; [a[i-1],a[i]]=[a[i],a[i-1]]; saveSite(); renderSettings(); });
   el.querySelectorAll('[data-sdown]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.sdown, a=SITE.stages; if(i>=a.length-1) return; [a[i],a[i+1]]=[a[i+1],a[i]]; saveSite(); renderSettings(); });
   el.querySelectorAll('[data-sdel]').forEach(b=>b.onclick=()=>{ SITE.stages=SITE.stages.filter(s=>s.id!==b.dataset.sdel); saveSite(); renderSettings(); });
