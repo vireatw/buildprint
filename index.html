@@ -517,6 +517,9 @@ textarea{min-height:84px;resize:vertical}
 #docSheet .sheet-in{max-height:86vh}
 .isl-cut{position:absolute;left:12px;bottom:calc(var(--plH,96px) + 20px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:2px;min-height:44px;padding:0 4px;border-radius:999px;background:rgba(16,26,36,.86);color:#fff;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 4px 16px rgba(0,0,0,.25);z-index:6}
 .isl-cut[hidden]{display:none}
+.isl-cut .cut2d{width:auto;min-width:44px;height:34px;padding:0 10px;margin:0 2px;border-radius:999px;background:rgba(255,255,255,.16);font-size:13.5px;font-weight:800;letter-spacing:.02em}
+.isl-cut .cut2d[aria-pressed=true]{background:#F5B700;color:#1B1500}
+.isl-full:has(#islCut:not([hidden])) .isl-legend{display:none!important}   /* 剖面 shows the building only: no crews, so no crew legend either */
 #p-island:has(.isl-cut:not([hidden])) .isl-hint,#p-island:has(.isl-bp) .isl-hint,#p-island:has(.isl-bp) .isl-legend{display:none}
 .isl-bp b{min-width:7.5em}
 .isl-cut b{min-width:4.5em;text-align:center;font-size:15px;color:#F5B700;padding:0 4px}
@@ -1996,7 +1999,7 @@ function renderIsland(){
     <div class="isl-hint" aria-hidden="true"><kbd>Shift</kbd>＋滑鼠左鍵左右拖曳：旋轉</div>
     <div class="isl-nonight" id="islNoNight" hidden><b></b><span>沒有夜間施工</span></div>
     ${SIM.bPrev!=null?'<div class="isl-cut isl-bp" id="islBPrev" role="group" aria-label="預覽蓋樓"><button type="button" data-bp="-1" aria-label="上一步"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><b id="islBPName" aria-live="polite"></b><button type="button" data-bp="1" aria-label="下一步"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><button type="button" data-bp="x" aria-label="結束預覽蓋樓"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>':''}
-    <div class="isl-cut" id="islCut" ${SIM.cut!=null?'':'hidden'} role="group" aria-label="剖開看各層"><button type="button" data-cut="-1" aria-label="往下一層"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><b id="islCutName" aria-live="polite"></b><button type="button" data-cut="1" aria-label="往上一層"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><button type="button" data-cut="x" aria-label="結束剖開看"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="isl-cut" id="islCut" ${SIM.cut!=null?'':'hidden'} role="group" aria-label="剖開看各層"><button type="button" data-cut="-1" aria-label="往下一層"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><b id="islCutName" aria-live="polite"></b><button type="button" data-cut="1" aria-label="往上一層"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><button type="button" class="cut2d" id="islCut2D" aria-label="切換平面或立體" aria-pressed="false">2D</button><button type="button" data-cut="x" aria-label="結束剖開看"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <button type="button" class="isl-undo" id="islUndo" hidden aria-label="上一步"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>上一步</button>
     <button type="button" class="isl-btn isl-tlbtn" id="islTl" aria-label="時間軸" aria-expanded="false" aria-controls="islPlayer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></button>
     ${CAN_WRITE?`<button type="button" class="isl-btn isl-editbtn" id="islEdit2" aria-label="編輯工地"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>`:''}
@@ -3457,7 +3460,7 @@ function rngOf(seed){ let s=0; for(const c of seed) s=(s*131+c.charCodeAt(0))>>>
 // 工地動畫 is drawn in 3D (sim3d.js) on every device. The module starts loading as the page opens; until it is ready the
 // 2D canvas shows only the plain ground. The old 2D drawing in simDraw is kept only for a device whose WebGL cannot start.
 try{ localStorage.removeItem('bp3d'); }catch(e){}
-let G3_MOD=null; const G3_LOAD=import('./sim3d.js?v=43').then(m=>(G3_MOD=m)).catch(e=>{ console.warn('3D off',e); return null; });
+let G3_MOD=null; const G3_LOAD=import('./sim3d.js?v=44').then(m=>(G3_MOD=m)).catch(e=>{ console.warn('3D off',e); return null; });
 function g3Mount(){ if(!SIM.cv) return;
   const put=()=>{ if(!SIM.gl||!SIM.cv) return; const h=SIM.cv.parentElement; if(SIM.gl.canvas.parentElement!==h) h.insertBefore(SIM.gl.canvas,SIM.cv); h.classList.add('g3'); simDraw(); };
   if(SIM.gl){ put(); return; } if(SIM.glWait) return; SIM.glWait=true;
@@ -4483,19 +4486,21 @@ function hull2(P){ const p=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]); if(p.len
 const CONC_COLS=['rgba(70,70,66,.20)','rgba(255,255,255,.28)','rgba(60,60,56,.12)'];
 // view rotation (two-finger twist): the world turns about the site's centre before the isometric projection
 const ROT={a:0,c:1,s:0,cx:10,cy:7};
-function setRot(a){ a=((a%(2*Math.PI))+2*Math.PI)%(2*Math.PI); if(a>Math.PI) a-=2*Math.PI; SIM.rot=a; ROT.a=a; ROT.c=Math.cos(a); ROT.s=Math.sin(a); SIM.bgKey=null; }
+function setRot(a){ if(SIM.top) a=-Math.PI/4;   /* 2D plan view: x to the right, y down, like the drawing; turning is locked */
+  a=((a%(2*Math.PI))+2*Math.PI)%(2*Math.PI); if(a>Math.PI) a-=2*Math.PI; SIM.rot=a; ROT.a=a; ROT.c=Math.cos(a); ROT.s=Math.sin(a); SIM.bgKey=null; }
 function rotCentre(st){ const B=(st&&st.BND)||[{x:0,y:0},{x:GW,y:GH}]; const xs=B.map(p=>p.x), ys=B.map(p=>p.y); ROT.cx=(Math.min(...xs)+Math.max(...xs))/2; ROT.cy=(Math.min(...ys)+Math.max(...ys))/2; }
 function RX(x,y){ if(!ROT.a) return [x,y]; const dx=x-ROT.cx, dy=y-ROT.cy; return [ROT.cx+dx*ROT.c-dy*ROT.s, ROT.cy+dx*ROT.s+dy*ROT.c]; }
 function RN(nx,ny){ return [nx*ROT.c-ny*ROT.s, nx*ROT.s+ny*ROT.c]; }            // a world direction, as seen after rotation
 function DEP(x,y){ const r=RX(x,y); return r[0]+r[1]; }                        // painter's depth (bigger = nearer the viewer)
 const facing=(nx,ny)=>{ const r=RN(nx,ny); return r[0]+r[1]; };               // >0: this side faces the viewer
 const faceShade=(nx,ny)=>{ const r=RN(nx,ny); return 0.79+0.07*r[1]-0.07*r[0]; };
-function SP(x,y,z){ if(ROT.a){ const dx=x-ROT.cx, dy=y-ROT.cy; x=ROT.cx+dx*ROT.c-dy*ROT.s; y=ROT.cy+dx*ROT.s+dy*ROT.c; } return [SIM.ox+(x-y)*SIM.S/2, SIM.oy+(x+y)*SIM.S/4-(z||0)*SIM.S*0.5]; }
+function SP(x,y,z){ if(ROT.a){ const dx=x-ROT.cx, dy=y-ROT.cy; x=ROT.cx+dx*ROT.c-dy*ROT.s; y=ROT.cy+dx*ROT.s+dy*ROT.c; } return SIM.top?[SIM.ox+(x-y)*SIM.S/2, SIM.oy+(x+y)*SIM.S/2]:[SIM.ox+(x-y)*SIM.S/2, SIM.oy+(x+y)*SIM.S/4-(z||0)*SIM.S*0.5]; }
 function simFit(){
   const m=SIM.W<560?0.5:1.4;
   const pts=[[-m,-m],[GW+m,-m],[GW+m,GH+m],[-m,GH+m]];
   let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
-  pts.forEach(([x,y])=>{ const a=(x-y)/2, b=(x+y)/4; x0=Math.min(x0,a);x1=Math.max(x1,a);y0=Math.min(y0,b-0.9);y1=Math.max(y1,b+0.45); });
+  if(SIM.top) pts.forEach(([x,y])=>{ const dx=x-ROT.cx, dy=y-ROT.cy, X=ROT.cx+dx*ROT.c-dy*ROT.s, Y=ROT.cy+dx*ROT.s+dy*ROT.c, a=(X-Y)/2, b=(X+Y)/2; x0=Math.min(x0,a);x1=Math.max(x1,a);y0=Math.min(y0,b);y1=Math.max(y1,b); });
+  else pts.forEach(([x,y])=>{ const a=(x-y)/2, b=(x+y)/4; x0=Math.min(x0,a);x1=Math.max(x1,a);y0=Math.min(y0,b-0.9);y1=Math.max(y1,b+0.45); });
   SIM.S0=Math.max(2,Math.min((SIM.W-8)/(x1-x0),(SIM.H-8)/(y1-y0)));
   SIM.ox0=SIM.W/2-(x0+x1)/2*SIM.S0; SIM.oy0=SIM.H/2-(y0+y1)/2*SIM.S0;
   simView();
@@ -5472,7 +5477,7 @@ function simDraw(){
     items.push({d:DEP(cu.x,cu.y)-0.6,f:()=>{ c.fillStyle='rgba(140,142,138,.85)'; c.beginPath(); c.ellipse(g[0],g[1],S*0.3,S*0.13,0,0,Math.PI*2); c.fill(); c.fillStyle='rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(g[0]-S*0.08,g[1]-S*0.03,S*0.1,S*0.04,0,0,Math.PI*2); c.fill(); }}); }
   // gate posts sort with trucks and people, so a truck in the gate passes between them
   [-1,1].forEach(k=>{ const px=G.G.x+G.t.x*G.half*k, py=G.G.y+G.t.y*G.half*k; items.push({d:DEP(px,py)+0.15,f:()=>sBox(c,{x:px-0.12,y:py-0.12,w:0.24,d:0.24,h:1.25,col:'#5B6770'})}); });
-  if(G3){ SIM.gl.render(st,{noCrew:SIM.bPrev!=null,t,N,W:SIM.W,H:SIM.H,dpr:SIM.dpr,S:SIM.S,ox:SIM.ox,oy:SIM.oy,rot:ROT.a,cx:ROT.cx,cy:ROT.cy,GW,GH,FILL_H,wx:wxOf(st.weather),edit:!!ISL.edit,lunch:!!st.lunch,tv:st.lunch?(st.lunchT||0):t,machSel:ISL.machSel,soilSel:ISL.soilSel,inZone,company:SITE&&SITE.company,site:SITE&&SITE.name,bs:BS});
+  if(G3){ SIM.gl.render(st,{noCrew:SIM.bPrev!=null||SIM.cut!=null,top:!!SIM.top,t,N,W:SIM.W,H:SIM.H,dpr:SIM.dpr,S:SIM.S,ox:SIM.ox,oy:SIM.oy,rot:ROT.a,cx:ROT.cx,cy:ROT.cy,GW,GH,FILL_H,wx:wxOf(st.weather),edit:!!ISL.edit,lunch:!!st.lunch,tv:st.lunch?(st.lunchT||0):t,machSel:ISL.machSel,soilSel:ISL.soilSel,inZone,company:SITE&&SITE.company,site:SITE&&SITE.name,bs:BS});
     st.workers.forEach(w=>{ if(w.inside||SIM.bPrev!=null){ w.sx=-9999; w.sy=-9999; return; } const q=SP(w.x,w.y,(w.z||0)+0.55-(st.pitAt?st.pitAt(w.x,w.y,true):0)); w.sx=q[0]; w.sy=q[1]; w.sr=SIM.S*0.4; }); if(st.dog){ const q=SP(st.dog.x,st.dog.y,0.25); st.dog.sx=q[0]; st.dog.sy=q[1];
       if(st.dog.state==='sleep'){ const s0=SIM.S*0.5; c.fillStyle=`rgba(255,255,255,${N>0.3?0.85:0.95})`; c.strokeStyle='rgba(22,34,44,.5)'; c.lineWidth=2.5; c.textAlign='left'; [0,1,2].forEach(i=>{ const k=((t*0.4)+i/3)%1; c.globalAlpha=1-k; c.font=`800 ${Math.max(9,s0*(0.28+k*0.2))}px sans-serif`; const x=q[0]+s0*(0.3+k*0.5), y=q[1]-s0*(0.4+k*1.1); c.strokeText('z',x,y); c.fillText('z',x,y); }); c.globalAlpha=1; } } }   // 小黃 asleep: a few z's drifting up
   else { items.sort((a,b)=>a.d-b.d);
@@ -5650,7 +5655,7 @@ function drawFill(c,f){ const P=f.poly, n=P.length; let cx=0, cy=0; P.forEach(p=
 function soilAt(sx,sy){ const st=SIM.st; if(!st) return null; let best=null, bd=1e9;
   st.props.forEach(o=>{ if(!o.soil) return; const b=SP(o.x,o.y,0), t=SP(o.x,o.y,o.r*0.7), cx=(b[0]+t[0])/2, cy=(b[1]+t[1])/2, R=Math.max(22,o.r*SIM.S*0.8), d=Math.hypot(sx-cx,sy-cy); if(d<R&&d<bd){ bd=d; best=o; } }); return best; }
 // screen → ground (z = 0), undoing the view and the turn
-function simGround(sx,sy){ const a=(sx-SIM.ox)/(SIM.S/2), b=(sy-SIM.oy)/(SIM.S/4); let x=(a+b)/2, y=(b-a)/2;
+function simGround(sx,sy){ const a=(sx-SIM.ox)/(SIM.S/2), b=(sy-SIM.oy)/(SIM.S/(SIM.top?2:4)); let x=(a+b)/2, y=(b-a)/2;
   if(ROT.a){ const dx=x-ROT.cx, dy=y-ROT.cy; x=ROT.cx+dx*ROT.c+dy*ROT.s; y=ROT.cy-dx*ROT.s+dy*ROT.c; } return {x,y}; }
 function drawSoil(c,p){
   const R=p.r, H=R*0.85, n=12, top=SP(p.x,p.y,H), sel=ISL.edit&&ISL.soilSel===p.id;
@@ -5684,7 +5689,7 @@ function simResize(){
 }
 const ICO={zin:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.3-4.3M11 8v6M8 11h6"/></svg>',zout:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.3-4.3M8 11h6"/></svg>',pause:'<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>',play:'<svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>'};
 // compass: appears once the site is turned; its needle shows where the normal view's "up" now points
-function rotBtn(){ const b=document.getElementById('simRot'); if(!b) return; const on=Math.abs(SIM.rot||0)>0.01; b.hidden=!on; const sv=b.querySelector('svg'); if(sv) sv.style.transform=`rotate(${(SIM.rot||0)*180/Math.PI}deg)`; }
+function rotBtn(){ const b=document.getElementById('simRot'); if(!b) return; const on=!SIM.top&&Math.abs(SIM.rot||0)>0.01; b.hidden=!on; const sv=b.querySelector('svg'); if(sv) sv.style.transform=`rotate(${(SIM.rot||0)*180/Math.PI}deg)`; }
 function setSimBtns(){ const zb=document.getElementById('simZoom'), pb=document.getElementById('simPause');
   if(zb){ zb.innerHTML=SIM.zoom>1?ICO.zout:ICO.zin; zb.setAttribute('aria-label',SIM.zoom>1?'縮小看全景':'放大看人'); }
   if(pb){ pb.innerHTML=SIM.paused?ICO.play:ICO.pause; pb.setAttribute('aria-label',SIM.paused?'播放動畫':'暫停動畫'); pb.dataset.l=SIM.paused?'播放':'暫停'; pb.setAttribute('aria-pressed',SIM.paused?'true':'false'); } }
@@ -5742,7 +5747,7 @@ function simMount(r){
   cv.onwheel=e=>{ e.preventDefault(); if(e.shiftKey||e.altKey){ setRot((SIM.rot||0)+(e.deltaY||e.deltaX)*0.004); rotBtn(); if(SIM.paused) simDraw(); return; } const p=loc(e); simZoomAt(p[0],p[1],(SIM.zoom||1)*Math.exp(-e.deltaY*0.0016)); SIM.userZoom=true; if(SIM.paused) simDraw(); };
   function simClick(e){
     const [x,y]=loc(e); const st=SIM.st;
-    let best=null,bd=1e9; st.workers.forEach(w=>{ const d=Math.hypot(w.sx-x,w.sy-y); if(d<Math.max(16,w.sr)&&d<bd){bd=d;best=w;} });
+    let best=null,bd=1e9; if(SIM.cut==null) st.workers.forEach(w=>{ const d=Math.hypot(w.sx-x,w.sy-y); if(d<Math.max(16,w.sr)&&d<bd){bd=d;best=w;} });
     let html='';
     if(!best){ let bv=null,vd=1e9; st.vehicles.forEach(v=>{ if(v.hidden) return; const q=SP(v.x,v.y,0.55), d=Math.hypot(q[0]-x,q[1]-y); if(d<Math.max(26,SIM.S*1.1)&&d<vd){vd=d;bv=v;} });
       if(bv){ html=`<b>${esc(bv.mk||'')}${bv.vendor?'（'+esc(bv.vendor)+'）':''}</b>${bv.count?' × '+fmtN(bv.count)+' 台':''}${bv.shift?' · '+esc(bv.shift):''}<br>${esc(bv.job||'')}`; } }
@@ -5959,10 +5964,11 @@ async function buildPdf(kind,ds,from,to){
 
 /* ============ lightbox ============ */
 let DOCSET=null;
-function cutSet(i){ SIM.cut=i; if(i!=null){ SIM.cutLast=i; SIM.bPrev=null; const b=$('#islBPrev'); if(b) b.remove();
+function topSet(on){ on=!!on; if(!!SIM.top===on) return; if(on) SIM.rotPrev=SIM.rot||0; SIM.top=on; setRot(on?0:(SIM.rotPrev||0)); SIM.zoom=1; SIM.panX=0; SIM.panY=0; SIM.userZoom=false; SIM.bgKey=null; simFit(); try{ rotBtn(); }catch(e){} cutShow(); simDraw(); }
+function cutSet(i){ if(i==null&&SIM.top) topSet(false); SIM.cut=i; if(i!=null){ SIM.cutLast=i; SIM.bPrev=null; const b=$('#islBPrev'); if(b) b.remove();
     if(!SITE.layout) toast('還沒有平面配置，只看得到樓板：到「設定 → 樓層」匯入'); }
   cutShow(); }
-function cutShow(){ const el=$('#islCut'); if(!el) return; el.hidden=SIM.cut==null; const sb=$('#simCut'); if(sb) sb.setAttribute('aria-pressed',SIM.cut!=null);
+function cutShow(){ const el=$('#islCut'); if(!el) return; el.hidden=SIM.cut==null; { const tb=$('#islCut2D'); if(tb){ tb.setAttribute('aria-pressed',SIM.top?'true':'false'); tb.onclick=()=>topSet(!SIM.top); } } const sb=$('#simCut'); if(sb) sb.setAttribute('aria-pressed',SIM.cut!=null);
   if(SIM.cut==null) return; const fl=SITE.floors||[], i=Math.min(SIM.cut,fl.length-1); $('#islCutName').textContent=(fl[i]&&fl[i].name)||'';
   el.querySelector('[data-cut="-1"]').disabled=i<=0; el.querySelector('[data-cut="1"]').disabled=i>=fl.length-1; }
 function openDocs(set){
