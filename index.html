@@ -1115,6 +1115,43 @@ body.isl-land .isl-full .isl-player{bottom:calc(6px + env(safe-area-inset-bottom
 body.isl-land .isl-full:not(:has(.isl-half,.isl-off)) .isl-ctl{top:calc(5px + env(safe-area-inset-top))!important}
 @media (orientation:landscape) and (max-height:480px){ .isl-full:not(:has(.isl-half,.isl-off)) .isl-date2{max-width:calc(100% - 70px)!important} }
 body.isl-land .isl-full:not(:has(.isl-half,.isl-off)) .isl-date2{max-width:calc(100% - 70px)!important}
+
+/* ---- 工地工具列 folded into one button on phones (Danny: the bar takes too much room; show the tools only when tapped) ---- */
+.isl-tool{display:none}
+.isl-tool svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.isl-tool .i-close{display:none}
+body.isl-tools .isl-tool .i-open{display:none}
+body.isl-tools .isl-tool .i-close{display:block}
+body.isl-tools .isl-tool{background:rgba(255,255,255,.92);color:#121A2B}
+@keyframes ctlIn{from{opacity:0;transform:translateY(-6px) scale(.96)}to{opacity:1;transform:none}}
+@media (max-width:760px){
+  .isl-full .isl-tool{display:grid;position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:6}
+  body .isl-full .isl-ctl{display:none!important}
+  body.isl-tools .isl-full .isl-ctl{display:flex!important;z-index:6;top:calc(64px + env(safe-area-inset-top))!important;right:12px!important;left:auto!important;bottom:auto!important;transform:none;flex-direction:column!important;padding:4px;max-height:calc(100% - 64px - var(--plH,96px) - 26px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;overflow:hidden auto!important;transform-origin:100% 0;animation:ctlIn .2s var(--ease) both;background:rgba(16,24,40,.72)}
+  body.isl-tools .isl-full .isl-ctl .isl-btn{flex:0 0 auto;width:54px;min-height:46px;padding:6px 0 5px;gap:3px}
+  body.isl-tools .isl-full .isl-ctl .isl-btn[hidden]{display:none}
+  body.isl-tools .isl-full .isl-ctl .isl-btn svg{width:21px;height:21px}
+  body.isl-tools .isl-full .isl-ctl .isl-btn::after{display:block;font-size:10.5px}
+  body.isl-tools .isl-full .isl-sep{width:auto;height:1px;margin:3px 8px}
+}
+/* landscape phone and 全螢幕 → 轉向: the button sits at the right end of the first row; the tools open as a flat row under it */
+@media (orientation:landscape) and (max-height:480px){
+  .isl-full .isl-tool{display:grid;position:absolute;top:calc(8px + env(safe-area-inset-top));right:8px;width:38px;height:38px;z-index:6}
+  #islTop .isl-half,#islTop .isl-off{right:54px!important}
+  body .isl-full .isl-ctl{display:none!important}
+  body.isl-tools .isl-full .isl-ctl{display:flex!important;z-index:6;top:calc(52px + env(safe-area-inset-top))!important;right:8px!important;left:auto!important;transform:none;flex-direction:row!important;max-height:none!important;overflow:visible!important;padding:3px;transform-origin:100% 0;animation:ctlIn .2s var(--ease) both;background:rgba(16,24,40,.72)}
+  body.isl-tools .isl-full .isl-ctl .isl-btn{flex:none;width:46px;min-height:40px;padding:5px 0 4px;gap:2px}
+  body.isl-tools .isl-full .isl-sep{width:1px;height:auto;margin:7px 3px}
+  .isl-full .isl-date2{max-width:calc(100% - 70px)!important}
+}
+body.isl-land .isl-full .isl-tool{display:grid;position:absolute;top:calc(8px + env(safe-area-inset-top));right:8px;width:38px;height:38px;z-index:6}
+body.isl-land #islTop .isl-half,body.isl-land #islTop .isl-off{right:54px!important}
+body.isl-land .isl-full .isl-ctl{display:none!important}
+body.isl-land.isl-tools .isl-full .isl-ctl{display:flex!important;z-index:6;top:calc(52px + env(safe-area-inset-top))!important;right:8px!important;left:auto!important;transform:none;flex-direction:row!important;max-height:none!important;overflow:visible!important;padding:3px;background:rgba(16,24,40,.72)}
+body.isl-land.isl-tools .isl-full .isl-ctl .isl-btn{flex:none;width:46px;min-height:40px;padding:5px 0 4px;gap:2px}
+body.isl-land.isl-tools .isl-full .isl-sep{width:1px;height:auto;margin:7px 3px}
+body.isl-land .isl-full .isl-date2{max-width:calc(100% - 70px)!important}
+@media (prefers-reduced-motion:reduce){ body.isl-tools .isl-full .isl-ctl{animation:none} }
 </style>
 </head>
 <body>
@@ -1894,7 +1931,8 @@ function renderIsland(){
   el.innerHTML=`<div class="isl-full"><canvas id="sim" role="img" aria-label="工地動畫：依${esc(fmtK(selDate))}日報產生的工地動畫"></canvas><div class="simtip" id="simtip" hidden></div>
     <button class="isl-btn isl-back" id="islBack" aria-label="離開全螢幕，回到今日進度"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     ${views}
-    <div class="isl-ctl"><button class="isl-btn" id="simPause"></button><button class="isl-btn" id="simFs" aria-label="全螢幕"></button><button class="isl-btn" id="simFsRot" aria-label="切換直向或橫向" data-l="轉向" hidden><svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="13" rx="1.5"/><path d="M4 14v3a3 3 0 0 0 3 3h4"/><path d="M9 18l2 2-2 2"/></svg></button><button class="isl-btn isl-rot" id="simRot" aria-label="轉回正面" title="轉回正面" data-l="轉正" hidden><svg viewBox="0 0 24 24"><path d="M12 3l4 9h-8z" fill="#FF6B5B" stroke="#FF6B5B"/><path d="M12 21l-4-9h8z" fill="#fff" stroke="#fff"/></svg></button><i class="isl-sep"></i>${(SITE.floors||[]).length?'<button class="isl-btn" id="simCut" aria-label="剖開看各層" title="剖開看各層" data-l="剖面"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button><button class="isl-btn" id="simBPrev" aria-label="預覽完工後的建築" title="預覽完工後的建築" data-l="預覽" aria-pressed="'+(SIM.bPrev!=null)+'"><svg viewBox="0 0 24 24"><path d="M5 21V10h9v11"/><path d="M14 14h5v7"/><path d="M3 21h18"/><path d="M8 13.5h3M8 17h3"/><path d="M9.5 10V3"/><path d="M9.5 3.4l5 1.6-5 1.8"/></svg></button>':''}${(SITE.drawings||[]).length?'<button class="isl-btn" id="simDocs" aria-label="圖說" title="圖說" data-l="圖說"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h6"/></svg></button>':''}</div>
+    <button class="isl-btn isl-tool" id="simTools" type="button" aria-label="工具" aria-expanded="false" aria-controls="islCtl"><svg viewBox="0 0 24 24" class="i-open"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><svg viewBox="0 0 24 24" class="i-close"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="isl-ctl" id="islCtl"><button class="isl-btn" id="simPause"></button><button class="isl-btn" id="simFs" aria-label="全螢幕"></button><button class="isl-btn" id="simFsRot" aria-label="切換直向或橫向" data-l="轉向" hidden><svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="13" rx="1.5"/><path d="M4 14v3a3 3 0 0 0 3 3h4"/><path d="M9 18l2 2-2 2"/></svg></button><button class="isl-btn isl-rot" id="simRot" aria-label="轉回正面" title="轉回正面" data-l="轉正" hidden><svg viewBox="0 0 24 24"><path d="M12 3l4 9h-8z" fill="#FF6B5B" stroke="#FF6B5B"/><path d="M12 21l-4-9h8z" fill="#fff" stroke="#fff"/></svg></button><i class="isl-sep"></i>${(SITE.floors||[]).length?'<button class="isl-btn" id="simCut" aria-label="剖開看各層" title="剖開看各層" data-l="剖面"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button><button class="isl-btn" id="simBPrev" aria-label="預覽完工後的建築" title="預覽完工後的建築" data-l="預覽" aria-pressed="'+(SIM.bPrev!=null)+'"><svg viewBox="0 0 24 24"><path d="M5 21V10h9v11"/><path d="M14 14h5v7"/><path d="M3 21h18"/><path d="M8 13.5h3M8 17h3"/><path d="M9.5 10V3"/><path d="M9.5 3.4l5 1.6-5 1.8"/></svg></button>':''}${(SITE.drawings||[]).length?'<button class="isl-btn" id="simDocs" aria-label="圖說" title="圖說" data-l="圖說"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h6"/></svg></button>':''}</div>
     <div class="isl-date2"><div class="pldate2" id="islCap"></div></div>
     <div id="islTop">${islTopHTML(r)}</div>
     <div class="isl-legend" id="islLegend" aria-label="工地上的工班" hidden></div>
@@ -6222,6 +6260,12 @@ const XT=(()=>{
   const fs=foldStatus; foldStatus=function(){ return Object.assign(fs.apply(this,arguments),XT.status()); };
   const rd=reportDiff; reportDiff=function(a,b){ const out=rd.apply(this,arguments); if(a){ const j=x=>JSON.stringify(x||null); if(j(a.mats)!==j(b.mats)) out.push('修改材料進場'); if(j(a.insp)!==j(b.insp)) out.push('修改巡檢紀錄'); if(j(a.prog)!==j(b.prog)) out.push('修改工項進度'); } return out; }; }
 /*XT-END*/
+/* 工地工具列: on a phone it is folded into one round 工具 button (top right); it opens on tap and folds again after a tool is picked or the scene is touched */
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('#simTools'); const set=on=>{ document.body.classList.toggle('isl-tools',on); const b=document.querySelector('#simTools'); if(b) b.setAttribute('aria-expanded',on?'true':'false'); };
+  if(t){ set(!document.body.classList.contains('isl-tools')); return; }
+  if(!document.body.classList.contains('isl-tools')) return;
+  if(e.target.closest&&e.target.closest('.isl-ctl')){ setTimeout(()=>set(false),0); return; }
+  set(false); },true);
 init();
 })();
 </script>
