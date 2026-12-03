@@ -15,6 +15,18 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script>/* website build: backend.js (Firebase) fills this in and resolves ready after sign-in */
 window.BP_WEB={ready:new Promise(function(r){window.__bpResolve=r;})};window.BP_WEB._resolve=function(){window.__bpResolve();};</script>
+<link rel="preload" as="image" href="logo-lockup.png?v=1">
+<style>/* the splash is in the page itself, so it is the very first thing painted; backend.js takes it over (footprints, sign-in) once it loads */
+#bpGate{position:fixed;inset:0;z-index:9999;background:#15232E;color:#fff;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:calc(env(safe-area-inset-top) + 48px) 20px 40px;font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif}
+#bpGate[hidden]{display:none}
+#bpGate .bx{width:100%;max-width:380px}
+#bpGate.splash{align-items:center;padding-top:env(safe-area-inset-top);padding-bottom:calc(env(safe-area-inset-bottom) + 40px)}
+#bpGate .lockup{display:block;width:200px;max-width:58vw;height:auto;margin:0 auto}
+#bpGate .walk{position:relative;width:236px;height:64px;margin:30px auto 0}
+#bpGate .ld{margin:18px 0 0;text-align:center;color:#cfd8e0;font-size:16px;font-weight:700;letter-spacing:.14em}
+#bpGate .lnk{background:none;border:0;color:#9fc3ea;font:inherit;padding:10px 0;text-decoration:underline}
+#bpGate .note{color:#9fb0bf;font-size:14px;line-height:1.6}
+</style>
 <meta name="apple-mobile-web-app-title" content="築跡">
 <meta name="application-name" content="築跡">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1099,6 +1111,8 @@ body.isl-land .isl-full .isl-player{bottom:calc(6px + env(safe-area-inset-bottom
 </style>
 </head>
 <body>
+<div id="bpGate" class="splash" role="dialog" aria-label="築跡" data-static><div class="bx"><img class="lockup" src="logo-lockup.png?v=1" alt="築跡 BuildPrint" width="600" height="704"><div class="walk" aria-hidden="true"></div><p class="ld" aria-hidden="true">Loading...</p><p class="note" id="bpGateSlow" hidden style="text-align:center;margin-top:22px">連線比較慢，還在載入…<br><button class="lnk" type="button" onclick="location.reload()">重新整理</button></p></div></div>
+<script>setTimeout(function(){var g=document.getElementById('bpGate'),n=document.getElementById('bpGateSlow');if(g&&n&&g.hasAttribute('data-static')&&!g.hidden)n.hidden=false;},20000);</script>
 <header class="top">
   <div class="hazard"></div>
   <div class="top-in">
@@ -6204,6 +6218,6 @@ const XT=(()=>{
 init();
 })();
 </script>
-<script type="module" src="backend.js"></script>
+<script type="module" src="backend.js?v=2"></script>
 </body>
 </html>

@@ -246,8 +246,9 @@ const CSS = `
 #bpStatus .btn{flex:none}
 `;
 function ensureGate() {
-  let g = $('#bpGate'); if (g) return g;
-  const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+  let g = $('#bpGate');
+  if (!ensureGate.css) { ensureGate.css = true; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); }
+  if (g) { g.removeAttribute('data-static'); return g; }   // index.html ships a static splash so it is the first paint; take it over
   g = document.createElement('div'); g.id = 'bpGate'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-label', '登入築跡');
   document.body.appendChild(g); return g;
 }
