@@ -1240,6 +1240,14 @@ body.isl-land.isl-hf #islTop .isl-half{display:flex!important}
 body.isl-land .isl-full .isl-date2{left:50%!important;max-width:calc(100% - 392px)!important}
 body.isl-land.isl-hf #islTop .isl-half{top:calc(54px + env(safe-area-inset-top))!important;right:8px!important}
 @media (prefers-reduced-motion:reduce){ body.isl-hf #islTop .isl-half{animation:none} }
+
+/* 工種 legend on phones: bottom centre, between the 時間軸 and 編輯 buttons; when the timeline is opened (or in edit mode) it goes back above the bar on the left */
+@media (max-width:760px), (orientation:landscape) and (max-height:480px){
+  body:not(.isl-tl) .isl-full:not(.editing) .isl-legend{left:50%!important;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom))!important;max-width:calc(100% - 136px)!important;max-height:calc(100% - 230px)}
+  body:not(.isl-tl) .isl-full:not(.editing) .isl-legend.mini{min-height:44px;justify-content:center;padding:4px 14px 4px 12px}
+}
+body.isl-land:not(.isl-tl) .isl-full:not(.editing) .isl-legend{left:50%!important;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom))!important;max-width:calc(100% - 136px)!important}
+body.isl-land:not(.isl-tl) .isl-full:not(.editing) .isl-legend.mini{min-height:44px;justify-content:center;padding:4px 14px 4px 12px}
 </style>
 </head>
 <body>
