@@ -1108,6 +1108,13 @@ body.isl-land .isl-full .isl-sep{width:1px;height:auto;margin:7px 3px}
 body.isl-land .isl-full .isl-legend,body.isl-land .isl-full .isl-hint{display:none!important}
 body.isl-land .isl-full .isl-player{bottom:calc(6px + env(safe-area-inset-bottom))}
 
+
+/* no 時段 row (a day without a report): the toolbar moves up into the free place and lines up with the pills */
+@media (max-width:520px){ .isl-full:not(:has(.isl-half,.isl-off)) .isl-ctl{top:calc(106px + env(safe-area-inset-top))} }
+@media (orientation:landscape) and (max-height:480px){ .isl-full:not(:has(.isl-half,.isl-off)) .isl-ctl{top:calc(5px + env(safe-area-inset-top))!important} }
+body.isl-land .isl-full:not(:has(.isl-half,.isl-off)) .isl-ctl{top:calc(5px + env(safe-area-inset-top))!important}
+@media (orientation:landscape) and (max-height:480px){ .isl-full:not(:has(.isl-half,.isl-off)) .isl-date2{left:calc(224px + (100% - 514px)/2)!important;max-width:calc(100% - 530px)!important} }
+body.isl-land .isl-full:not(:has(.isl-half,.isl-off)) .isl-date2{left:calc(224px + (100% - 514px)/2)!important;max-width:calc(100% - 530px)!important}
 </style>
 </head>
 <body>

@@ -124,3 +124,4 @@ No network on Claude's side is guaranteed, so test with a fake Firebase: serve t
 
 ## First paint = the splash (Danny, 2026-12-03)
 - index.html ships a static `#bpGate.splash` (logo + Loading) right after `<body>`, with its minimal CSS inline in `<head>`, so the app shell (「載入中… 正在讀取工地資料」) is never seen on open. `backend.js` `ensureGate()` injects its full CSS once, removes `data-static` and takes the element over. backend.js is loaded as `backend.js?v=N` — bump N whenever backend.js changes. The local test harness (mk4.py) strips the static gate and the backend script.
+- No 時段 row (a day without a report, detected with `:has(.isl-half,.isl-off)`): the toolbar moves up into that place — portrait `top:106px`, landscape into the first row (`top:5px`, date pill shifted left of it).
