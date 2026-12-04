@@ -1243,8 +1243,8 @@ body.isl-land.isl-hf #islTop .isl-half{top:calc(54px + env(safe-area-inset-top))
 
 /* 工種 legend on phones: bottom centre, between the 時間軸 and 編輯 buttons; when the timeline is opened (or in edit mode) it goes back above the bar on the left */
 @media (max-width:760px), (orientation:landscape) and (max-height:480px){
-  body:not(.isl-tl) .isl-full:not(.editing) .isl-legend{left:50%!important;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom))!important;max-width:calc(100% - 136px)!important;max-height:calc(100% - 230px)}
-  body:not(.isl-tl) .isl-full:not(.editing) .isl-legend.mini{min-height:44px;justify-content:center;padding:4px 14px 4px 12px}
+  body:not(.isl-tl) .isl-full:not(.editing) .isl-legend{left:50%!important;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom))!important;max-width:calc(100% - 140px)!important;max-height:calc(100% - 230px)}
+  body:not(.isl-tl) .isl-full:not(.editing) .isl-legend.mini{min-height:44px;justify-content:center;padding:4px 12px 4px 10px}
 }
 body.isl-land:not(.isl-tl) .isl-full:not(.editing) .isl-legend{left:50%!important;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom))!important;max-width:calc(100% - 136px)!important}
 body.isl-land:not(.isl-tl) .isl-full:not(.editing) .isl-legend.mini{min-height:44px;justify-content:center;padding:4px 14px 4px 12px}
@@ -1283,6 +1283,15 @@ body.isl-land:not(.isl-tl) .isl-full:not(.editing) .isl-legend.mini{min-height:4
 .wkr-to{color:var(--muted);font-weight:600}
 .wkr .sdc{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;gap:1px;min-height:52px;padding:7px 12px;border-radius:12px;background:var(--fill,rgba(127,127,127,.12));cursor:pointer;min-width:0}
 .wkr .sdc input[type=date]{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;-webkit-appearance:none;appearance:none;border:0;padding:0;margin:0;cursor:pointer}
+
+/* collapsed 工種 pill: nothing may spill out of the capsule (Danny 2026-12-04: arrow sat outside on large text). Hats overlap more, the summary truncates, the arrow never shrinks. */
+.isl-legend.mini{box-sizing:border-box;overflow:hidden}
+.isl-legend.mini .lg-tog{min-width:0;max-width:100%;gap:6px}
+.isl-legend.mini .lg-hats{flex:0 1 auto;min-width:0;overflow:hidden;padding-right:2px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 12px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 12px),transparent)}   /* hats give up space first, the text last */
+.isl-legend.mini .lg-hats .lh{margin-right:-9px;flex:none}
+.isl-legend.mini .lg-sum{flex:none;max-width:calc(100% - 26px);overflow:hidden;text-overflow:ellipsis;margin-left:4px}   /* the count never shrinks unless even it alone cannot fit */
+.isl-legend.mini .lg-hats:empty{display:none}
+.isl-legend .lg-chev{flex:none}
 </style>
 </head>
 <body>

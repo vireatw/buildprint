@@ -146,3 +146,5 @@ No network on Claude's side is guaranteed, so test with a fake Firebase: serve t
 - Splash (2026-12-04, Danny): no big BUILD footprint above the name. Splash and error screen use `logo-wordmark.png` (築跡 + BuildPrint only, cropped from logo-lockup.png, 600×386); the small walking BUILD footprints under it stay. `logo-lockup.png` is kept in the repo but unused.
 
 - 紀錄 → 週報 PDF：有「週報從／到」兩張日期卡（`.wkr`，`wkRange()`），預設是選取日期那一週，可自選任意起訖；起日晚於訖日時另一端自動對齊；換選取日期時重設回那一週。按鈕文字跟著顯示期間。月報不變。
+
+- 收合的工種膠囊：內容不能跑出膠囊（大字體時箭頭曾跑出去）。`.isl-legend.mini` overflow hidden；空間不夠時安全帽先縮（淡出遮罩），「N 工種 · N 人」不縮（只有連它都放不下才省略），箭頭永不縮。膠囊與左右圓鈕各留約 14px。
