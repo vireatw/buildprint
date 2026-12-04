@@ -144,3 +144,5 @@ No network on Claude's side is guaranteed, so test with a fake Firebase: serve t
 - Glass edge (2026-12-04, second pass): no flat uniform border on glass. Rim = gradient border (`--rim`/`--srim`: specular top-left, near nothing on the sides, softer bounce bottom-right) + inner sheen + light pooling at the bottom edge (`--gdepth`/`--sdepth`) + hairline contact edge + layered drop. Scene glass is drawn with `--gl`; to tint one piece set `--gf`, never `background` (that would drop the rim). The fill also sits under the rim, otherwise the rim reads as a neon outline on the light-green ground.
 
 - Splash (2026-12-04, Danny): no big BUILD footprint above the name. Splash and error screen use `logo-wordmark.png` (築跡 + BuildPrint only, cropped from logo-lockup.png, 600×386); the small walking BUILD footprints under it stay. `logo-lockup.png` is kept in the repo but unused.
+
+- 紀錄 → 週報 PDF：有「週報從／到」兩張日期卡（`.wkr`，`wkRange()`），預設是選取日期那一週，可自選任意起訖；起日晚於訖日時另一端自動對齊；換選取日期時重設回那一週。按鈕文字跟著顯示期間。月報不變。

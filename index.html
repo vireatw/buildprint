@@ -1277,6 +1277,12 @@ body.isl-land:not(.isl-tl) .isl-full:not(.editing) .isl-legend.mini{min-height:4
   .btabs button::before,.btabs button[aria-selected="true"]::before{border:1px solid transparent;background:linear-gradient(var(--lens),var(--lens)) padding-box,var(--rim) border-box;box-shadow:inset 0 -6px 8px -7px rgba(255,255,255,.35),0 1px 2px rgba(0,0,0,.08)}
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){ :root{--glass:rgba(255,255,255,.94);--sglass:rgba(16,24,40,.82)} }
+
+/* 週報 起訖 picker (紀錄 page) */
+.wkr{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:14px 0 10px}
+.wkr-to{color:var(--muted);font-weight:600}
+.wkr .sdc{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;gap:1px;min-height:52px;padding:7px 12px;border-radius:12px;background:var(--fill,rgba(127,127,127,.12));cursor:pointer;min-width:0}
+.wkr .sdc input[type=date]{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;-webkit-appearance:none;appearance:none;border:0;padding:0;margin:0;cursor:pointer}
 </style>
 </head>
 <body>
@@ -6319,7 +6325,12 @@ const XT=(()=>{
     else { const u=URL.createObjectURL(blob); msg.innerHTML=`${e(ok)} <a href="${u}" target="_blank" rel="noopener" download="${e(fn)}">開啟 PDF</a>`; } }
   const weekOf=k=>{ const d=parseKey(k), off=(d.getDay()+6)%7; const a=addDays(k,-off); return [a,addDays(a,6)]; };
   const monthOf=k=>{ const d=parseKey(k); return [keyOf(new Date(d.getFullYear(),d.getMonth(),1)),keyOf(new Date(d.getFullYear(),d.getMonth()+1,0))]; };
-  async function quickReport(kind,btn,msg){ const [from,to]=(kind==='week'?weekOf:monthOf)(selDate||TODAY); const ds=sortedDates().filter(d=>d>=from&&d<=to);
+  /* 週報 range: defaults to the week of the selected day; Danny can pick any 起訖 (2026-12-04). Resets when the selected day changes. */
+  let WKR=null;
+  const wkRange=()=>{ const base=selDate||TODAY; if(!WKR||WKR.base!==base){ const [f,t]=weekOf(base); WKR={base,from:f,to:t}; } return WKR; };
+  const wkLabel=()=>{ const r=wkRange(); return `週報 PDF（${fmtShort(r.from)}–${fmtShort(r.to)}）`; };
+  const wkChip=(k,t)=>{ const v=wkRange()[k]; return `<label class="sdc"><span class="k">${t}</span><b>${sdFmt(v)}</b><input type="date" value="${v}" data-wkr="${k}" aria-label="週報${t}日期"></label>`; };
+  async function quickReport(kind,btn,msg){ const [from,to]=kind==='week'?[wkRange().from,wkRange().to]:monthOf(selDate||TODAY); const ds=sortedDates().filter(d=>d>=from&&d<=to);
     if(!ds.length){ msg.textContent=`${fmtShort(from)}–${fmtShort(to)} 沒有日報`; return; } btn.disabled=true; msg.innerHTML='<span class="spin"></span> 正在產生 PDF…';
     try{ const blob=await blocksPdf(blocksPeriod(kind,ds,from,to)); await deliver(blob,`${SITE.name||'工地'}_${kind==='week'?'週報':'月報'}_${from.replace(/-/g,'')}-${to.replace(/-/g,'')}.pdf`,msg,`已產生 ${fmtShort(from)}–${fmtShort(to)} 的${kind==='week'?'週報':'月報'}。`); }
     catch(err){ console.error(err); msg.textContent='產生 PDF 失敗：'+(err&&err.message||err); } btn.disabled=false; }
@@ -6340,8 +6351,8 @@ const XT=(()=>{
       `<table style="margin-top:10px"><tr>${T.sign.map(s=>`<th class="c">${s}</th>`).join('')}</tr><tr>${T.sign.map(()=>`<td style="height:64px"></td>`).join('')}</tr></table>`]; }
   function formsCard(){ const L=((SITE&&SITE.forms)||[]).slice().sort((a,b)=>a.date<b.date?1:-1); const [wa,wb]=weekOf(selDate||TODAY), [ma]=monthOf(selDate||TODAY);
     return `<div class="card form xt-card" id="xtForms"><h2>週報、月報與表單</h2>
-      <p class="note">週報和月報直接從日報彙整，不用另外填。以目前選的日期（${fmtShort(selDate||TODAY)}）所在的那一週、那個月為準。</p>
-      <div class="actions"><button class="btn primary" type="button" id="xtWk">週報 PDF（${fmtShort(wa)}–${fmtShort(wb)}）</button><button class="btn primary" type="button" id="xtMo">月報 PDF（${parseKey(ma).getMonth()+1} 月）</button></div><p class="note" id="xtRepMsg" aria-live="polite"></p>
+      <p class="note">週報和月報直接從日報彙整，不用另外填。週報預設是 ${fmtShort(selDate||TODAY)} 那一週，可以自己選起訖日期；月報以 ${fmtShort(selDate||TODAY)} 那個月為準。</p>
+      <div class="wkr" role="group" aria-label="週報期間">${wkChip('from','週報從')}<span class="wkr-to" aria-hidden="true">–</span>${wkChip('to','到')}</div><div class="actions"><button class="btn primary" type="button" id="xtWk">${wkLabel()}</button><button class="btn primary" type="button" id="xtMo">月報 PDF（${parseKey(ma).getMonth()+1} 月）</button></div><p class="note" id="xtRepMsg" aria-live="polite"></p>
       <h3 class="xt-h3">行政表單</h3>
       ${CAN_WRITE?`<div class="quick">${Object.entries(FORMS).map(([k,T])=>`<button type="button" data-new="${k}">＋${T.name}</button>`).join('')}</div>`:''}
       <div id="xtFormEd"></div>
@@ -6352,7 +6363,7 @@ const XT=(()=>{
       <div class="actions"><button class="btn primary" type="button" id="xtFSave">儲存</button><button class="btn" type="button" id="xtFPdf">儲存並匯出 PDF</button><button class="btn" type="button" id="xtFCancel">取消</button>${(SITE.forms||[]).some(v=>v.id===x.id)?`<button class="btn danger" type="button" id="xtFDel">刪除</button>`:''}</div></div>`; }
   async function formPdf(x,msg){ msg.innerHTML='<span class="spin"></span> 正在產生 PDF…'; try{ const blob=await blocksPdf(formBlocks(x)); await deliver(blob,`${SITE.name||'工地'}_${FORMS[x.type].name}_${x.date.replace(/-/g,'')}.pdf`,msg,`已產生${FORMS[x.type].name}。`); }catch(err){ console.error(err); msg.textContent='產生 PDF 失敗：'+(err&&err.message||err); } }
   function mountHistory(){ const el=$('#p-history'); if(!el||!SITE) return; const old=$('#xtForms'); if(old) old.remove(); el.insertAdjacentHTML('afterbegin',formsCard());
-    const msg=$('#xtRepMsg'), fm=$('#xtFormMsg'); $('#xtWk').onclick=ev=>quickReport('week',ev.currentTarget,msg); $('#xtMo').onclick=ev=>quickReport('month',ev.currentTarget,msg);
+    const msg=$('#xtRepMsg'), fm=$('#xtFormMsg'); $('#xtWk').onclick=ev=>quickReport('week',ev.currentTarget,msg); document.querySelectorAll('[data-wkr]').forEach(i=>i.onchange=()=>{ const r=wkRange(); if(!i.value){ i.value=r[i.dataset.wkr]; return; } r[i.dataset.wkr]=i.value; if(r.from>r.to){ const o=i.dataset.wkr==='from'?'to':'from'; r[o]=i.value; } document.querySelectorAll('[data-wkr]').forEach(j=>{ j.value=r[j.dataset.wkr]; const b=j.closest('.sdc').querySelector('b'); if(b) b.textContent=sdFmt(j.value); }); const w=$('#xtWk'); if(w) w.textContent=wkLabel(); msg.textContent=''; }); $('#xtMo').onclick=ev=>quickReport('month',ev.currentTarget,msg);
     const open=x=>{ edForm=x; const box=$('#xtFormEd'); box.innerHTML=editorHTML(x); const T=FORMS[x.type];
       const read=()=>{ x.date=$('#xtF_date').value||TODAY; x.f={}; T.f.forEach(([k])=>{ const v=$('#xtF_'+k).value.trim(); if(v) x.f[k]=v; }); };
       const store=()=>{ read(); SITE.forms=(SITE.forms||[]).filter(v=>v.id!==x.id).concat([x]); saveSite(); };
