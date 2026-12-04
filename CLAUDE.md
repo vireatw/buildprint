@@ -142,3 +142,5 @@ No network on Claude's side is guaranteed, so test with a fake Firebase: serve t
 - 上部結構（`supState`）照工序：一樓樓板／地坪（L===0）是地面上的 RC 樓板，不會讓鋼構出現；只寫「樓板」沒寫樓層的鋼筋／模板工作要等鋼構立起來；Deck 只鋪在已立的鋼構上，樓板灌漿只灌在已鋪的 Deck 上。鋼筋／模板工作裡的「吊裝、電焊、焊接、續接」是 RC 工作（`rcOnly`），不算鋼構吊裝。`floorStage` 的名稱包含比對不接「地坪、基礎、地樑、開挖、整地、假設、筏基」的階段（「1F地坪」不是 1F 鋼構）。
 
 - Glass edge (2026-12-04, second pass): no flat uniform border on glass. Rim = gradient border (`--rim`/`--srim`: specular top-left, near nothing on the sides, softer bounce bottom-right) + inner sheen + light pooling at the bottom edge (`--gdepth`/`--sdepth`) + hairline contact edge + layered drop. Scene glass is drawn with `--gl`; to tint one piece set `--gf`, never `background` (that would drop the rim). The fill also sits under the rim, otherwise the rim reads as a neon outline on the light-green ground.
+
+- Splash (2026-12-04, Danny): no big BUILD footprint above the name. Splash and error screen use `logo-wordmark.png` (築跡 + BuildPrint only, cropped from logo-lockup.png, 600×386); the small walking BUILD footprints under it stay. `logo-lockup.png` is kept in the repo but unused.
