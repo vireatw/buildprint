@@ -40,7 +40,8 @@ const TOOL_ANG={ tie:t=>1.15+Math.sin(t*9)*0.12, weld:t=>0.8+Math.sin(t*1.3)*0.0
   shovel:t=>{ const k=(t*0.9)%1; return k<0.5?1.2:1.2-(k-0.5)*2*1.5; },
   survey:t=>0.25, staff:t=>0.8, wire:t=>0.3+Math.sin(t*3.5)*0.5, wrench:t=>0.55+Math.sin(t*5)*0.4, breaker:t=>1.15, glass:t=>0.5, spray:t=>0.3+Math.sin(t*2)*0.25, hammer:t=>0.4+Math.abs(Math.sin(t*6)), handle:t=>1.0+Math.sin(t*2.4)*0.22, flag:t=>-1.05+Math.sin(t*3.2)*0.55, inspect:t=>0.9 };
 TOOL_ANG.plant=TOOL_ANG.shovel;
-const TWO_HANDS={breaker:1,vib:1,rake:1,shovel:1,plant:1,paint:1,waterproof:1,float:1,glass:1,handle:1};
+TOOL_ANG.ptrowel=t=>0.38+Math.sin(t*31)*0.012;   /* 粉光機: arms out on the handle, a little engine shake */
+const TWO_HANDS={ptrowel:1,breaker:1,vib:1,rake:1,shovel:1,plant:1,paint:1,waterproof:1,float:1,glass:1,handle:1};
 const LOW={tie:1,tile:1,float:0.6};
 // what is in the hand (origin = the hand, +X forward, −Y down the arm) and what stands on the ground in front of the feet
 function toolFor(act){ const hand=grp(), ground=grp(); let fx=null;
@@ -50,6 +51,14 @@ function toolFor(act){ const hand=grp(), ground=grp(); let fx=null;
   case 'tie': [[0,0.5],[0.12,-0.5],[-0.1,0.9]].forEach(([dx,r])=>{ const b=B(0.62,0.035,0.035,'#A0583A',0.42+dx,0.03,0); b.rotation.y=r; ground.add(b); }); hand.add(B(0.02,0.1,0.02,'#5B6670',0.02,-0.06,0)); break;
   case 'weld': { const tq=B(0.03,0.2,0.03,'#3B4650',0.06,-0.08,0); tq.rotation.z=0.8; hand.add(tq); fx=S(0.07,'#FFFFFF',0.16,-0.16,0,G.ico,{emissive:'#BFE4FF',emissiveIntensity:3}); fx.castShadow=false; hand.add(fx); break; }
   case 'trowel': hand.add(B(0.02,0.2,0.1,'#C9CED2',0.04,0,0)); break;
+  case 'ptrowel': {   // 粉光機 (walk-behind power trowel): yellow guard ring over four spinning blades, engine on top, a long handle back up to both hands, a polished sheen under it
+    const mx=0.78; const sh=C(0.5,0.012,'#8C8F8C',mx,0.012,0,G.cyl,{transparent:true,opacity:0.5}); sh.castShadow=false; ground.add(sh);
+    fx=grp(); for(let k=0;k<4;k++){ const bl=B(0.3,0.015,0.11,'#C9CED2',0,0,0), arm=grp(); bl.position.x=0.19; arm.add(bl); arm.rotation.y=k*Math.PI/2; fx.add(arm); } fx.position.set(mx,0.04,0); ground.add(fx);
+    for(let k=0;k<16;k++){ const a=k/16*Math.PI*2, a2=(k+1)/16*Math.PI*2, r=0.37; ground.add(link(mesh(G.box,M('#F2C200')),mx+Math.cos(a)*r,0.1,Math.sin(a)*r,mx+Math.cos(a2)*r,0.1,Math.sin(a2)*r,0.03)); }
+    [0,1,2,3].forEach(k=>{ const a=k*Math.PI/2+Math.PI/4, r=0.37; ground.add(link(mesh(G.box,M('#F2C200')),mx,0.14,0,mx+Math.cos(a)*r,0.1,Math.sin(a)*r,0.022)); });
+    ground.add(C(0.07,0.12,'#3B4650',mx,0.12,0),B(0.2,0.16,0.18,'#D64545',mx,0.27,0),C(0.05,0.07,'#22282E',mx+0.04,0.385,0.03));
+    ground.add(link(mesh(G.box,M('#3B4650')),mx-0.08,0.2,0,0.34,0.7,0,0.035),B(0.035,0.035,0.44,'#22282E',0.34,0.7,0));
+    break; }
   case 'float': { const p=B(0.03,0.9,0.03,'#A0703C',0.38,-0.2,0); p.rotation.z=1.05; hand.add(p); const sh=C(0.42,0.012,'#8C8F8C',0.72,0.012,0,G.cyl,{transparent:true,opacity:0.5}); sh.castShadow=false; ground.add(sh); hand.add(B(0.3,0.03,0.2,'#C9CED2',0.84,-0.44,0)); break; }   // the blade is fixed to the end of the handle: one tool, moved by the arms
   case 'brick': hand.add(B(0.16,0.07,0.08,'#B5553A',0.04,-0.03,0)); for(let r=0;r<3;r++) for(let i=0;i<3;i++) ground.add(B(0.16,0.07,0.08,'#B5553A',0.36+(r%2)*0.05,0.035+r*0.075,(i-1)*0.17+(r%2)*0.04)); break;
   case 'tile': hand.add(B(0.16,0.015,0.16,'#F6F2E8',0.06,-0.05,0)); for(let i=0;i<4;i++) ground.add(B(0.17,0.015,0.17,i%2?'#EFEAE0':'#E2DBCC',0.36+Math.floor(i/2)*0.18,0.012,(i%2-0.5)*0.18)); break;
@@ -164,6 +173,7 @@ function animPerson(g,w,t,dt,st,inYard,view){ const u=g.userData, T0=t+w.ph, pos
     else if(a==='spread'){ const r=(1-Math.cos(T0*2.4))/2, bx=0.6+r*0.5, d=fx.userData.p; d.bl.position.x=bx; d.nk.position.x=bx-0.04;
       u.handR.updateWorldMatrix(true,false); u.groundSlot.updateWorldMatrix(true,false); const hp=u.groundSlot.worldToLocal(u.handR.getWorldPosition(_v1)), dir=_v2.set(bx-0.04-hp.x,0.1-hp.y,-hp.z), L=dir.length()||1; dir.multiplyScalar(1/L);
       d.hd.scale.y=L+0.3; d.hd.position.set(hp.x+dir.x*(L-0.3)/2,hp.y+dir.y*(L-0.3)/2,hp.z+dir.z*(L-0.3)/2); d.hd.quaternion.setFromUnitVectors(_up,dir); }
+    else if(a==='ptrowel'){ fx.rotation.y=T0*9; }
     else if(a==='screed'){ fx.position.z=Math.sin(T0*4.2)*0.16; }
     else if(a==='wire'){ fx.rotation.z=T0*3; } }
 }

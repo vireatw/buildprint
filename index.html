@@ -3484,6 +3484,7 @@ const ACT_TEXT=[
   ['paint',/油漆|塗裝|塗料|批土|刷漆|面漆|底漆|上漆|補漆|烤漆/],
   ['rake',/(土方|土壤|填土|回填|級配|碎石|砂石).*(整平|鋪平|刮平|推平|耙平|攤平)|(整平|攤平|推平).*(土方|級配|碎石)|整地/],   // earth being levelled is raked, not trowelled like concrete (must come before 粉光)
   ['handle',/管尾|尾管|扶管/],['spread',/搗築|耙料|攤料/],['vib',/震動|振動|搗實|震實|振實|振動棒|震動棒/],   // a pour crew without a pump truck on site still rakes and vibrates
+  ['ptrowel',/粉光|鏝光|機械鏝|鏝平機|抹平機/],   /* 地坪粉光 is done with a 粉光機 (walk-behind power trowel), not a hand float (Danny 2026-12-05) */
   ['float',/粉光|整平|鏝平|抹平|地坪|收面|刮平|找平|洩水坡|舖砂|鋪砂|環氧/],
   ['trowel',/泥作|粉刷|打底|抹灰|水泥砂漿|填縫|抿石|洗石|補土|修補|矽利康|打膠|嵌縫/],
   ['glass',/玻璃|帷幕/],
@@ -3507,7 +3508,8 @@ const ACT_TRADE=[
   ['waterproof',/防水|止水/],
   ['spray',/噴漆|噴塗|噴漿|消毒|披覆/],
   ['paint',/油漆|塗裝|塗料|批土/],
-  ['float',/地坪|粉光|環氧/],
+  ['ptrowel',/粉光/],
+  ['float',/地坪|環氧/],
   ['trowel',/泥作|泥水|粉刷|水泥工|填縫|矽利康|打膠/],
   ['glass',/玻璃|帷幕/],
   ['saw',/木工|木作|裝潢|系統櫃|櫥櫃/],
@@ -3543,7 +3545,7 @@ function rngOf(seed){ let s=0; for(const c of seed) s=(s*131+c.charCodeAt(0))>>>
 // 工地動畫 is drawn in 3D (sim3d.js) on every device. The module starts loading as the page opens; until it is ready the
 // 2D canvas shows only the plain ground. The old 2D drawing in simDraw is kept only for a device whose WebGL cannot start.
 try{ localStorage.removeItem('bp3d'); }catch(e){}
-let G3_MOD=null; const G3_LOAD=import('./sim3d.js?v=44').then(m=>(G3_MOD=m)).catch(e=>{ console.warn('3D off',e); return null; });
+let G3_MOD=null; const G3_LOAD=import('./sim3d.js?v=45').then(m=>(G3_MOD=m)).catch(e=>{ console.warn('3D off',e); return null; });
 function g3Mount(){ if(!SIM.cv) return;
   const put=()=>{ if(!SIM.gl||!SIM.cv) return; const h=SIM.cv.parentElement; if(SIM.gl.canvas.parentElement!==h) h.insertBefore(SIM.gl.canvas,SIM.cv); h.classList.add('g3'); simDraw(); };
   if(SIM.gl){ put(); return; } if(SIM.glWait) return; SIM.glWait=true;
@@ -4441,7 +4443,7 @@ function simBuild(r){
         w.glove=L()<0.6; w.towel=L()<0.25; }
       // the action: this crew's own 工作事項 (or one matched to it by keyword) says it, else the crew's name does
       const tAct=task&&src!=='any'?actFrom(ACT_TEXT,task.text):null;
-      w.act=tAct||actFrom(ACT_TRADE,trade)||KIND_ACT[kind]||'hammer'; w.actOwn=!!tAct;
+      w.act=tAct||actFrom(ACT_TRADE,trade)||KIND_ACT[kind]||'hammer'; w.actOwn=!!tAct; if(w.act==='ptrowel'&&i%3===2){ w.act='float'; if(w.task&&!/收邊/.test(w.task)) w.task='收邊（'+w.task+'）'; }   /* 粉光分工: two in three walk a 粉光機, the third hand-finishes the edges the machine cannot reach */
       if(kind==='eng'&&w.act==='survey'&&src==='own'&&i%2===1) w.act='staff';   // levelling takes two: one at the instrument, one holding the staff
       if(kind==='eng'&&!(src==='own'&&tAct)) w.role='roam';   // an engineer with a hands-on work item of his own (測量高程, 放樣…) does it where it is; otherwise he walks the site
       else if(kind==='conc' && pumpV && !pumpV.parked){ w.role='pour'; w.pv=pumpV; w.zone=pumpV.zone||w.zone; const c=(pumpV.crew=(pumpV.crew||0)+1), tx=task&&src!=='any'?task.text:'';
@@ -4889,7 +4891,7 @@ function drawDeco(c,o){ const S=SIM.S;
 const LOOK={skin:['#E9B88C','#F0C8A0','#D9A074','#C68A5E','#EBC0A0'],shirt:['#5B7FA6','#7A8894','#E8E4DA','#4F7A5A','#8C6A4F','#3E4E66','#B5553A'],pants:['#33465C','#3E4A3A','#4A4A52','#5A4632','#2B3A4A']};
 // front-arm angle while working (0 = straight ahead, + = down, − = up) and which tools take both hands
 const TOOL_ANG={
-  tie:T=>1.15+Math.sin(T*9)*0.12, weld:T=>0.8+Math.sin(T*1.3)*0.06, trowel:T=>0.1+Math.sin(T*3.2)*0.7, float:T=>1.1+Math.sin(T*3.5)*0.08,
+  tie:T=>1.15+Math.sin(T*9)*0.12, weld:T=>0.8+Math.sin(T*1.3)*0.06, trowel:T=>0.1+Math.sin(T*3.2)*0.7, ptrowel:T=>0.62, float:T=>1.1+Math.sin(T*3.5)*0.08,
   brick:T=>1.2-(Math.sin(T*2.2)+1)/2*1.0, tile:T=>1.15+Math.abs(Math.sin(T*5))*0.18, paint:T=>-0.55+Math.sin(T*3)*0.45, waterproof:T=>0.95+Math.sin(T*2.6)*0.12,
   drill:T=>0.25+Math.sin(T*40)*0.02, saw:T=>0.95, grind:T=>1.0+Math.sin(T*2)*0.05, rake:T=>0.95+Math.sin(T*3.2)*0.3, shovel:T=>{ const k=(T*0.9)%1; return k<0.5?1.2:1.2-(k-0.5)*2*1.5; }, plant:T=>{ const k=(T*0.9)%1; return k<0.5?1.2:1.2-(k-0.5)*2*1.5; },
   survey:T=>0.25, wire:T=>0.3+Math.sin(T*3.5)*0.5, wrench:T=>0.55+Math.sin(T*5)*0.4, breaker:T=>1.2, glass:T=>0.5+Math.sin(T*1.5)*0.05, spray:T=>0.3+Math.sin(T*2)*0.25 };
@@ -4912,6 +4914,10 @@ function drawTool(c,act,o){
     for(let i=0;i<6;i++){ const k=((T*2.2)+i/6)%1, a=-2.4+i*0.75; dot(tx+Math.cos(a)*k*s*0.3,ty+Math.sin(a)*k*s*0.16+k*k*s*0.3,s*0.018,`rgba(255,${170+i*12},60,${1-k})`); } break; }
   case 'trowel': {   // 泥作粉刷: trowel sweeping up and down the wall
     c.translate(ax+f*s*0.03,ay); c.rotate(f*0.15); box(-s*0.035,-s*0.1,s*0.07,s*0.2,'#C9CED2','rgba(60,70,80,.6)'); box(-s*0.02,-s*0.02,s*0.04,s*0.05,'#A0703C'); break; }
+  case 'ptrowel': {   // 粉光機 (2D fallback): guard ring on the slab, engine on top, handle up to the hands
+    const mx=px+f*s*0.6; c.fillStyle='rgba(120,125,125,.28)'; c.beginPath(); c.ellipse(mx,gy+s*0.01,s*0.34,s*0.09,0,0,Math.PI*2); c.fill();
+    c.strokeStyle='#F2C200'; c.lineWidth=s*0.03; c.beginPath(); c.ellipse(mx,gy-s*0.03,s*0.26,s*0.07,0,0,Math.PI*2); c.stroke();
+    box(mx-s*0.08,gy-s*0.2,s*0.16,s*0.14,'#D64545','rgba(60,70,80,.6)'); L(ax,ay,mx-f*s*0.06,gy-s*0.12,'#3B4650',s*0.03); break; }
   case 'float': {   // 粉光／整平: long-handled float sliding over the slab, a wet sheen behind it
     const fx=px+f*s*(0.62+Math.sin(T*3.5)*0.14);
     c.fillStyle='rgba(120,125,125,.28)'; c.beginPath(); c.ellipse(px+f*s*0.62,gy+s*0.01,s*0.3,s*0.08,0,0,Math.PI*2); c.fill();

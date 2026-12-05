@@ -148,3 +148,5 @@ No network on Claude's side is guaranteed, so test with a fake Firebase: serve t
 - 紀錄 → 週報 PDF：有「週報從／到」兩張日期卡（`.wkr`，`wkRange()`），預設是選取日期那一週，可自選任意起訖；起日晚於訖日時另一端自動對齊；換選取日期時重設回那一週。按鈕文字跟著顯示期間。月報不變。
 
 - 收合的工種膠囊：內容不能跑出膠囊（大字體時箭頭曾跑出去）。`.isl-legend.mini` overflow hidden；空間不夠時安全帽先縮（淡出遮罩），「N 工種 · N 人」不縮（只有連它都放不下才省略），箭頭永不縮。膠囊與左右圓鈕各留約 14px。
+
+- 地坪粉光 = 粉光機 (`ptrowel`, Danny 2026-12-05): task text 粉光／鏝光 or a trade named 粉光 → walk-behind power trowel (yellow guard ring, spinning blades, red engine, handle to both hands). 分工: two in three run a machine, every third man hand-finishes the edges (`float`, task shown as 「收邊（…）」). Plain 整平／收面／地坪 without 粉光 stays the hand float. sim3d.js v=45.
