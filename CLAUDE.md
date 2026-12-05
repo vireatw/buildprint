@@ -150,3 +150,5 @@ No network on Claude's side is guaranteed, so test with a fake Firebase: serve t
 - 收合的工種膠囊：內容不能跑出膠囊（大字體時箭頭曾跑出去）。`.isl-legend.mini` overflow hidden；空間不夠時安全帽先縮（淡出遮罩），「N 工種 · N 人」不縮（只有連它都放不下才省略），箭頭永不縮。膠囊與左右圓鈕各留約 14px。
 
 - 地坪粉光 = 粉光機 (`ptrowel`, Danny 2026-12-05): task text 粉光／鏝光 or a trade named 粉光 → walk-behind power trowel (yellow guard ring, spinning blades, red engine, handle to both hands). 分工: two in three run a machine, every third man hand-finishes the edges (`float`, task shown as 「收邊（…）」). Plain 整平／收面／地坪 without 粉光 stays the hand float. sim3d.js v=45.
+
+- 晶面地坪 = 騎乘式粉光機 (`rtrowel`, Danny 2026-12-05): task text 晶面／騎乘／雙盤 → the crew's first man sits on one big ride-on trowel (two counter-rotating rotors, stays on it while it moves, task shown with 「（騎乘式粉光機）」); the rest follow the 粉光 rule (walk-behind machines, every third man 收邊). sim3d.js v=46.

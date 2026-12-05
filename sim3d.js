@@ -40,6 +40,7 @@ const TOOL_ANG={ tie:t=>1.15+Math.sin(t*9)*0.12, weld:t=>0.8+Math.sin(t*1.3)*0.0
   shovel:t=>{ const k=(t*0.9)%1; return k<0.5?1.2:1.2-(k-0.5)*2*1.5; },
   survey:t=>0.25, staff:t=>0.8, wire:t=>0.3+Math.sin(t*3.5)*0.5, wrench:t=>0.55+Math.sin(t*5)*0.4, breaker:t=>1.15, glass:t=>0.5, spray:t=>0.3+Math.sin(t*2)*0.25, hammer:t=>0.4+Math.abs(Math.sin(t*6)), handle:t=>1.0+Math.sin(t*2.4)*0.22, flag:t=>-1.05+Math.sin(t*3.2)*0.55, inspect:t=>0.9 };
 TOOL_ANG.plant=TOOL_ANG.shovel;
+TOOL_ANG.rtrowel=t=>0.45;
 TOOL_ANG.ptrowel=t=>0.38+Math.sin(t*31)*0.012;   /* 粉光機: arms out on the handle, a little engine shake */
 const TWO_HANDS={ptrowel:1,breaker:1,vib:1,rake:1,shovel:1,plant:1,paint:1,waterproof:1,float:1,glass:1,handle:1};
 const LOW={tie:1,tile:1,float:0.6};
@@ -51,6 +52,16 @@ function toolFor(act){ const hand=grp(), ground=grp(); let fx=null;
   case 'tie': [[0,0.5],[0.12,-0.5],[-0.1,0.9]].forEach(([dx,r])=>{ const b=B(0.62,0.035,0.035,'#A0583A',0.42+dx,0.03,0); b.rotation.y=r; ground.add(b); }); hand.add(B(0.02,0.1,0.02,'#5B6670',0.02,-0.06,0)); break;
   case 'weld': { const tq=B(0.03,0.2,0.03,'#3B4650',0.06,-0.08,0); tq.rotation.z=0.8; hand.add(tq); fx=S(0.07,'#FFFFFF',0.16,-0.16,0,G.ico,{emissive:'#BFE4FF',emissiveIntensity:3}); fx.castShadow=false; hand.add(fx); break; }
   case 'trowel': hand.add(B(0.02,0.2,0.1,'#C9CED2',0.04,0,0)); break;
+  case 'rtrowel': {   // 騎乘式粉光機 (ride-on power trowel, 晶面地坪): two guarded rotors side by side, the operator sits on top between two control sticks
+    const sh=B(1.1,0.012,2.1,'#8C8F8C',0,0.012,0,{transparent:true,opacity:0.5}); sh.castShadow=false; ground.add(sh);
+    fx=grp(); [-0.52,0.52].forEach(z=>{ const rot=grp(); for(let k=0;k<4;k++){ const bl=B(0.36,0.015,0.12,'#C9CED2',0,0,0), arm=grp(); bl.position.x=0.23; arm.add(bl); arm.rotation.y=k*Math.PI/2; rot.add(arm); } rot.position.set(0,0.04,z); fx.add(rot);
+      const r=0.47; for(let k=0;k<16;k++){ const a=k/16*Math.PI*2, a2=(k+1)/16*Math.PI*2; ground.add(link(mesh(G.box,M('#F2C200')),Math.cos(a)*r,0.11,z+Math.sin(a)*r,Math.cos(a2)*r,0.11,z+Math.sin(a2)*r,0.035)); }
+      [0,1,2,3].forEach(k=>{ const a=k*Math.PI/2+Math.PI/4; ground.add(link(mesh(G.box,M('#F2C200')),0,0.2,z,Math.cos(a)*r,0.11,z+Math.sin(a)*r,0.025)); }); ground.add(C(0.08,0.16,'#3B4650',0,0.13,z)); });
+    ground.add(fx);
+    ground.add(B(0.62,0.12,1.3,'#D64545',-0.02,0.26,0),B(0.34,0.26,0.6,'#3B4650',-0.34,0.44,0),B(0.34,0.07,0.4,'#22282E',-0.02,0.36,0),B(0.06,0.34,0.4,'#22282E',-0.2,0.52,0),C(0.04,0.14,'#22282E',-0.4,0.64,0.18));
+    [-0.2,0.2].forEach(z=>ground.add(link(mesh(G.box,M('#22282E')),0.22,0.3,z,0.3,0.72,z,0.03),S(0.035,'#F2C200',0.3,0.74,z)));
+    ground.add(B(0.3,0.03,0.5,'#3B4650',0.26,0.3,0));
+    break; }
   case 'ptrowel': {   // 粉光機 (walk-behind power trowel): yellow guard ring over four spinning blades, engine on top, a long handle back up to both hands, a polished sheen under it
     const mx=0.78; const sh=C(0.5,0.012,'#8C8F8C',mx,0.012,0,G.cyl,{transparent:true,opacity:0.5}); sh.castShadow=false; ground.add(sh);
     fx=grp(); for(let k=0;k<4;k++){ const bl=B(0.3,0.015,0.11,'#C9CED2',0,0,0), arm=grp(); bl.position.x=0.19; arm.add(bl); arm.rotation.y=k*Math.PI/2; fx.add(arm); } fx.position.set(mx,0.04,0); ground.add(fx);
@@ -133,6 +144,7 @@ function matTex(){ if(_matTex) return _matTex; const N=128, c=document.createEle
   const t=new T.CanvasTexture(c); t.wrapS=t.wrapT=T.RepeatWrapping; t.repeat.set(1/0.2,1/0.2); t.anisotropy=8; if('colorSpace' in t) t.colorSpace=T.SRGBColorSpace; _matTex=t; return t; }
 const _v1=new T.Vector3(), _v2=new T.Vector3(), _up=new T.Vector3(0,1,0);
 function poseOf(w,inYard){ const walking=w.state==='walk'; if(w.state==='rest') return 'rest';
+  if(w.act==='rtrowel'&&!w.carry&&!w.pipe&&!w.clean&&!w.wash) return 'rtrowel';   /* he stays on the ride-on machine while it moves */
   if(walking) return w.carry?'carry':w.pipe?'pipe':'walk';
   if(w.carry) return 'carry'; if(w.pipe) return 'pipe';
   if(w.clean) return w.cmode==='pick'?'pick':'broom';
@@ -144,11 +156,12 @@ function animPerson(g,w,t,dt,st,inYard,view){ const u=g.userData, T0=t+w.ph, pos
   let hd=u.heading; if(walking&&w.tx!=null){ const dx=w.tx-w.x, dy=w.ty-w.y; if(dx*dx+dy*dy>1e-4) hd=Math.atan2(dy,dx); }
   else { const aim=w.role==='pour'&&st.pumpV&&st.pumpV.cur?st.pumpV.cur:(w.wash&&w.aim)?w.aim:w.look?w.look:null; hd=aim?Math.atan2(aim.y-w.y,aim.x-w.x):Math.PI/4+(w.ph-3)*0.2-(view?view.rot||0:0); }   // at work he turns three-quarters toward the viewer, so faces and tools are seen
   u.heading=lerpAng(u.heading,hd,Math.min(1,dt*7)); g.rotation.y=-u.heading;
-  const key=walking?'':pose; if(key!==u.toolKey){ u.toolKey=key; if(u.tool){ u.handR.remove(u.tool.hand); u.groundSlot.remove(u.tool.ground); }
+  const key=(walking&&pose!=='rtrowel')?'':pose; if(key!==u.toolKey){ u.toolKey=key; if(u.tool){ u.handR.remove(u.tool.hand); u.groundSlot.remove(u.tool.ground); }
     const tk={rest:'bento',broom:'broom',pick:'',hose:'hose',flag:'flag',inspect:'inspect',handle:'handle',pour:'',carry:'',pipe:'',walk:'','':''}[key]; const act=tk!==undefined?tk:key; u.tool=act?toolFor(act):null; if(u.tool){ u.handR.add(u.tool.hand); u.groundSlot.add(u.tool.ground); } u.act=act; }
   u.seat.visible=pose==='rest'; if(u.tool&&u.tool.ground&&u.act==='tie') u.tool.ground.visible=!w.onMat;   /* on the 地坪 mat he ties the mat itself: no loose crossed bars at his feet */ u.plank.visible=!!w.carry||(!!w.pipe&&!!w.ply); u.pipe.visible=!!w.pipe&&!w.bar&&!w.ply; u.bars.visible=!!w.pipe&&!!w.bar; u.bag.visible=!!w.clean&&pose==='pick'; u.visor.visible=pose==='weld';
   let aR=1.45, aL=1.45, lean=0, drop=0, bob=0, sw=0;
-  if(walking){ sw=Math.sin(T0*9); bob=Math.abs(Math.sin(T0*9))*0.035; aR=1.45+sw*0.5; aL=1.45-sw*0.5; if(w.carry||w.pipe){ aR=aL=-1.3; } }
+  if(pose==='rtrowel'){ aR=aL=0.45+Math.sin(T0*31)*0.01; drop=-0.4; bob=Math.sin(T0*31)*0.004; }
+  else if(walking){ sw=Math.sin(T0*9); bob=Math.abs(Math.sin(T0*9))*0.035; aR=1.45+sw*0.5; aL=1.45-sw*0.5; if(w.carry||w.pipe){ aR=aL=-1.3; } }
   else if(pose==='carry'||pose==='pipe'){ aR=aL=-1.3; }
   else if(pose==='pick'){ const k=(Math.sin(T0*2.6)+1)/2; lean=k*0.7; drop=k*0.06; aR=1.2; }
   else if(pose==='broom'){ aR=aL=1.0+Math.sin(T0*4)*0.28; }
@@ -160,7 +173,7 @@ function animPerson(g,w,t,dt,st,inYard,view){ const u=g.userData, T0=t+w.ph, pos
   else if(pose==='vib'){ aR=TOOL_ANG.vib(T0); aL=aR+0.15; lean=0.28; bob=((T0/4)%1>0.12&&(T0/4)%1<0.68)?Math.sin(T0*55)*0.004:0; }
   else if(pose==='flag'){ aR=TOOL_ANG.flag(T0); aL=-1.25-Math.sin(T0*3.2)*0.35; }
   else { const f=TOOL_ANG[pose]||TOOL_ANG.hammer; aR=f(T0); aL=TWO_HANDS[pose]?aR+0.15:1.45; const lw=LOW[pose]; if(lw){ lean=0.45*lw; drop=0.1*lw; } if(pose==='breaker') bob=Math.abs(Math.sin(T0*40))*0.012; if(pose==='hammer') bob=Math.abs(Math.sin(T0*6))*0.02; bob+=Math.sin(T0*2.2)*0.004; }
-  u.armR.rotation.z=Math.PI/2-aR; u.armL.rotation.z=Math.PI/2-aL; const sit=pose==='rest'; u.legL.rotation.z=sit?1.0:sw*0.55; u.legR.rotation.z=sit?1.0:-sw*0.55; u.legL.position.y=u.legR.position.y=0.3;
+  u.armR.rotation.z=Math.PI/2-aR; u.armL.rotation.z=Math.PI/2-aL; const sit=pose==='rest'||pose==='rtrowel'; u.legL.rotation.z=sit?1.0:sw*0.55; u.legR.rotation.z=sit?1.0:-sw*0.55; u.legL.position.y=u.legR.position.y=0.3+(pose==='rtrowel'?0.4:0);
   u.body.rotation.z=-lean; u.body.position.y=bob-drop; u.body.position.x=lean*0.12;
   // tool effects
   const fx=u.tool&&u.tool.fx; if(fx){ const a=u.act;
@@ -174,6 +187,7 @@ function animPerson(g,w,t,dt,st,inYard,view){ const u=g.userData, T0=t+w.ph, pos
       u.handR.updateWorldMatrix(true,false); u.groundSlot.updateWorldMatrix(true,false); const hp=u.groundSlot.worldToLocal(u.handR.getWorldPosition(_v1)), dir=_v2.set(bx-0.04-hp.x,0.1-hp.y,-hp.z), L=dir.length()||1; dir.multiplyScalar(1/L);
       d.hd.scale.y=L+0.3; d.hd.position.set(hp.x+dir.x*(L-0.3)/2,hp.y+dir.y*(L-0.3)/2,hp.z+dir.z*(L-0.3)/2); d.hd.quaternion.setFromUnitVectors(_up,dir); }
     else if(a==='ptrowel'){ fx.rotation.y=T0*9; }
+    else if(a==='rtrowel'){ fx.children[0].rotation.y=T0*9; fx.children[1].rotation.y=-T0*9; }
     else if(a==='screed'){ fx.position.z=Math.sin(T0*4.2)*0.16; }
     else if(a==='wire'){ fx.rotation.z=T0*3; } }
 }
