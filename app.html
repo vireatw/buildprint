@@ -1540,6 +1540,21 @@ function demoData(){
   add(-2,'多雲',{'模板工':6,'鋼筋工':4,'雜工':4,'工程師／監工':3},[T('地樑配筋查驗通過','', 'done'),T('模板加固、清理',z.A,'done'),T('模板加固、清理',z.B,'done'),T('預拌混凝土叫料（168 m³）','', 'done'),T('地樑灌漿 A、B區','', 'next')],'泵浦車明早 6:30 進場，請大門保持淨空。');
   add(-1,'晴',{'混凝土工':12,'機具／吊車':2,'模板工':6,'鋼筋工':2,'雜工':4,'工程師／監工':3},[T('地樑灌漿',z.A,'done'),T('地樑灌漿',z.B,'done'),T('試體取樣 6 組','', 'done'),T('灑水養護','', 'doing'),T('A區地樑拆模',z.A,'next')],'共進 28 車預拌車（168 m³），16:40 收尾完成。');
   add(0,'晴',{'模板工':10,'雜工':5,'機具／吊車':2,'工程師／監工':2},[T('地樑拆模',z.A,'doing'),T('模板運出（今日 3 車）',z.S,'doing'),T('灑水養護',z.B,'doing'),T('地樑拆模',z.B,'next'),T('A區回填前清理',z.A,'next')],'下午 3 點後可能下雨，模板優先吊運上車。\n拆模時注意地樑邊角，不要敲壞保護層。');
+  // made-up 預算工項、進度、材料進場、巡檢 so the 進度儀表板 and S 曲線 show in the demo (no real project's figures)
+  { const B=[['假設工程','式',1,1800000,0,20,0],['擋土支撐','m',320,12000,10,45,1],['土方開挖','m³',4200,450,30,70,2],['基礎鋼筋','噸',85,32000,58,84,4],['基礎模板','m²',1600,780,64,90,9],['基礎混凝土','m³',620,3300,80,100,5],['回填夯實','m³',900,380,96,112,3],['結構體鋼筋','噸',420,32000,110,420,0],['結構體模板','m²',9800,780,110,430,0],['結構體混凝土','m³',3900,3300,115,440,0],['水電消防','式',1,8200000,60,580,6],['外牆與門窗','式',1,9500000,380,540,0],['室內裝修','式',1,7400000,430,600,0]];
+    site.budget=B.map((b,i)=>({id:'b'+(i+1),no:String(i+1),name:b[0],unit:b[1],qty:b[2],price:b[3],w:0,ps:addDays(site.start,b[4]),pe:addDays(site.start,b[5])}));
+    const fr=(b,n)=>{ const d=n-b[6]; return d<b[4]?0:d>=b[5]?1:(d-b[4]+1)/(b[5]-b[4]+1); };
+    const prog=off=>{ const n=94+off, o={}; B.forEach((b,i)=>{ const f=fr(b,n); if(f>0) o['b'+(i+1)]=Math.round(b[2]*f*100)/100; }); return o; };
+    const old=[[-90,'假設工程、臨時水電','粗工'],[-83,'假設工程、測量放樣','粗工'],[-76,'擋土支撐施作','粗工'],[-69,'擋土支撐施作','粗工'],[-62,'土方開挖、運棄','粗工'],[-55,'土方開挖、運棄','粗工'],[-48,'土方開挖、運棄','粗工'],[-41,'土方開挖、運棄','粗工'],[-34,'基礎鋼筋進場、加工','鋼筋工'],[-27,'基礎鋼筋加工','鋼筋工'],[-20,'基礎鋼筋加工、模板整料','模板工'],[-13,'基礎模板整料','模板工']];
+    old.forEach(o=>add(o[0],'晴',{[o[2]]:6,'工程師／監工':2},[T(o[1],'','done')],''));
+    Object.keys(R).forEach(d=>{ R[d].prog=prog(daysBetween(TODAY,d)); });
+    const dk=o=>addDays(TODAY,o);
+    R[dk(-6)].mats=[{id:uid(),name:'鋼筋 SD420 #5',qty:12,unit:'噸',vendor:'甲廠商（範例）'}];
+    R[dk(-2)].mats=[{id:uid(),name:'預拌混凝土 280 kgf/cm²',qty:168,unit:'m³',vendor:'乙廠商（範例）'}];
+    R[dk(-3)].insp=[{id:uid(),kind:'品管',item:'地樑配筋間距',res:'合格',note:''},{id:uid(),kind:'安全',item:'開挖面護欄',res:'缺失',note:'東側缺一段'}];
+    R[dk(-2)].insp=[{id:uid(),kind:'安全',item:'開挖面護欄',res:'已改善',note:'已補齊'}];
+    R[dk(-1)].insp=[{id:uid(),kind:'品管',item:'混凝土坍度',res:'合格',note:'18 cm'},{id:uid(),kind:'安全',item:'泵浦車支撐墊板',res:'缺失',note:'右後墊板不足'}];
+  }
   return {site,reports:R};
 }
 
@@ -6120,6 +6135,8 @@ const XT=(()=>{
   const hasPlan=()=>items().some(it=>it.ps&&it.pe);
   const doneAmt=(D,P)=>{ P=P||progAt(D); return items().reduce((s,it)=>s+amtOf(it)*fracOf(it,P[it.id]),0); };
   const lagging=D=>{ const W=weights(), P=progAt(D); return items().map(it=>{ const p=planFrac(it,D), a=fracOf(it,P[it.id]); return {it,p,a,gap:p==null?0:p-a,wg:p==null?0:(p-a)*W[it.id]}; }).filter(x=>x.p!=null&&x.p>0&&x.gap>0.05).sort((x,y)=>y.wg-x.wg); };
+  // 巡檢缺失 still open on day D: the latest result recorded for the same 類別＋項目 is 缺失
+  const openInsp=D=>{ const last={}; sortedDates().forEach(d=>{ if(d<=D) (REPORTS[d].insp||[]).forEach(x=>{ const k=(x.kind||'')+'|'+String(x.item||'').replace(/\s+/g,''); if(k.length>1) last[k]=x.res||'合格'; }); }); return Object.values(last).filter(v=>v==='缺失').length; };
   const span=()=>{ const I=items(), ds=sortedDates(); const ss=[SITE.start,...I.map(i=>i.ps),ds[0]].filter(Boolean).sort(), es=[SITE.end,...I.map(i=>i.pe)].filter(Boolean).sort(); const a=ss[0]||TODAY; let b=es[es.length-1]||TODAY; if(b<TODAY&&!SITE.end) b=TODAY; if(b<=a) b=addDays(a,7); return [a,b]; };
   // S 曲線: 預定 (whole span) and 實際 (to `upTo`); print=true uses fixed colours for the PDF
   function curveSVG(upTo,print){
@@ -6150,16 +6167,21 @@ const XT=(()=>{
     let html='';
     if(hasB()){
       const D=selDate||TODAY, P=progAt(D), a=actualPct(D,P), hp=hasPlan(), p=hp?planPct(D):null, gap=hp?a-p:null, lag=lagging(D), m=mode();
-      html+=`<div class="card xt-card xt-prog"><h2>工程進度<small class="muted">　至 ${fmtShort(D)}</small></h2>
+      const wk0=addDays(weekOf(D)[0],-1), wkAmt=m==='amt'?Math.max(0,doneAmt(D,P)-doneAmt(wk0)):0, total=items().reduce((s,it)=>s+amtOf(it),0), open=openInsp(D);
+      html+=`<div class="card xt-card xt-prog"><h2>進度儀表板<small class="muted">　至 ${fmtShort(D)}</small></h2>
         <div class="tiles xt-t">
           <div class="tile"><span class="k">實際進度</span><span class="v num">${pct(a)}</span></div>
           <div class="tile"><span class="k">預定進度</span><span class="v num">${hp?pct(p):'—'}</span></div>
           <div class="tile ${gap==null?'':gap<-0.005?'xt-bad':'xt-ok'}"><span class="k">${gap==null?'差異':gap<-0.005?'落後':'超前'}</span><span class="v num">${gap==null?'—':(Math.abs(gap)*100).toFixed(1)+'%'}</span></div>
-          ${m==='amt'?`<div class="tile"><span class="k">已完成金額</span><span class="v num xt-m">${money(doneAmt(D,P))}</span></div>`:''}
+          ${m==='amt'?`<div class="tile"><span class="k">契約金額</span><span class="v num xt-m">${money(total)}</span></div>
+          <div class="tile"><span class="k">已完成金額</span><span class="v num xt-m">${money(doneAmt(D,P))}</span></div>
+          <div class="tile"><span class="k">本週完成金額</span><span class="v num xt-m">${money(wkAmt)}</span></div>
+          <div class="tile ${lag.length?'xt-bad':''}"><span class="k">落後工項</span><span class="v num">${lag.length}<small>項</small></span></div>`:''}
+          <div class="tile ${open?'xt-bad':''}"><span class="k">未改善缺失</span><span class="v num">${open}<small>項</small></span></div>
         </div>
         ${curveSVG(D,false)}${legend(false)}
         ${hp?'':`<p class="note">工項還沒有預定開始／完成日，所以沒有預定曲線。到「設定 → 預算工項表」填上日期。</p>`}
-        ${lag.length?`<h3 class="xt-h3">落後工項</h3><ul class="xt-lag">${lag.slice(0,6).map(x=>`<li><span class="n">${e(x.it.name)}</span><span class="b"><i style="width:${(x.a*100).toFixed(0)}%"></i><u style="left:${(x.p*100).toFixed(0)}%"></u></span><span class="v">實際 ${(x.a*100).toFixed(0)}%／預定 ${(x.p*100).toFixed(0)}%</span></li>`).join('')}</ul>${lag.length>6?`<p class="note">還有 ${lag.length-6} 項落後。</p>`:''}`:(hp?`<p class="note">目前沒有落後超過 5% 的工項。</p>`:'')}
+        ${lag.length?`<h3 class="xt-h3">落後工項</h3><ul class="xt-lag">${lag.slice(0,6).map(x=>`<li><span class="n">${e(x.it.name)}</span><span class="b"><i style="width:${(x.a*100).toFixed(0)}%"></i><u style="left:${Math.min(98.5,x.p*100).toFixed(1)}%"></u></span><span class="v">實際 ${(x.a*100).toFixed(0)}%／預定 ${(x.p*100).toFixed(0)}%</span></li>`).join('')}</ul>${lag.length>6?`<p class="note">還有 ${lag.length-6} 項落後。</p>`:''}`:(hp?`<p class="note">目前沒有落後超過 5% 的工項。</p>`:'')}
       </div>`;
     }
     const r=REPORTS[selDate];
