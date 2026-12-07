@@ -6379,12 +6379,26 @@ const XT=(()=>{
     try{ const blob=await blocksPdf(blocksPeriod(kind,ds,from,to)); await deliver(blob,`${SITE.name||'工地'}_${kind==='week'?'週報':'月報'}_${from.replace(/-/g,'')}-${to.replace(/-/g,'')}.pdf`,msg,`已產生 ${fmtShort(from)}–${fmtShort(to)} 的${kind==='week'?'週報':'月報'}。`); }
     catch(err){ console.error(err); msg.textContent='產生 PDF 失敗：'+(err&&err.message||err); } btn.disabled=false; }
 
+  /* ---------- 施工照片紀錄：一頁 6 張，日期＋當天工項，期間用週報的起訖 ---------- */
+  const realSrc=async p=>{ let u=imgSrc(p); if(p&&p.id&&WEB&&WEB.isPending){ for(let i=0;i<80&&WEB.isPending(u);i++){ await new Promise(r=>setTimeout(r,300)); u=WEB.blobSrc(p.id); } } return u; };
+  async function photoReport(btn,msg){ const {from,to}=wkRange(), L=[]; sortedDates().filter(d=>d>=from&&d<=to).forEach(d=>(REPORTS[d].photos||[]).forEach(p=>L.push({d,p})));
+    if(!L.length){ msg.textContent=`${fmtShort(from)}–${fmtShort(to)} 的日報沒有照片`; return; } const N=L.slice(0,120); btn.disabled=true; msg.innerHTML='<span class="spin"></span> 正在產生 PDF…';
+    try{ const U=await Promise.all(N.map(x=>realSrc(x.p))), cap=d=>{ const r=REPORTS[d]; return mergeLabels((r.tasks||[]).filter(t=>t.status!=='next'&&(t.text||'').trim())).join('、'); };
+      const cell=(x,i)=>x?`<td style="width:50%;padding:6px;vertical-align:top"><img src="${e(U[i])}" style="display:block;width:100%;height:214px;object-fit:contain;background:#f3f3f3"><div style="font-size:11px;margin-top:4px"><b>${x.d.replace(/-/g,'/')}（${WD[parseKey(x.d).getDay()]}）</b>　第 ${i+1} 張</div><div style="font-size:11px;color:#333;height:30px;overflow:hidden">說明：${e(cap(x.d))}</div></td>`:'<td style="width:50%"></td>';
+      const B=[`<div style="text-align:center;font-size:12px;color:#444">${e(SITE.company||'')}</div><h1 style="text-align:center;letter-spacing:.3em;margin:4px 0 10px">施工照片紀錄</h1><table><tr><th style="width:18%">工程名稱</th><td>${e(SITE.name||'')}</td><th style="width:12%">期間</th><td style="width:30%">${from.replace(/-/g,'/')}–${to.replace(/-/g,'/')}　共 ${N.length} 張</td></tr></table>`];
+      for(let i=0;i<N.length;i+=2) B.push(`<table style="table-layout:fixed"><tr>${cell(N[i],i)}${cell(N[i+1],i+1)}</tr></table>`);
+      const blob=await blocksPdf(B); await deliver(blob,`${SITE.name||'工地'}_施工照片_${from.replace(/-/g,'')}-${to.replace(/-/g,'')}.pdf`,msg,`已產生 ${fmtShort(from)}–${fmtShort(to)} 的施工照片紀錄（${N.length} 張${L.length>N.length?'，只取前 120 張':''}）。`); }
+    catch(err){ console.error(err); msg.textContent='產生 PDF 失敗：'+(err&&err.message||err); } btn.disabled=false; }
+
   /* ---------- 行政表單 ---------- */
   const FORMS={
     meet:{name:'會議紀錄',f:[['title','會議名稱'],['place','地點'],['host','主持人'],['who','出席人員','ta'],['topic','討論事項','ta'],['res','決議事項','ta'],['todo','待辦事項與負責人','ta']],sign:['主持人','紀錄']},
     recv:{name:'材料驗收單',f:[['mat','材料名稱'],['spec','規格／型號'],['qty','數量與單位'],['vendor','供應商'],['doc','出廠證明／檢驗文件'],['res','驗收結果','sel',['合格','不合格','待複驗']],['note','說明','ta']],sign:['驗收人','供應商','工地主任']},
     memo:{name:'工作聯絡單',f:[['to','受文者'],['subj','主旨'],['body','內容','ta'],['due','希望回覆日期','date'],['reply','回覆內容','ta']],sign:['發文者','受文者簽收']},
     chg:{name:'變更申請單',f:[['item','變更項目'],['from','原設計／原做法','ta'],['to','變更後','ta'],['why','變更原因','ta'],['days','工期影響'],['cost','金額影響']],sign:['申請人','工地主任','業主／監造']},
+    self:{name:'自主檢查表',f:[['work','檢查工項'],['place','位置／樓層'],['std','檢查標準／依據','ta'],['items','檢查項目與結果','ta'],['res','檢查結果','sel',['合格','不合格','改善後合格']],['note','缺失與改善情形','ta']],sign:['檢查人','工地主任','監造']},
+    fix:{name:'缺失改善單',f:[['item','缺失項目'],['place','位置'],['desc','缺失情形','ta'],['who','責任廠商'],['due','限期改善日','date'],['act','改善措施','ta'],['res','複查結果','sel',['已改善','未改善','複查中']]],sign:['開立人','責任廠商','複查人']},
+    pay:{name:'估驗計價單',f:[['vendor','廠商'],['no','期別'],['period','計價期間'],['items','本期完成項目與數量','ta'],['amt','本期估驗金額'],['cum','累計估驗金額'],['keep','保留款'],['net','本期實付金額']],sign:['廠商','工地主任','業主／監造']},
     labor:{name:'點工簽收單',f:[['vendor','廠商'],['trade','工種'],['n','人數'],['hrs','工時'],['work','工作內容','ta'],['price','單價'],['amt','金額']],sign:['廠商簽收','工地主任']} };
   let edForm=null;
   const formTitle=x=>{ const T=FORMS[x.type]; return (x.f&&x.f[T.f[0][0]])||'（未填）'; };
@@ -6395,8 +6409,8 @@ const XT=(()=>{
       `<table style="margin-top:10px"><tr>${T.sign.map(s=>`<th class="c">${s}</th>`).join('')}</tr><tr>${T.sign.map(()=>`<td style="height:64px"></td>`).join('')}</tr></table>`]; }
   function formsCard(){ const L=((SITE&&SITE.forms)||[]).slice().sort((a,b)=>a.date<b.date?1:-1); const [wa,wb]=weekOf(selDate||TODAY), [ma]=monthOf(selDate||TODAY);
     return `<div class="card form xt-card" id="xtForms"><h2>週報、月報與表單</h2>
-      <p class="note">週報和月報直接從日報彙整，不用另外填。週報預設是 ${fmtShort(selDate||TODAY)} 那一週，可以自己選起訖日期；月報以 ${fmtShort(selDate||TODAY)} 那個月為準。</p>
-      <div class="wkr" role="group" aria-label="週報期間">${wkChip('from','週報從')}<span class="wkr-to" aria-hidden="true">–</span>${wkChip('to','到')}</div><div class="actions"><button class="btn primary" type="button" id="xtWk">${wkLabel()}</button><button class="btn primary" type="button" id="xtMo">月報 PDF（${parseKey(ma).getMonth()+1} 月）</button></div><p class="note" id="xtRepMsg" aria-live="polite"></p>
+      <p class="note">週報和月報直接從日報彙整，不用另外填。週報預設是 ${fmtShort(selDate||TODAY)} 那一週，可以自己選起訖日期（施工照片紀錄也用這段期間，一頁 6 張）；月報以 ${fmtShort(selDate||TODAY)} 那個月為準。</p>
+      <div class="wkr" role="group" aria-label="週報期間">${wkChip('from','週報從')}<span class="wkr-to" aria-hidden="true">–</span>${wkChip('to','到')}</div><div class="actions"><button class="btn primary" type="button" id="xtWk">${wkLabel()}</button><button class="btn primary" type="button" id="xtMo">月報 PDF（${parseKey(ma).getMonth()+1} 月）</button><button class="btn" type="button" id="xtPh">施工照片紀錄 PDF</button></div><p class="note" id="xtRepMsg" aria-live="polite"></p>
       <h3 class="xt-h3">行政表單</h3>
       ${CAN_WRITE?`<div class="quick">${Object.entries(FORMS).map(([k,T])=>`<button type="button" data-new="${k}">＋${T.name}</button>`).join('')}</div>`:''}
       <div id="xtFormEd"></div>
@@ -6407,7 +6421,7 @@ const XT=(()=>{
       <div class="actions"><button class="btn primary" type="button" id="xtFSave">儲存</button><button class="btn" type="button" id="xtFPdf">儲存並匯出 PDF</button><button class="btn" type="button" id="xtFCancel">取消</button>${(SITE.forms||[]).some(v=>v.id===x.id)?`<button class="btn danger" type="button" id="xtFDel">刪除</button>`:''}</div></div>`; }
   async function formPdf(x,msg){ msg.innerHTML='<span class="spin"></span> 正在產生 PDF…'; try{ const blob=await blocksPdf(formBlocks(x)); await deliver(blob,`${SITE.name||'工地'}_${FORMS[x.type].name}_${x.date.replace(/-/g,'')}.pdf`,msg,`已產生${FORMS[x.type].name}。`); }catch(err){ console.error(err); msg.textContent='產生 PDF 失敗：'+(err&&err.message||err); } }
   function mountHistory(){ const el=$('#p-history'); if(!el||!SITE) return; const old=$('#xtForms'); if(old) old.remove(); el.insertAdjacentHTML('afterbegin',formsCard());
-    const msg=$('#xtRepMsg'), fm=$('#xtFormMsg'); $('#xtWk').onclick=ev=>quickReport('week',ev.currentTarget,msg); document.querySelectorAll('[data-wkr]').forEach(i=>i.onchange=()=>{ const r=wkRange(); if(!i.value){ i.value=r[i.dataset.wkr]; return; } r[i.dataset.wkr]=i.value; if(r.from>r.to){ const o=i.dataset.wkr==='from'?'to':'from'; r[o]=i.value; } document.querySelectorAll('[data-wkr]').forEach(j=>{ j.value=r[j.dataset.wkr]; const b=j.closest('.sdc').querySelector('b'); if(b) b.textContent=sdFmt(j.value); }); const w=$('#xtWk'); if(w) w.textContent=wkLabel(); msg.textContent=''; }); $('#xtMo').onclick=ev=>quickReport('month',ev.currentTarget,msg);
+    const msg=$('#xtRepMsg'), fm=$('#xtFormMsg'); $('#xtWk').onclick=ev=>quickReport('week',ev.currentTarget,msg); document.querySelectorAll('[data-wkr]').forEach(i=>i.onchange=()=>{ const r=wkRange(); if(!i.value){ i.value=r[i.dataset.wkr]; return; } r[i.dataset.wkr]=i.value; if(r.from>r.to){ const o=i.dataset.wkr==='from'?'to':'from'; r[o]=i.value; } document.querySelectorAll('[data-wkr]').forEach(j=>{ j.value=r[j.dataset.wkr]; const b=j.closest('.sdc').querySelector('b'); if(b) b.textContent=sdFmt(j.value); }); const w=$('#xtWk'); if(w) w.textContent=wkLabel(); msg.textContent=''; }); $('#xtMo').onclick=ev=>quickReport('month',ev.currentTarget,msg); { const ph=$('#xtPh'); if(ph) ph.onclick=ev=>photoReport(ev.currentTarget,msg); }
     const open=x=>{ edForm=x; const box=$('#xtFormEd'); box.innerHTML=editorHTML(x); const T=FORMS[x.type];
       const read=()=>{ x.date=$('#xtF_date').value||TODAY; x.f={}; T.f.forEach(([k])=>{ const v=$('#xtF_'+k).value.trim(); if(v) x.f[k]=v; }); };
       const store=()=>{ read(); SITE.forms=(SITE.forms||[]).filter(v=>v.id!==x.id).concat([x]); saveSite(); };
