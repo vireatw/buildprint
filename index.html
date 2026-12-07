@@ -31,9 +31,12 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentEle
 <style>
 /* Design rules for this page (from the Emil Kowalski, Impeccable and taste reviews, Dec 2026):
    - three flat grounds, no glows, gradients, glass or shadows at rest; yellow only on the main button, the h1 accent, the active chapter and focus
-   - no eyebrow labels, stat strips, icon tiles or numbered cards; every section has its own layout
+   - no eyebrow labels, stat strips or numbered cards; every section has its own layout
+   - Danny (Dec 2026): less text, more icons. Every block is a line icon + a few words + at most one short line.
+     Icons are lucide only (the sprite at the top of <body>), bare, in the text colour, never in a tile or a coloured disc
    - type: 14 / 16 / 19 / 24 / h2 / h1; weight 900 on h1 and h2 only
-   - motion: hero entrance in CSS, the hero's site scene is a looping film of the real animation, the phone changes screen with scroll (GSAP ScrollTrigger), smooth wheel scrolling (Lenis); nothing else moves.
+   - motion: hero entrance in CSS, the hero's site scene is a looping film of the real animation, the phone changes screen with scroll (GSAP ScrollTrigger), smooth wheel scrolling (Lenis),
+     and the one statement (.say) whose words light up as it is scrolled through; nothing else moves.
      Hover only on real pointers, buttons press, reduced motion keeps the colour changes and drops the movement. */
 :root{
   --bg:#0C151F; --alt:#14212E; --ink:#EDF2F7; --muted:#9AAABA; --dim:#8496A8; --line:rgba(190,210,235,.13);
@@ -53,6 +56,8 @@ h1,h2{font-weight:900;letter-spacing:.01em}
 h3{font-weight:700;font-size:19px;line-height:1.5}
 .nb{display:inline-block}
 .wrap{width:100%;max-width:calc(var(--w) + var(--pad)*2);margin:0 auto;padding:0 var(--pad)}
+.ic{width:24px;height:24px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.ic.big{width:40px;height:40px;stroke-width:1.5}
 a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;height:52px;padding:0 28px;border-radius:999px;font-weight:700;font-size:16px;white-space:nowrap;transition:transform .16s var(--ease),background-color .2s ease,border-color .2s ease}
@@ -86,7 +91,9 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
 .ln>span{display:block}
 .hero .sub{color:var(--muted);font-size:clamp(16px,1.35vw,18px);max-width:29em;margin-top:24px}
 .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:36px}
-.note{font-size:14px;color:var(--muted);margin-top:16px}
+.pts{list-style:none;padding:0;margin:32px 0 0;display:flex;flex-wrap:wrap;gap:12px 28px;color:#C9D3DD;font-size:14px;font-weight:700}
+.pts li{display:flex;align-items:center;gap:8px}
+.pts .ic{width:20px;height:20px;color:var(--muted)}
 .shot{position:absolute;left:50%;right:0;top:calc(68px + env(safe-area-inset-top) + 16px);bottom:40px;border-radius:20px 0 0 20px;overflow:hidden;border:1px solid var(--line);border-right:0;background:#A9CC84}
 .shot img,.shot video{width:100%;height:100%;object-fit:cover;object-position:44% 50%}
 .shot video{position:absolute;inset:0;opacity:0;transition:opacity .4s ease}
@@ -96,22 +103,32 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
 @keyframes settle{from{transform:scale(.98)}}
 .anim .ln>span{animation:up .7s var(--ease) both}
 .anim .ln:nth-child(2)>span{animation-delay:.08s}
-.anim .for,.anim .hero .sub,.anim .cta,.anim .note{animation:rise .52s var(--ease) both}
-.anim .hero .sub{animation-delay:.3s}.anim .cta{animation-delay:.36s}.anim .note{animation-delay:.41s}
+.anim .for,.anim .hero .sub,.anim .cta,.anim .pts{animation:rise .52s var(--ease) both}
+.anim .hero .sub{animation-delay:.3s}.anim .cta{animation-delay:.36s}.anim .pts{animation-delay:.41s}
 .anim .shot{animation:settle .9s var(--ease) both;transform-origin:0 50%}
 
 .sec{padding:144px 0 120px}
 .sec h2{font-size:clamp(28px,3.9vw,48px);line-height:1.3}
 
-/* the site manager's day: when, what is asked, how the app answers */
-.day{margin-top:56px}
-.ask{display:grid;grid-template-columns:120px minmax(0,5fr) minmax(0,6fr);gap:48px;padding:36px 0;border-top:1px solid var(--line)}
-.ask:last-child{border-bottom:1px solid var(--line)}
-.when{font-size:24px;font-weight:900;color:var(--accent);line-height:1.4}
-.q h3{font-size:24px;line-height:1.45}
-.q p{color:var(--muted);margin-top:8px}
-.a p{color:#C9D3DD}
-.a p+p{margin-top:12px}
+/* the site manager's day: three columns, each = who asks when (icon), the question, the answer in one line */
+.day{display:grid;grid-template-columns:repeat(3,1fr);margin-top:64px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.ask{padding:40px 40px 44px;border-left:1px solid var(--line)}
+.ask:first-child{border-left:0;padding-left:0}
+.ask:last-child{padding-right:0}
+.when{display:flex;align-items:center;gap:12px;font-size:16px;font-weight:700;color:var(--muted)}
+.when .ic{width:40px;height:40px;stroke-width:1.5;color:var(--accent)}
+.ask h3{font-size:clamp(21px,2vw,28px);font-weight:900;line-height:1.4;margin-top:28px}
+.ans{display:flex;gap:10px;color:#C9D3DD;margin-top:16px}
+.ans .ic{width:20px;height:20px;margin-top:4px;color:var(--muted)}
+
+/* the statement: one sentence, lit word by word while it is scrolled through */
+.say{padding:40px 0 152px}
+.say p{font-size:clamp(30px,5.6vw,76px);font-weight:900;line-height:1.28;letter-spacing:.01em;max-width:14em}
+.say .w{display:inline-block}
+.say .hi{color:var(--accent)}
+.say i{font-style:normal;transition:opacity .25s ease}
+.say.run i{opacity:.16}
+.say.run i.lit{opacity:1}
 
 /* chapters: four rows on the left, the phone on the right changes screen */
 .story{background:var(--alt);height:280svh}
@@ -119,8 +136,9 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
 .pin .wrap{display:grid;grid-template-columns:1fr 300px;gap:96px;align-items:center}
 .rows{margin-top:40px;display:grid}
 .row{padding:18px 0 18px 24px;border-left:2px solid var(--line);transition:border-color .25s ease}
-.row h3{color:#AEBBC8;transition:color .25s ease}
-.row p{color:var(--dim);max-width:33em;margin-top:4px;transition:color .25s ease}
+.row h3{display:flex;align-items:center;gap:12px;color:#AEBBC8;transition:color .25s ease}
+.row.on .ic{color:var(--accent)}
+.row p{color:var(--dim);margin:2px 0 0 36px;transition:color .25s ease}
 .row.on{border-left-color:var(--accent)}
 .row.on h3{color:var(--ink)}
 .row.on p{color:#C9D3DD}
@@ -130,34 +148,38 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
 .phone img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:0;transition:opacity 0s .3s}
 .phone img.on{opacity:1;z-index:1;transition:opacity .3s ease}
 
-/* features: two picture cards, two text cards, then plain rows */
+/* features: two picture cards, then a grid of icon points */
 .bento{display:grid;grid-template-columns:repeat(12,1fr);gap:24px;margin-top:64px}
-.cell{grid-column:span 6;background:var(--alt);border:1px solid var(--line);border-radius:20px;padding:32px;overflow:hidden;min-width:0}
+.cell{background:var(--alt);border:1px solid var(--line);border-radius:20px;padding:32px;overflow:hidden;min-width:0}
 .cell.a{grid-column:span 8}.cell.b{grid-column:span 4}
-.cell p{color:#C9D3DD;margin-top:8px;max-width:34em}
-.panel{height:336px;margin:32px -32px -32px;overflow:hidden;border-top:1px solid var(--line)}
+.cell h3{display:flex;align-items:center;gap:12px}
+.cell h3 .ic{color:var(--muted)}
+.cell p{color:#C9D3DD;margin:4px 0 0 36px}
+.panel{height:336px;margin:28px -32px -32px;overflow:hidden;border-top:1px solid var(--line)}
 .panel img{width:100%;height:100%;object-fit:cover;object-position:50% 100%}
 .cell.b .panel img{object-position:top}
-.feat{display:grid;grid-template-columns:1fr 1fr;gap:0 64px;margin-top:64px}
-.feat>div{display:grid;grid-template-columns:11em 1fr;gap:16px;padding:20px 0;border-bottom:1px solid var(--line)}
-.feat dt{font-weight:700}
-.feat dd{color:var(--muted)}
+.feat{list-style:none;padding:0;margin:72px 0 0;display:grid;grid-template-columns:repeat(4,1fr);gap:48px 32px}
+.feat li{display:flex;gap:14px;align-items:flex-start;min-width:0}
+.feat .ic{width:28px;height:28px;stroke-width:1.5;color:var(--ink);margin-top:1px}
+.feat b{display:block;font-weight:700;line-height:1.5}
+.feat span{display:block;color:var(--muted);font-size:14px;line-height:1.6;margin-top:2px}
 
 /* who: two open columns */
 .who{display:grid;grid-template-columns:1fr 1fr;gap:64px;margin-top:64px}
-.aud{border-top:2px solid var(--accent);padding-top:24px}
-.aud h3{font-size:24px}
-.aud>p{color:var(--muted);margin-top:8px}
-.aud ul{list-style:none;padding:0;margin:24px 0 0}
-.aud li{padding:14px 0;border-bottom:1px solid var(--line)}
+.aud{border-top:2px solid var(--accent);padding-top:28px}
+.aud>.ic{color:var(--ink)}
+.aud h3{font-size:24px;margin-top:16px}
+.aud ul{list-style:none;padding:0;margin:20px 0 0}
+.aud li{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.aud li .ic{width:20px;height:20px;color:var(--accent)}
 
 /* close + footer */
 .closing{background:var(--alt);padding:144px 0 calc(40px + env(safe-area-inset-bottom))}
-.flow{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:48px;margin-top:56px;counter-reset:f}
-.flow li{counter-increment:f;border-top:1px solid var(--line);padding-top:20px}
-.flow li::before{content:counter(f) ".";font-weight:700;color:var(--muted);margin-right:8px}
-.flow b{font-weight:700}
-.flow span{display:block;color:var(--muted);margin-top:6px}
+.flow{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:48px;margin-top:56px}
+.flow li{position:relative;border-top:1px solid var(--line);padding-top:28px}
+.flow li::after{content:"";position:absolute;top:-1px;left:0;width:40px;height:2px;background:var(--accent)}
+.flow b{display:block;font-weight:700;font-size:19px;margin-top:16px}
+.flow span{display:block;color:var(--muted);margin-top:2px}
 #contactList{display:flex;gap:16px;flex-wrap:wrap;margin-top:56px}
 #contactList .btn{flex:1 1 240px;height:80px;font-size:24px;border-radius:20px}
 .closing .tlink{display:inline-block;margin-top:20px;font-size:16px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(255,255,255,.3)}
@@ -171,30 +193,35 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
   .shot{position:relative;left:auto;right:auto;top:auto;bottom:auto;flex:1 1 220px;min-height:220px;margin:36px var(--pad) 0;border-radius:16px;border-right:1px solid var(--line)}
   .anim .shot{transform-origin:50% 50%}
   .sec{padding:96px 0 80px}
-  .day{margin-top:40px}
-  .ask{grid-template-columns:1fr;gap:12px;padding:28px 0}
-  .when{font-size:19px}
-  .q h3{font-size:21px}
-  .a{margin-top:4px}
+  .day{grid-template-columns:1fr;margin-top:40px}
+  .ask,.ask:first-child,.ask:last-child{padding:28px 0 30px;border-left:0;border-top:1px solid var(--line)}
+  .ask:first-child{border-top:0}
+  .ask h3{margin-top:16px}
+  .ans{margin-top:10px}
+  .say{padding:8px 0 96px}
   .closing{padding-top:96px}
   .story{height:auto}
   .pin{position:static;height:auto;min-height:0;padding:96px 0 80px;display:block}
   .pin .wrap{display:block}
   .phone{display:none}
-  .row{padding:0 0 0 20px;margin-top:40px;border-left-color:var(--line)}
-  .row:first-child{margin-top:0}
-  .row h3,.row.on h3{color:var(--ink)}
+  /* chapters become cards to swipe sideways: the screen on top, icon and words under it */
+  .rows{display:flex;gap:14px;margin:32px calc(var(--pad)*-1) 0;padding:0 var(--pad) 4px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 var(--pad);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .rows::-webkit-scrollbar{display:none}
+  .row,.row.on{flex:0 0 min(76%,300px);scroll-snap-align:start;display:flex;flex-direction:column;padding:0;border-left:0}
+  .row h3,.row.on h3{color:var(--ink);margin-top:16px}
+  .row .ic,.row.on .ic{color:var(--accent)}
   .row p,.row.on p{color:#C9D3DD}
-  .row.on{border-left-color:var(--line)}
-  .row img{display:block;width:100%;height:auto;max-width:340px;aspect-ratio:4/5;object-fit:cover;object-position:top;border-radius:16px;border:1px solid var(--line);margin-top:20px}
+  .row img{display:block;order:-1;width:100%;height:auto;aspect-ratio:390/600;object-fit:cover;object-position:top;border-radius:20px;border:1px solid var(--line)}
   .bento{gap:16px;margin-top:48px}
   .cell,.cell.a,.cell.b{grid-column:span 12;padding:24px}
   .panel{height:auto;aspect-ratio:16/10;margin:24px -24px -24px}
   .cell.b .panel{aspect-ratio:4/3}
-  .feat{grid-template-columns:1fr;margin-top:48px}
-  .feat>div{grid-template-columns:1fr;gap:4px}
+  .feat{grid-template-columns:1fr 1fr;gap:32px 20px;margin-top:48px}
   .who{grid-template-columns:1fr;gap:56px;margin-top:48px}
   .flow{grid-template-columns:1fr;gap:28px}
+  .flow li{display:grid;grid-template-columns:40px 1fr;column-gap:16px;padding-top:24px}
+  .flow li .ic{grid-row:span 2}
+  .flow b{margin-top:0}
   .legal{margin-top:72px}
 }
 @media (max-width:520px){
@@ -203,12 +230,16 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
   .links{gap:16px}
   .cta .btn{flex:1 1 100%}
   #contactList .btn{height:64px;font-size:19px}
+  .feat{gap:28px 14px}
+  .feat li{flex-direction:column;gap:8px}
 }
 @media (prefers-reduced-motion:reduce){.btn:active{transform:none}}
 </style>
 </head>
 <body>
 
+<!-- icons: lucide (ISC), one line set, drawn in the text colour -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-sunrise" viewBox="0 0 24 24"><path d="M12 2v8"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="m8 6 4-4 4 4"/><path d="M16 18a4 4 0 0 0-8 0"/></symbol><symbol id="i-moon-star" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9"/><path d="M20 3v4"/><path d="M22 5h-4"/></symbol><symbol id="i-message-circle-question" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol><symbol id="i-clipboard-pen-line" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-.5"/><path d="M16 4h2a2 2 0 0 1 1.73 1"/><path d="M8 18h1"/><path d="M21.378 12.626a1 1 0 0 0-3.004-3.004l-4.01 4.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></symbol><symbol id="i-list-checks" viewBox="0 0 24 24"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></symbol><symbol id="i-chart-gantt" viewBox="0 0 24 24"><path d="M10 6h8"/><path d="M12 16h6"/><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M8 11h7"/></symbol><symbol id="i-file-down" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></symbol><symbol id="i-cloud-rain" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/></symbol><symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol><symbol id="i-file-text" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol><symbol id="i-package" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"/><path d="m7.5 4.27 9 5.15"/></symbol><symbol id="i-map" viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></symbol><symbol id="i-building-2" viewBox="0 0 24 24"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></symbol><symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-key-round" viewBox="0 0 24 24"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></symbol><symbol id="i-hard-hat" viewBox="0 0 24 24"><path d="M10 10V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5"/><path d="M14 6a6 6 0 0 1 6 6v3"/><path d="M4 15v-3a6 6 0 0 1 6-6"/><rect x="2" y="15" width="20" height="4" rx="1"/></symbol><symbol id="i-paint-roller" viewBox="0 0 24 24"><rect width="16" height="6" x="2" y="2" rx="2"/><path d="M10 16v-2a2 2 0 0 1 2-2h8a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect width="4" height="6" x="8" y="16" rx="1"/></symbol><symbol id="i-message-circle" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol><symbol id="i-credit-card" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></symbol><symbol id="i-smartphone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></symbol><symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol><symbol id="i-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol><symbol id="i-clipboard-check" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol></svg>
 <header class="nav">
   <div class="wrap">
     <a class="brand" href="#top" aria-label="築跡 Buildprint"><img src="logo-icon.png" alt="" width="34" height="34">築跡<span>Buildprint</span></a>
@@ -228,12 +259,16 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
     <div class="hero-t">
       <p class="for">給營造廠與裝修公司的工地日報</p>
       <h1><span class="ln"><span>工地每天發生的事，</span></span><span class="ln"><span><em>一張日報</em>全部留下</span></span></h1>
-      <p class="sub">在手機上三分鐘填完日報。出工人數、機具、照片、進度自動整理成<span class="nb">週報和月報，</span>還能用 <span class="nb">3D 動畫</span>把工地的每一天重播給<span class="nb">業主和主管看。</span></p>
+      <p class="sub">手機三分鐘填完，<span class="nb">其他的自動整理好。</span></p>
       <div class="cta">
         <a class="btn pri" href="#start" data-cta>申請開通</a>
         <a class="btn ghost" href="app.html">已有帳號，登入</a>
       </div>
-      <p class="note">手機、平板、電腦的瀏覽器都能開。</p>
+      <ul class="pts">
+        <li><svg class="ic" aria-hidden="true"><use href="#i-smartphone"/></svg>手機填寫</li>
+        <li><svg class="ic" aria-hidden="true"><use href="#i-file-down"/></svg>週報月報</li>
+        <li><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg>3D 回放</li>
+      </ul>
     </div>
   </div>
   <div class="shot"><img src="product/img/hero.webp" width="1987" height="1010" alt="築跡的 3D 工地動畫：工人、怪手、吊車和卡車依照當天日報在工地裡施工" fetchpriority="high"><video id="heroVid" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video></div>
@@ -241,37 +276,41 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
 
 <section class="sec" id="why">
   <div class="wrap">
-    <h2><span class="nb">工地主任的一天，</span><span class="nb">三個最花時間的問題</span></h2>
+    <h2><span class="nb">工地主任每天</span><span class="nb">被問的三件事</span></h2>
     <div class="day">
       <article class="ask">
-        <p class="when">早上</p>
-        <div class="q"><h3>「今天有哪幾個工班進場？做什麼？」</h3><p>老闆一早就打來問。</p></div>
-        <div class="a"><p>前一天填好「明日工作事項」，隔天自動帶入今天的工班和人數。</p><p>老闆用「只能看」的帳號打開今日重點，哪些工班、幾個人、在哪一區做什麼都列在上面，不用再打電話問你。</p></div>
+        <p class="when"><svg class="ic" aria-hidden="true"><use href="#i-sunrise"/></svg>早上・老闆</p>
+        <h3>「今天哪些工班進場？」</h3>
+        <p class="ans"><svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg><span>今日重點都列好了，老闆自己看。</span></p>
       </article>
       <article class="ask">
-        <p class="when">下班</p>
-        <div class="q"><h3>「日報還沒打。」</h3><p>忙了一整天，還要花很多時間整理。</p></div>
-        <div class="a"><p>早上自動帶入的工班和工項不用重打，照欄位點選、補上照片就能存檔，天氣也自動帶入。</p><p>週報和月報直接從日報彙整，月底不用另外整理。</p></div>
+        <p class="when"><svg class="ic" aria-hidden="true"><use href="#i-moon-star"/></svg>下班・自己</p>
+        <h3>「日報還沒打。」</h3>
+        <p class="ans"><svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg><span>工班工項自動帶入，點選就存檔。</span></p>
       </article>
       <article class="ask">
-        <p class="when">隨時</p>
-        <div class="q"><h3>「現在進度怎麼樣？做到哪裡了？」</h3><p>業主想到就問。</p></div>
-        <div class="a"><p>給業主一組「只能看」的邀請碼，他自己打開就看到 3D 工地動畫、分區時程表和工程階段，知道現在做到哪裡。</p><p>需要正式文件時，選日期匯出週報或月報 PDF。</p></div>
+        <p class="when"><svg class="ic" aria-hidden="true"><use href="#i-message-circle-question"/></svg>隨時・業主</p>
+        <h3>「現在做到哪裡了？」</h3>
+        <p class="ans"><svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg><span>業主用「只能看」帳號看 3D 動畫。</span></p>
       </article>
     </div>
   </div>
+</section>
+
+<section class="say" id="say" aria-label="日報填一次。週報、月報、時程表、3D 動畫，全部自動產生。">
+  <div class="wrap"><p aria-hidden="true"><span class="w">日報填一次。</span><span class="w">週報、月報、</span><span class="w">時程表、3D 動畫，</span><span class="w hi">全部自動產生。</span></p></div>
 </section>
 
 <section class="story" id="story">
   <div class="pin">
     <div class="wrap">
       <div>
-        <h2 style="font-size:clamp(28px,3.4vw,44px);line-height:1.3"><span class="nb">填一次日報，</span><span class="nb">週報和月報自動彙整</span></h2>
+        <h2 style="font-size:clamp(28px,3.4vw,44px);line-height:1.3">從填寫到匯出，四個畫面</h2>
         <div class="rows">
-          <article class="row on"><h3>三分鐘填完今天的日報</h3><p>出工人數、機具、照片、材料進場、巡檢和注意事項，照著欄位點選。天氣依工地地點自動帶入。</p><img src="product/img/report.webp" alt="填寫日報畫面" loading="lazy" width="780" height="1688"></article>
-          <article class="row"><h3>今日重點：誰在場、做什麼</h3><p>主管和業主打開就看到今天的工作事項、進行狀態和落後工項。現場人員自己上下班打卡。</p><img src="product/img/today.webp" alt="今日重點畫面" loading="lazy" width="780" height="1688"></article>
-          <article class="row"><h3>分區時程表自動排好</h3><p>每天做了什麼，依分區排成時程表。哪一項做了幾天、哪一項還沒動，都列出來。</p><img src="product/img/plan.webp" alt="分區時程表畫面" loading="lazy" width="780" height="1688"></article>
-          <article class="row"><h3>週報、月報匯出 PDF</h3><p>直接從日報彙整：施作工項、出工與機具統計、下雨天數。選好日期就能下載。</p><img src="product/img/history.webp" alt="週報、月報與行政表單畫面" loading="lazy" width="780" height="1688"></article>
+          <article class="row on"><h3><svg class="ic" aria-hidden="true"><use href="#i-clipboard-pen-line"/></svg>三分鐘填完日報</h3><p>照欄位點選，天氣自動帶入。</p><img src="product/img/report.webp" alt="填寫日報畫面" loading="lazy" width="780" height="1688"></article>
+          <article class="row"><h3><svg class="ic" aria-hidden="true"><use href="#i-list-checks"/></svg>今日重點</h3><p>誰在場、做什麼，一眼看完。</p><img src="product/img/today.webp" alt="今日重點畫面" loading="lazy" width="780" height="1688"></article>
+          <article class="row"><h3><svg class="ic" aria-hidden="true"><use href="#i-chart-gantt"/></svg>分區時程表</h3><p>每個工項做了幾天，自動排好。</p><img src="product/img/plan.webp" alt="分區時程表畫面" loading="lazy" width="780" height="1688"></article>
+          <article class="row"><h3><svg class="ic" aria-hidden="true"><use href="#i-file-down"/></svg>週報、月報 PDF</h3><p>選好日期就下載。</p><img src="product/img/history.webp" alt="週報、月報與行政表單畫面" loading="lazy" width="780" height="1688"></article>
         </div>
       </div>
       <div class="phone" aria-hidden="true"><div class="scr" id="scr">
@@ -285,34 +324,36 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
   <div class="wrap">
     <h2>日報以外的功能</h2>
     <div class="bento">
-      <div class="cell a"><h3>日報和 3D 動畫雙向同步</h3><p>日報存好，工地就照著動起來。在動畫裡拖動機具、新增工班，日報跟著更新；改了日報，動畫也跟著變。</p>
+      <div class="cell a"><h3><svg class="ic" aria-hidden="true"><use href="#i-refresh-cw"/></svg>日報和 3D 動畫雙向同步</h3><p>改一邊，另一邊跟著變。</p>
         <div class="panel"><img src="product/img/edit.webp" alt="在 3D 工地動畫的編輯模式裡新增工班、機具和土方" loading="lazy" width="1600" height="787"></div></div>
-      <div class="cell b"><h3>依分區查每個工項</h3><p>同一份資料也能用清單查看。</p>
+      <div class="cell b"><h3><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>依分區查工項</h3><p>同一份資料，換成清單看。</p>
         <div class="panel"><img src="product/img/list.webp" alt="依分區列出工項的清單畫面" loading="lazy" width="780" height="1688"></div></div>
-      <div class="cell"><h3>天氣與下雨天數</h3><p>依工地地點自動記錄每天上午、下午的天氣和雨量。申請展延工期要算下雨天數時，資料已經在裡面。</p></div>
-      <div class="cell"><h3>收訊差的工地也能填</h3><p>可以加到手機主畫面，像 App 一樣開。沒有訊號時先填，連上網路後自動同步。</p></div>
     </div>
-    <dl class="feat">
-      <div><dt>出工與機具統計</dt><dd>各工種每天來幾個人、機具用了幾台，自動加總，對帳時直接查。</dd></div>
-      <div><dt>五種行政表單</dt><dd>會議紀錄、材料驗收單、工作聯絡單、變更申請單、點工簽收單。</dd></div>
-      <div><dt>混凝土澆置與材料進場</dt><dd>哪一天灌了哪裡、進了什麼料，都有日期和紀錄。</dd></div>
-      <div><dt>圖說與平面圖</dt><dd>建照圖、完成圖、立面圖放在一起；在平面圖上劃分區、地樑和柱位。</dd></div>
-      <div><dt>樓層進度</dt><dd>動畫裡的建築照工程階段一層一層蓋起來，拖時間軸回放任何一天。</dd></div>
-      <div><dt>多個工地</dt><dd>一個帳號管理多個工地，日報和圖說各自分開。</dd></div>
-      <div><dt>三種權限</dt><dd>管理員、可編輯、只能看。業主和主管可以只看不改。</dd></div>
-      <div><dt>邀請碼加入</dt><dd>把邀請碼給同事和業主，註冊後就進到你的工地。</dd></div>
-    </dl>
+    <ul class="feat">
+      <li><svg class="ic" aria-hidden="true"><use href="#i-cloud-rain"/></svg><div><b>天氣與下雨天數</b><span>自動記錄，展延有依據</span></div></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-wifi-off"/></svg><div><b>沒訊號也能填</b><span>連上網路自動同步</span></div></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><div><b>出工與機具統計</b><span>每天幾人、幾台，自動加總</span></div></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><div><b>上下班打卡</b><span>現場人員自己打卡</span></div></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-file-text"/></svg><div><b>五種行政表單</b><span>會議、驗收、聯絡、變更、點工</span></div></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-package"/></svg><div><b>材料進場與澆置</b><span>哪天進料、灌哪裡都有紀錄</span></div></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-clipboard-check"/></svg><div><b>品管與安全巡檢</b><span>巡檢結果跟著日報留存</span></div></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg><div><b>圖說與平面圖</b><span>建照圖、立面圖放在一起</span></div></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg><div><b>樓層進度</b><span>建築一層一層蓋起來</span></div></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-building-2"/></svg><div><b>多個工地</b><span>一個帳號隨時切換</span></div></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-shield-check"/></svg><div><b>三種權限</b><span>業主和主管只看不改</span></div></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-key-round"/></svg><div><b>邀請碼加入</b><span>給同事和業主一組碼</span></div></li>
+    </ul>
   </div>
 </section>
 
 <section class="sec" id="who" style="padding-top:24px">
   <div class="wrap">
-    <h2><span class="nb">營造廠和裝修公司</span><span class="nb">各自怎麼用</span></h2>
+    <h2>適合誰用</h2>
     <div class="who">
-      <div class="aud"><h3>營造廠、工地主任</h3><p>工種多、機具多、工期長，每天的事情都要記清楚。</p>
-        <ul><li>每天各工種出工和機具，月底對帳有依據</li><li>灌漿、進料、巡檢都有日期和紀錄</li><li>下雨天數自動累計，申請展延有資料</li><li>公司和業主從 3D 動畫看懂現場進度</li></ul></div>
-      <div class="aud"><h3>裝修公司、設計公司</h3><p>同時跑好幾個案場，人不可能每天都到。</p>
-        <ul><li>多個工地一個帳號，隨時切換查看</li><li>師傅用手機回報今天做了什麼、拍照上傳</li><li>變更申請單、點工簽收單留下紀錄</li><li>業主用「只能看」權限自己看進度</li></ul></div>
+      <div class="aud"><svg class="ic big" aria-hidden="true"><use href="#i-hard-hat"/></svg><h3>營造廠、工地主任</h3>
+        <ul><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>出工和機具，月底對帳有依據</li><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>灌漿、進料、巡檢都有紀錄</li><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>下雨天數自動累計</li><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>業主從 3D 動畫看懂進度</li></ul></div>
+      <div class="aud"><svg class="ic big" aria-hidden="true"><use href="#i-paint-roller"/></svg><h3>裝修公司、設計公司</h3>
+        <ul><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>多個案場，一個帳號</li><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>師傅用手機回報、拍照</li><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>變更單、點工單留下紀錄</li><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>業主自己打開看進度</li></ul></div>
     </div>
   </div>
 </section>
@@ -320,11 +361,11 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
 
 <footer class="closing" id="start">
   <div class="wrap">
-    <h2 style="font-size:clamp(28px,3.9vw,48px);line-height:1.3">三個步驟開通築跡</h2>
+    <h2 style="font-size:clamp(28px,3.9vw,48px);line-height:1.3">三個步驟開通</h2>
     <ol class="flow">
-      <li><b>聯絡我們</b><span>告訴我們公司和工地數量，取得方案與報價。</span></li>
-      <li><b>付款開通</b><span>完成付款後，我們為你的公司開通帳號。</span></li>
-      <li><b>用邀請碼登入</b><span>用邀請碼註冊，再分給同事和業主。</span></li>
+      <li><svg class="ic big" aria-hidden="true"><use href="#i-message-circle"/></svg><b>聯絡我們</b><span>取得方案與報價</span></li>
+      <li><svg class="ic big" aria-hidden="true"><use href="#i-credit-card"/></svg><b>付款開通</b><span>我們為你開通帳號</span></li>
+      <li><svg class="ic big" aria-hidden="true"><use href="#i-key-round"/></svg><b>用邀請碼登入</b><span>再分給同事和業主</span></li>
     </ol>
     <div id="contactList"></div>
     <a class="tlink" href="app.html">已有邀請碼，登入或註冊</a>
@@ -367,6 +408,11 @@ const CONTACT = { line:'', email:'', tel:'' };
   if(window.Lenis&&!still&&matchMedia('(hover:hover) and (pointer:fine)').matches){ const lenis=new Lenis({anchors:true}); lenis.on('scroll',ScrollTrigger.update); gsap.ticker.add(t=>lenis.raf(t*1000)); gsap.ticker.lagSmoothing(0); }
   // the phone shows the chapter the scroll has reached
   ScrollTrigger.create({trigger:'#story',start:'top top',end:'bottom bottom',onUpdate:t=>show(Math.min(rows.length-1,Math.floor(t.progress*rows.length)))});
+  // the statement lights up character by character between entering the screen and reaching its middle
+  const say=document.getElementById('say');
+  if(say&&!still){ const cs=[]; say.querySelectorAll('.w').forEach(w=>{ const t=w.textContent; w.textContent=''; for(const ch of t){ const i=document.createElement('i'); i.textContent=ch; w.appendChild(i); cs.push(i); } });
+    say.classList.add('run');
+    ScrollTrigger.create({trigger:say,start:'top 82%',end:'bottom 62%',onUpdate:t=>{ const n=Math.round(t.progress*cs.length); cs.forEach((c,k)=>c.classList.toggle('lit',k<n)); }}); }
   const shot=document.querySelector('.shot'); if(shot) shot.addEventListener('animationend',()=>ScrollTrigger.refresh(),{once:true});
 })();
 </script>
