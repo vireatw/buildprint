@@ -1,7 +1,7 @@
 {
  "name": "築跡 Buildprint",
  "short_name": "築跡",
- "start_url": "/",
+ "start_url": "/app.html",
  "display": "standalone",
  "background_color": "#14212E",
  "theme_color": "#14212E",
