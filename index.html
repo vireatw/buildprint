@@ -271,7 +271,7 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
       </ul>
     </div>
   </div>
-  <div class="shot"><img src="product/img/hero.webp" width="1987" height="1010" alt="築跡的 3D 工地動畫：工人、怪手、吊車和卡車依照當天日報在工地裡施工" fetchpriority="high"><video id="heroVid" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video></div>
+  <div class="shot"><img src="product/img/hero.webp?v=2" width="1988" height="1010" alt="築跡的 3D 工地動畫：八個工班和十二種機具依照當天日報在工地裡施工" fetchpriority="high"><video id="heroVid" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video></div>
 </section>
 
 <section class="sec" id="why">
@@ -377,7 +377,7 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
 /* The site scene plays as a silent 12 s loop recorded from the app's own 3D animation (demo data). The still picture stays underneath:
    it is what shows with reduced motion, in Low Power Mode, or until the film has loaded. The film stops while the hero is off screen. */
 (function(){ const v=document.getElementById('heroVid'); if(!v||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  v.src=innerWidth<=980?'product/img/hero-m.mp4':'product/img/hero.mp4';
+  v.src=innerWidth<=980?'product/img/hero-m.mp4?v=2':'product/img/hero.mp4?v=2';
   v.addEventListener('playing',()=>v.classList.add('on'),{once:true});
   const play=()=>{ const p=v.play(); if(p&&p.catch) p.catch(()=>{}); };
   if('IntersectionObserver' in window) new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting) play(); else v.pause(); }),{threshold:.1}).observe(v); else play();
