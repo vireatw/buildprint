@@ -4083,13 +4083,13 @@ function simBuild(r){
         let m=mode; if(m==='rebar'&&rng()<0.3) m='form';
         if(m==='strip') box(x-0.06,y-0.06,w+0.12,d+0.12,0.55,SC.ply,{ply:true,form:true,fill:'full',filled:true,strip:true,stripped:rng()<0.3,zn:z});   // 拆模: poured, boards still on; taken off one by one (stripStep)
         else if(m==='rebar') box(x,y,w,d,0.42,SC.rebar,{cage:true});
-        else if(m==='form') box(x-0.06,y-0.06,w+0.12,d+0.12,0.55,SC.ply,{ply:true});
+        else if(m==='form'){ const fl=/(灌漿|澆置|打設|混凝土|混泥土)/.test(z.doing+' '+z.txt)?'dyn':'empty'; box(x-0.06,y-0.06,w+0.12,d+0.12,0.55,SC.ply,{ply:true,form:true,fill:fl,filled:false,zn:z,cx:x+w/2,cy:y+d/2}); }   // open on top with the cage inside, filled only when it is poured (Danny, 2026-12-07)
         else box(x,y,w,d,0.45,m==='fresh'?SC.fresh:SC.concrete);
       };
       const th=0.36;
       ys.forEach(y=>{ for(let i=0;i<xs.length-1;i++) seg(xs[i]+th/2,y-th/2,xs[i+1]-xs[i]-th,th); });
       xs.forEach(x=>{ for(let i=0;i<ys.length-1;i++) seg(x-th/2,ys[i]+th/2,th,ys[i+1]-ys[i]-th); });
-      xs.forEach(x=>ys.forEach(y=>box(x-0.3,y-0.3,0.6,0.6,0.62,mode==='rebar'?SC.rebar:SC.fresh,{cage:mode==='rebar'})));
+      xs.forEach(x=>ys.forEach(y=>{ if(mode==='form'){ const fl=/(灌漿|澆置|打設|混凝土|混泥土)/.test(z.doing+' '+z.txt)?'dyn':'empty'; box(x-0.3,y-0.3,0.6,0.6,0.62,SC.ply,{ply:true,form:true,fill:fl,filled:false,zn:z,cx:x,cy:y}); } else box(x-0.3,y-0.3,0.6,0.6,0.62,mode==='rebar'?SC.rebar:SC.fresh,{cage:mode==='rebar'}); }));
       z.beamXs=xs; z.beamYs=ys;
     } else if(z.tasks.length && !realBeams){
       for(let i=0;i<3;i++) box(z.x+0.4+rng()*(z.w-1.4),z.y+0.4+rng()*(z.h-1.4),0.7,0.6,0.35+rng()*0.3,i%2?SC.ply:SC.concrete);
