@@ -98,6 +98,9 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
 .shot img,.shot video{width:100%;height:100%;object-fit:cover;object-position:44% 50%}
 .shot video{position:absolute;inset:0;opacity:0;transition:opacity .4s ease}
 .shot video.on{opacity:1}
+.cap{position:absolute;left:16px;bottom:16px;display:flex;align-items:center;gap:10px;height:40px;padding:0 16px;border-radius:999px;background:rgba(12,21,31,.88);font-size:14px;line-height:1;transition:opacity .25s ease}
+.cap b{font-weight:700}.cap span{color:var(--muted)}
+.cap.sw{opacity:0}
 @keyframes up{from{transform:translateY(105%)}}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}}
 @keyframes settle{from{transform:scale(.98)}}
@@ -271,7 +274,7 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
       </ul>
     </div>
   </div>
-  <div class="shot"><img src="product/img/hero.webp?v=2" width="1988" height="1010" alt="築跡的 3D 工地動畫：八個工班和十二種機具依照當天日報在工地裡施工" fetchpriority="high"><video id="heroVid" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video></div>
+  <div class="shot"><img src="product/img/hero.webp?v=3" width="1988" height="1010" alt="築跡的 3D 工地動畫：從開挖、綁筋模板、灌漿、回填到二樓鋼構，每個階段的工班和機具依照當天日報施工" fetchpriority="high"><video id="heroVid" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video><p class="cap" id="heroCap" aria-hidden="true"><b>開挖</b><span>怪手、土車</span></p></div>
 </section>
 
 <section class="sec" id="why">
@@ -374,11 +377,14 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
 </footer>
 
 <script>
-/* The site scene plays as a silent 12 s loop recorded from the app's own 3D animation (demo data). The still picture stays underneath:
+/* The site scene plays as a silent 15 s loop (five scenes) recorded from the app's own 3D animation (demo data). The still picture stays underneath:
    it is what shows with reduced motion, in Low Power Mode, or until the film has loaded. The film stops while the hero is off screen. */
 (function(){ const v=document.getElementById('heroVid'); if(!v||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  v.src=innerWidth<=980?'product/img/hero-m.mp4?v=2':'product/img/hero.mp4?v=2';
+  v.src=innerWidth<=980?'product/img/hero-m.mp4?v=3':'product/img/hero.mp4?v=3';
   v.addEventListener('playing',()=>v.classList.add('on'),{once:true});
+  // five scenes of 3 s each, in building order; the label under the film names the stage and its machines
+  const cap=document.getElementById('heroCap'), SC=[['開挖','怪手、土車'],['綁筋、模板','吊卡車、堆高機'],['灌漿','預拌車、泵浦車'],['回填','怪手、山貓、壓路機'],['二樓鋼構','吊車、高空作業車']]; let ci=0;
+  v.addEventListener('timeupdate',()=>{ const i=Math.min(SC.length-1,Math.floor(v.currentTime/3)); if(i===ci||!cap) return; ci=i; cap.classList.add('sw'); setTimeout(()=>{ cap.firstChild.textContent=SC[i][0]; cap.lastChild.textContent=SC[i][1]; cap.classList.remove('sw'); },200); });
   const play=()=>{ const p=v.play(); if(p&&p.catch) p.catch(()=>{}); };
   if('IntersectionObserver' in window) new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting) play(); else v.pause(); }),{threshold:.1}).observe(v); else play();
 })();
