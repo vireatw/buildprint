@@ -33,7 +33,7 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentEle
    - three flat grounds, no glows, gradients, glass or shadows at rest; yellow only on the main button, the h1 accent, the active chapter and focus
    - no eyebrow labels, stat strips, icon tiles or numbered cards; every section has its own layout
    - type: 14 / 16 / 19 / 24 / h2 / h1; weight 900 on h1 and h2 only
-   - motion: hero entrance in CSS, the phone changes screen with scroll (GSAP ScrollTrigger), smooth wheel scrolling (Lenis); nothing else moves.
+   - motion: hero entrance in CSS, the hero's site scene is a looping film of the real animation, the phone changes screen with scroll (GSAP ScrollTrigger), smooth wheel scrolling (Lenis); nothing else moves.
      Hover only on real pointers, buttons press, reduced motion keeps the colour changes and drops the movement. */
 :root{
   --bg:#0C151F; --alt:#14212E; --ink:#EDF2F7; --muted:#9AAABA; --dim:#8496A8; --line:rgba(190,210,235,.13);
@@ -88,7 +88,9 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
 .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:36px}
 .note{font-size:14px;color:var(--muted);margin-top:16px}
 .shot{position:absolute;left:50%;right:0;top:calc(68px + env(safe-area-inset-top) + 16px);bottom:40px;border-radius:20px 0 0 20px;overflow:hidden;border:1px solid var(--line);border-right:0;background:#A9CC84}
-.shot img{width:100%;height:100%;object-fit:cover;object-position:44% 50%}
+.shot img,.shot video{width:100%;height:100%;object-fit:cover;object-position:44% 50%}
+.shot video{position:absolute;inset:0;opacity:0;transition:opacity .4s ease}
+.shot video.on{opacity:1}
 @keyframes up{from{transform:translateY(105%)}}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}}
 @keyframes settle{from{transform:scale(.98)}}
@@ -234,7 +236,7 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
       <p class="note">手機、平板、電腦的瀏覽器都能開。</p>
     </div>
   </div>
-  <div class="shot"><img src="product/img/hero.webp" width="1987" height="1010" alt="築跡的 3D 工地動畫：工人、怪手、吊車和卡車依照當天日報在工地裡施工" fetchpriority="high"></div>
+  <div class="shot"><img src="product/img/hero.webp" width="1987" height="1010" alt="築跡的 3D 工地動畫：工人、怪手、吊車和卡車依照當天日報在工地裡施工" fetchpriority="high"><video id="heroVid" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video></div>
 </section>
 
 <section class="sec" id="why">
@@ -330,6 +332,16 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
   </div>
 </footer>
 
+<script>
+/* The site scene plays as a silent 12 s loop recorded from the app's own 3D animation (demo data). The still picture stays underneath:
+   it is what shows with reduced motion, in Low Power Mode, or until the film has loaded. The film stops while the hero is off screen. */
+(function(){ const v=document.getElementById('heroVid'); if(!v||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  v.src=innerWidth<=980?'product/img/hero-m.mp4':'product/img/hero.mp4';
+  v.addEventListener('playing',()=>v.classList.add('on'),{once:true});
+  const play=()=>{ const p=v.play(); if(p&&p.catch) p.catch(()=>{}); };
+  if('IntersectionObserver' in window) new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting) play(); else v.pause(); }),{threshold:.1}).observe(v); else play();
+})();
+</script>
 <script src="vendor/gsap.min.js"></script>
 <script src="vendor/ScrollTrigger.min.js"></script>
 <script src="vendor/lenis.min.js"></script>
