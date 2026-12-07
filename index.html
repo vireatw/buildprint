@@ -274,7 +274,7 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
       </ul>
     </div>
   </div>
-  <div class="shot"><img src="product/img/hero.webp?v=4" width="1988" height="1010" alt="築跡的 3D 工地動畫：從開挖、綁筋模板、灌漿、回填到二樓鋼構，每個階段的工班和機具依照當天日報施工" fetchpriority="high"><video id="heroVid" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video><p class="cap" id="heroCap" aria-hidden="true"><b>開挖</b><span>怪手、土車</span></p></div>
+  <div class="shot"><img src="product/img/hero.webp?v=5" width="1988" height="1010" alt="築跡的 3D 工地動畫：從開挖、綁筋模板、灌漿、回填到二樓鋼構，每個階段的工班和機具依照當天日報施工" fetchpriority="high"><video id="heroVid" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video><p class="cap" id="heroCap" aria-hidden="true"><b>開挖</b><span>怪手、土車</span></p></div>
 </section>
 
 <section class="sec" id="why">
@@ -380,7 +380,7 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
 /* The site scene plays as a silent 15 s loop (five scenes) recorded from the app's own 3D animation (demo data). The still picture stays underneath:
    it is what shows with reduced motion, in Low Power Mode, or until the film has loaded. The film stops while the hero is off screen. */
 (function(){ const v=document.getElementById('heroVid'); if(!v||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  v.src=innerWidth<=980?'product/img/hero-m.mp4?v=4':'product/img/hero.mp4?v=4';
+  v.src=innerWidth<=980?'product/img/hero-m.mp4?v=5':'product/img/hero.mp4?v=5';
   v.addEventListener('playing',()=>v.classList.add('on'),{once:true});
   // five scenes of 3 s each, in building order; the label under the film names the stage and its machines
   const cap=document.getElementById('heroCap'), SC=[['開挖','怪手、土車'],['綁筋、模板','吊卡車、堆高機'],['灌漿','預拌車、泵浦車'],['回填','怪手、山貓、壓路機'],['二樓鋼構','吊車、高空作業車']]; let ci=0;

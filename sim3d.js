@@ -349,7 +349,7 @@ export function create(){
         const mk=new T.Mesh(new T.ShapeGeometry(shapeOf(P)),new T.MeshBasicMaterial({colorWrite:false,depthWrite:false,stencilWrite:true,stencilRef:1,stencilFunc:T.AlwaysStencilFunc,stencilZPass:T.ReplaceStencilOp})); mk.rotation.x=-Math.PI/2; mk.position.y=0.012; mk.renderOrder=-10; stat.add(mk);
         stat.add(flat(P,'#CDBD9A',-z.pit+0.004));
         P.forEach((a,i)=>{ const b=P[(i+1)%P.length], ex=b.x-a.x, ey=b.y-a.y, L=Math.hypot(ex,ey)||1, n=Math.max(1,Math.ceil(L/0.5)), ry=-Math.atan2(ey,ex);
-          for(let k=0;k<n;k++){ const mx=a.x+ex*(k+0.5)/n, my=a.y+ey*(k+0.5)/n; if(pits.some(o=>o!==z&&inPoly(PP(o),mx,my))) continue; const l=L/n+0.004;
+          for(let k=0;k<n;k++){ const mx=a.x+ex*(k+0.5)/n, my=a.y+ey*(k+0.5)/n; const ox=-ey/L*0.04, oy=ex/L*0.04, sg=inPoly(P,mx+ox,my+oy)?-1:1, qx=mx+ox*sg, qy=my+oy*sg; if(pits.some(o=>o!==z&&inPoly(PP(o),qx,qy))) continue; const l=L/n+0.004;   /* a wall is left out only where the ground just outside it is dug too (two pits sharing an edge line used to drop both walls: a gap) */
             const w=mesh(new T.PlaneGeometry(l,z.pit),M('#B39A6E',{side:T.DoubleSide})); w.position.set(mx,-z.pit/2,my); w.rotation.y=ry; stat.add(w); const lip=B(l,0.03,0.06,'#C7B48A',mx,0.0,my); lip.rotation.y=ry; lip.castShadow=false; stat.add(lip); } }); });
       const gm=mesh(new T.ShapeGeometry(shapeOf(BND)),cut(new T.MeshLambertMaterial({color:'#DCCFB2'})),false); gm.rotation.x=-Math.PI/2; gm.position.y=0.012; gm.receiveShadow=true; stat.add(gm);
       // the grass round the site: a sheet with the site cut out of it (and the dug zones masked), in place of the big plane, which would show through the holes
