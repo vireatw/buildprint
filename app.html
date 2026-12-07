@@ -1524,8 +1524,10 @@ function demoData(){
   const site={name:'○○住宅新建工程（範例）',addr:'地下 2 層、地上 12 層 RC 住宅 · 台北市（範例）',start:addDays(TODAY,-94),end:addDays(TODAY,512),
     trades:TRADES_DEFAULT.slice(),
     drawing:{src:DEMO_PLAN,name:'基礎平面圖 S-101'},
-    zones:[{id:z.A,name:'A區',x:.11,y:.147,w:.38,h:.603},{id:z.B,name:'B區',x:.49,y:.147,w:.36,h:.603},{id:z.S,name:'材料堆置區',x:.88,y:.157,w:.08,h:.335},{id:z.G,name:'大門出入口',x:.88,y:.583,w:.08,h:.29}],
+    zones:[{id:z.A,name:'A區',x:.11,y:.147,w:.38,h:.52},{id:z.B,name:'B區',x:.49,y:.147,w:.36,h:.52},{id:z.S,name:'材料堆置區',x:.88,y:.157,w:.08,h:.335},{id:z.G,name:'大門出入口',x:.88,y:.583,w:.08,h:.29}],
     stages:STAGE_DEFAULT.map((n,i)=>({id:'s'+i,name:n,status:i<3?'done':i===3?'doing':'upcoming'}))};
+  // 地樑: one connected grid across A區 and B區 (Danny, 2026-12-07), so the demo is dug out first and built like a real traced site
+  { const X=[.14,.255,.37,.49,.60,.71,.82], Y=[.19,.34,.49,.63]; site.beams=[]; Y.forEach(y=>site.beams.push({x1:X[0],y1:y,x2:X[X.length-1],y2:y})); X.forEach(x=>site.beams.push({x1:x,y1:Y[0],x2:x,y2:Y[Y.length-1]})); }
   const T=(text,zone,status)=>({id:uid(),text,zone:zone||'',status});
   const R={};
   const add=(off,weather,workers,tasks,issues)=>{const d=addDays(TODAY,off);R[d]={date:d,weather,workers,tasks,issues,photos:[],at:null,by:null};};
