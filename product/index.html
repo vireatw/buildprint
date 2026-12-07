@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>築跡 Buildprint｜工地日報與 3D 工地動畫</title>
+<meta name="description" content="築跡 Buildprint：在手機上三分鐘填完工地日報，出工、機具、照片、進度自動整理成週報月報，還能用 3D 工地動畫回放每一天。給營造廠與裝修公司。">
+<meta property="og:title" content="築跡 Buildprint｜工地日報與 3D 工地動畫">
+<meta property="og:description" content="三分鐘填完日報，週報月報自動彙整，3D 動畫回放工地的每一天。">
+<meta property="og:image" content="https://buildprint.tw/product/img/hero.webp">
+<meta name="theme-color" content="#0A121C">
+<link rel="icon" href="../favicon.ico?v=5" sizes="any">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png?v=5">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../vendor/lenis.css">
+<style>
+/* Product page. Motion: GSAP + ScrollTrigger + SplitText, smooth scrolling: Lenis (both in /vendor).
+   Split-text headline, spotlight cards, shiny label and count-up follow the React Bits components of the same names, rewritten without React. */
+:root{
+  --bg:#0A121C; --bg2:#0E1926; --panel:#111F2E; --ink:#EDF2F7; --muted:#9AAABA; --line:rgba(255,255,255,.09);
+  --accent:#F5B700; --accent-ink:#1E1700; --blue:#3B7BFF;
+  --display:"Barlow Condensed","Arial Narrow",sans-serif;
+  --body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --w:1160px; --pad:24px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 var(--body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{display:block;max-width:100%;height:auto}
+a{color:inherit;text-decoration:none}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-weight:900;line-height:1.25;letter-spacing:.01em;text-wrap:balance}
+p{text-wrap:pretty}
+.wrap{width:100%;max-width:calc(var(--w) + var(--pad)*2);margin:0 auto;padding:0 var(--pad)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
+
+/* nav */
+.nav{position:fixed;inset:0 0 auto 0;z-index:50;transition:background .3s,border-color .3s,backdrop-filter .3s;border-bottom:1px solid transparent;padding-top:env(safe-area-inset-top)}
+.nav.on{background:rgba(10,18,28,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-color:var(--line)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:18px;letter-spacing:.04em}
+.brand img{width:34px;height:34px;border-radius:8px}
+.brand span{font:700 15px/1 var(--display);letter-spacing:.12em;color:var(--muted);text-transform:uppercase;margin-left:2px}
+.links{display:flex;align-items:center;gap:28px;font-size:14.5px;color:var(--muted)}
+.links a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 24px;border-radius:999px;font-weight:700;font-size:15.5px;white-space:nowrap;transition:transform .2s,background .2s,border-color .2s,box-shadow .2s}
+.btn.pri{background:var(--accent);color:var(--accent-ink);box-shadow:0 8px 28px rgba(245,183,0,.22)}
+.btn.pri:hover{transform:translateY(-2px);box-shadow:0 12px 34px rgba(245,183,0,.32)}
+.btn.ghost{border:1px solid rgba(255,255,255,.2);color:var(--ink)}
+.btn.ghost:hover{border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.05)}
+.btn.sm{height:38px;padding:0 18px;font-size:14px}
+.btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* hero */
+.hero{position:relative;padding:calc(132px + env(safe-area-inset-top)) 0 0;text-align:center;overflow:hidden}
+.grid-bg{position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(rgba(120,170,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(120,170,255,.07) 1px,transparent 1px),linear-gradient(rgba(120,170,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(120,170,255,.035) 1px,transparent 1px);
+  background-size:120px 120px,120px 120px,24px 24px,24px 24px;
+  -webkit-mask-image:radial-gradient(ellipse 75% 62% at 50% 28%,#000 30%,transparent 78%);mask-image:radial-gradient(ellipse 75% 62% at 50% 28%,#000 30%,transparent 78%)}
+.glow{position:absolute;left:50%;top:-220px;width:1100px;height:720px;transform:translateX(-50%);pointer-events:none;background:radial-gradient(closest-side,rgba(59,123,255,.28),transparent 70%),radial-gradient(closest-side at 68% 60%,rgba(245,183,0,.13),transparent 70%)}
+.hero .wrap{position:relative}
+.tag{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:13.5px;font-weight:500}
+.tag i{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(245,183,0,.18)}
+.shiny{color:#b8c6d4;background:linear-gradient(110deg,#9fb0c0 35%,#fff 50%,#9fb0c0 65%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shine 4.5s linear infinite}
+@keyframes shine{from{background-position:120% 0}to{background-position:-120% 0}}
+.hero h1{font-size:clamp(34px,6.4vw,76px);line-height:1.16;margin:26px auto 0;max-width:15em}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero .sub{font-size:clamp(16px,1.6vw,19px);color:var(--muted);max-width:34em;margin:24px auto 0}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:36px}
+.note{font-size:13px;color:#738494;margin-top:16px}
+.stage{position:relative;margin:56px auto 0;max-width:1120px;perspective:1600px}
+.frame{border-radius:18px;border:1px solid rgba(255,255,255,.14);background:#0d1722;padding:10px;box-shadow:0 40px 120px rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.4);transform-origin:50% 0;will-change:transform}
+.frame .bar{display:flex;gap:7px;padding:4px 6px 12px}
+.frame .bar b{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.16)}
+.frame img{border-radius:10px;width:100%;aspect-ratio:1987/1010;object-fit:cover}
+.stage::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:34%;background:linear-gradient(transparent,var(--bg));pointer-events:none}
+
+/* sections */
+section{position:relative}
+.sec{padding:120px 0}
+.kicker{font:700 14px/1 var(--display);letter-spacing:.22em;text-transform:uppercase;color:var(--accent)}
+.sec h2{font-size:clamp(28px,4.2vw,50px);margin-top:16px;max-width:16em}
+.lead{color:var(--muted);font-size:clamp(16px,1.5vw,18px);max-width:36em;margin-top:18px}
+.center{text-align:center}.center h2,.center .lead{margin-left:auto;margin-right:auto}
+
+/* pains */
+.pains{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:56px}
+.pain{padding:28px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01))}
+.pain .q{font-size:19px;font-weight:700;line-height:1.5}
+.pain .a{color:var(--muted);font-size:15px;margin-top:12px}
+.pain .n{font:700 14px/1 var(--display);letter-spacing:.18em;color:#5f7183;margin-bottom:18px}
+
+/* story (sticky phone) */
+.story{background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.story-grid{display:grid;grid-template-columns:1fr 380px;gap:80px;align-items:start;margin-top:40px}
+.steps{padding-bottom:8vh}
+.step{min-height:78vh;display:flex;flex-direction:column;justify-content:center;opacity:.42;transition:opacity .4s}
+.step.on{opacity:1}
+.step .num{font:700 15px/1 var(--display);letter-spacing:.2em;color:var(--accent)}
+.step h3{font-size:clamp(24px,3vw,36px);margin-top:14px}
+.step p{color:var(--muted);margin-top:14px;max-width:30em}
+.step ul{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:10px}
+.step li{display:flex;gap:10px;align-items:flex-start;font-size:15.5px}
+.step li::before{content:"";flex:none;width:18px;height:18px;margin-top:5px;border-radius:50%;background:rgba(245,183,0,.14) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M5 9.4l2.6 2.6L13 6.6' fill='none' stroke='%23F5B700' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px}
+.step .inline{display:none}
+.sticky{position:sticky;top:calc(50vh - 350px);height:700px;display:flex;align-items:center;justify-content:center}
+.phone{position:relative;width:324px;aspect-ratio:390/844;border-radius:46px;background:#05090f;padding:10px;border:1px solid rgba(255,255,255,.16);box-shadow:0 40px 100px rgba(0,0,0,.55),inset 0 0 0 2px rgba(255,255,255,.04)}
+.phone .scr{position:relative;width:100%;height:100%;border-radius:37px;overflow:hidden;background:#101a26}
+.phone img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:0;transition:opacity .5s}
+.phone img.on{opacity:1}
+.phone::before{content:"";position:absolute;z-index:2;left:50%;top:20px;width:86px;height:24px;border-radius:14px;background:#05090f;transform:translateX(-50%)}
+.halo{position:absolute;width:520px;height:520px;border-radius:50%;background:radial-gradient(closest-side,rgba(59,123,255,.22),transparent);pointer-events:none}
+
+/* features */
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:56px}
+.card{position:relative;overflow:hidden;padding:28px;border-radius:18px;border:1px solid var(--line);background:var(--panel);--mx:50%;--my:50%}
+.card::before{content:"";position:absolute;inset:0;background:radial-gradient(340px circle at var(--mx) var(--my),rgba(245,183,0,.13),transparent 62%);opacity:0;transition:opacity .35s;pointer-events:none}
+.card:hover::before{opacity:1}
+.card:hover{border-color:rgba(245,183,0,.28)}
+.card .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgba(245,183,0,.1);border:1px solid rgba(245,183,0,.22)}
+.card .ic svg{width:22px;height:22px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.card h3{font-size:19px;margin-top:20px}
+.card p{color:var(--muted);font-size:15px;margin-top:10px;line-height:1.7}
+.card.wide{grid-column:span 2}
+
+/* numbers */
+.nums{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:22px;overflow:hidden;margin-top:56px;background:var(--panel)}
+.num{padding:36px 24px;text-align:center;border-left:1px solid var(--line)}
+.num:first-child{border-left:0}
+.num b{display:block;font:700 clamp(48px,6vw,76px)/1 var(--display);color:var(--ink);font-variant-numeric:tabular-nums}
+.num b small{font-size:.42em;color:var(--accent);margin-left:4px;font-family:var(--body);font-weight:700}
+.num span{display:block;color:var(--muted);font-size:14.5px;margin-top:12px}
+
+/* who */
+.who{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:56px}
+.aud{padding:36px;border-radius:22px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(59,123,255,.1),rgba(255,255,255,.015) 55%)}
+.aud.b{background:linear-gradient(160deg,rgba(245,183,0,.1),rgba(255,255,255,.015) 55%)}
+.aud h3{font-size:24px}
+.aud p{color:var(--muted);margin-top:10px}
+.aud ul{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:12px}
+.aud li{padding-left:18px;position:relative;font-size:15.5px}
+.aud li::before{content:"";position:absolute;left:0;top:.72em;width:7px;height:7px;border-radius:2px;background:var(--accent)}
+
+/* start */
+.start{background:var(--bg2);border-top:1px solid var(--line)}
+.flow{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:56px;counter-reset:f}
+.fl{position:relative;padding:30px 28px;border-radius:18px;border:1px solid var(--line);background:var(--panel);text-align:left}
+.fl::before{counter-increment:f;content:"0" counter(f);font:700 44px/1 var(--display);color:rgba(245,183,0,.9)}
+.fl h3{font-size:19px;margin-top:16px}
+.fl p{color:var(--muted);font-size:15px;margin-top:8px}
+.box{margin:56px auto 0;max-width:760px;padding:44px 32px;border-radius:26px;text-align:center;border:1px solid rgba(245,183,0,.3);background:radial-gradient(120% 140% at 50% 0%,rgba(245,183,0,.13),rgba(17,31,46,.9) 60%)}
+.box h3{font-size:clamp(22px,3vw,30px)}
+.box p{color:var(--muted);margin-top:12px}
+.box .cta{margin-top:28px}
+#contactList{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:28px}
+footer{border-top:1px solid var(--line);padding:36px 0 calc(36px + env(safe-area-inset-bottom));color:#6f8192;font-size:13.5px}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
+
+@media (max-width:980px){
+  .links a:not(.btn){display:none}
+  .pains,.cards,.flow{grid-template-columns:1fr}
+  .card.wide{grid-column:auto}
+  .nums{grid-template-columns:1fr 1fr}
+  .num:nth-child(3){border-left:0}.num:nth-child(n+3){border-top:1px solid var(--line)}
+  .who{grid-template-columns:1fr}
+  .story-grid{grid-template-columns:1fr;gap:0}
+  .sticky{display:none}
+  .step{min-height:0;opacity:1;padding:36px 0;border-top:1px solid var(--line)}
+  .step:first-child{border-top:0;padding-top:8px}
+  .steps{padding-bottom:0}
+  .step .inline{display:block;margin:28px auto 0;width:min(280px,78%);border-radius:30px;border:8px solid #05090f;box-shadow:0 24px 60px rgba(0,0,0,.5);aspect-ratio:390/760;object-fit:cover;object-position:top}
+  .sec{padding:84px 0}
+  .hero{padding-top:calc(112px + env(safe-area-inset-top))}
+  .stage{margin-top:52px}
+  .frame{padding:6px;border-radius:12px}.frame .bar{padding:3px 4px 7px}.frame .bar b{width:7px;height:7px}.frame img{border-radius:7px}
+}
+@media (max-width:520px){
+  :root{--pad:20px}
+  .cta .btn{flex:1 1 100%}
+  .brand span{display:none}
+  .aud,.pain,.card,.fl{padding:24px}
+}
+@media (prefers-reduced-motion:reduce){.shiny{animation:none}.btn{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="築跡 Buildprint"><img src="../logo-icon.png" alt="" width="34" height="34">築跡<span>Buildprint</span></a>
+    <nav class="links" aria-label="頁面導覽">
+      <a href="#story">怎麼運作</a>
+      <a href="#features">功能</a>
+      <a href="#who">適合誰</a>
+      <a href="#start">開始使用</a>
+      <a class="btn ghost sm" href="../">登入</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+<section class="hero">
+  <div class="grid-bg" aria-hidden="true"></div><div class="glow" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="tag"><i></i><span class="shiny">給營造廠與裝修公司的工地日報</span></div>
+    <h1 id="h1">工地每天發生的事，<br><em>一張日報</em>全部留下。</h1>
+    <p class="sub">在手機上三分鐘填完日報。出工人數、機具、照片、進度自動整理成週報和月報，還能用 3D 動畫把工地的每一天重播給業主和主管看。</p>
+    <div class="cta">
+      <a class="btn pri" href="#start">申請開通<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="btn ghost" href="../">已有帳號，登入</a>
+    </div>
+    <p class="note">不用安裝 App，手機、平板、電腦打開瀏覽器就能用。</p>
+    <div class="stage">
+      <div class="frame" id="frame">
+        <div class="bar" aria-hidden="true"><b></b><b></b><b></b></div>
+        <img src="img/hero.webp" width="1987" height="1010" alt="築跡的 3D 工地動畫：工人、怪手、吊車和卡車依照當天日報在工地裡施工" fetchpriority="high">
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="why">
+  <div class="wrap">
+    <p class="kicker">Why</p>
+    <h2 class="rv">工地的紀錄，不該散在 LINE 群組和紙本裡。</h2>
+    <p class="lead rv">每天都有人出工、材料進場、灌漿、巡檢。事情做了，但紀錄常常找不到。</p>
+    <div class="pains">
+      <div class="pain rv"><div class="n">01</div><p class="q">「上個月十五號到底來了幾個人？」</p><p class="a">日報寫在紙上或群組裡，要對帳、算點工的時候只能一頁一頁翻。</p></div>
+      <div class="pain rv"><div class="n">02</div><p class="q">「月底又要加班整理月報。」</p><p class="a">同樣的內容，日報寫一次，週報再打一次，月報又整理一次。</p></div>
+      <div class="pain rv"><div class="n">03</div><p class="q">「業主問進度，講半天還是講不清楚。」</p><p class="a">沒到現場的人，很難從文字和幾張照片想像工地現在的樣子。</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec story" id="story">
+  <div class="wrap">
+    <p class="kicker">How it works</p>
+    <h2 class="rv">填一次日報，其他的築跡幫你做完。</h2>
+    <div class="story-grid">
+      <div class="steps">
+        <article class="step on" data-i="0">
+          <div class="num">STEP 01</div>
+          <h3>三分鐘填完今天的日報</h3>
+          <p>照著欄位點一點就好，不用想格式。天氣會依工地地點自動帶入。</p>
+          <ul><li>各工種出工人數、機具台數，可分整日、上午、下午、晚上</li><li>每個工班和機具今天做什麼、在哪一區</li><li>現場照片、材料進場、品管與安全巡檢、注意事項</li><li>明日預定工項，隔天直接沿用</li></ul>
+          <img class="inline" src="img/report.webp" alt="填寫日報畫面" loading="lazy" width="780" height="1688">
+        </article>
+        <article class="step" data-i="1">
+          <div class="num">STEP 02</div>
+          <h3>今日重點，打開就看到</h3>
+          <p>主管和業主不用問，打開就知道今天誰在場、在做什麼、哪些工項進行中。</p>
+          <ul><li>今日工作事項與進行狀態</li><li>現場人員自己上下班打卡</li><li>工程階段、進度與落後工項一眼看完</li></ul>
+          <img class="inline" src="img/today.webp" alt="今日重點畫面" loading="lazy" width="780" height="1688">
+        </article>
+        <article class="step" data-i="2">
+          <div class="num">STEP 03</div>
+          <h3>3D 工地動畫，自動生成</h3>
+          <p>日報存好，工地就動起來：綁鋼筋、組模板、怪手開挖、吊車進料，都照你填的內容演出來。</p>
+          <ul><li>照你的平面圖畫出分區、地樑、柱位和圍籬</li><li>拖時間軸就能回放任何一天</li><li>建築照工程階段一層一層蓋起來</li></ul>
+          <img class="inline" src="img/island.webp" alt="3D 工地動畫畫面" loading="lazy" width="780" height="1688">
+        </article>
+        <article class="step" data-i="3">
+          <div class="num">STEP 04</div>
+          <h3>時程自己長出來</h3>
+          <p>每天做了什麼，會自動排成分區時程表。哪一項做了幾天、哪一項還沒動，不用另外畫。</p>
+          <ul><li>依分區列出每個工項的施作日期</li><li>同一份資料也能用清單方式查看</li></ul>
+          <img class="inline" src="img/plan.webp" alt="時程畫面" loading="lazy" width="780" height="1688">
+        </article>
+        <article class="step" data-i="4">
+          <div class="num">STEP 05</div>
+          <h3>週報、月報，一鍵 PDF</h3>
+          <p>週報和月報直接從日報彙整，不用再打一次。選好日期，按一下就能下載。</p>
+          <ul><li>本期施作工項、施工紀錄、下期預定</li><li>出工統計、機具統計、下雨天數</li><li>會議紀錄、材料驗收單、工作聯絡單、變更申請單、點工簽收單</li></ul>
+          <img class="inline" src="img/history.webp" alt="週報月報與行政表單畫面" loading="lazy" width="780" height="1688">
+        </article>
+      </div>
+      <div class="sticky" aria-hidden="true">
+        <div class="halo"></div>
+        <div class="phone"><div class="scr" id="scr">
+          <img class="on" src="img/report.webp" alt=""><img src="img/today.webp" alt="" loading="lazy"><img src="img/island.webp" alt="" loading="lazy"><img src="img/plan.webp" alt="" loading="lazy"><img src="img/history.webp" alt="" loading="lazy">
+        </div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="features">
+  <div class="wrap">
+    <p class="kicker">Features</p>
+    <h2 class="rv">工地每天用得到的，都在裡面。</h2>
+    <div class="cards">
+      <div class="card rv"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5-8 4.5-8-4.5z"/><path d="M4 7.5v5L12 17l8-4.5v-5"/><path d="M3 16.5l9 4.5 9-4.5"/></svg></div><h3>3D 工地動畫</h3><p>日報和動畫雙向同步。在動畫裡拖動機具、新增工班，日報會跟著更新；改了日報，動畫也跟著變。開挖、回填、進料、灌漿都看得到。</p></div>
+      <div class="card rv"><div class="ic"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h6"/></svg></div><h3>手機填日報</h3><p>出工、機具、照片、材料、巡檢、注意事項，分區收好，哪些欄位還沒填一眼看得到。</p></div>
+      <div class="card rv"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div><h3>出工與機具統計</h3><p>各工種每天來幾個人、機具用了幾台，自動加總，對帳和算點工不用再翻紙本。</p></div>
+      <div class="card rv"><div class="ic"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 14l2 2 4-4"/></svg></div><h3>週報、月報 PDF</h3><p>從日報自動彙整，選日期就能匯出，直接交給業主或公司。</p></div>
+      <div class="card rv"><div class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></div><h3>行政表單</h3><p>會議紀錄、材料驗收單、工作聯絡單、變更申請單、點工簽收單，在同一個地方開立和保存。</p></div>
+      <div class="card rv"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>上下班打卡</h3><p>現場人員用自己的帳號打卡，每個人只能幫自己打，出勤紀錄清楚。</p></div>
+      <div class="card rv"><div class="ic"><svg viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9.5 4.3 4.3 0 0 1 17.5 18z"/><path d="M9 21l1-2M13 21l1-2"/></svg></div><h3>天氣與下雨天數</h3><p>依工地地點自動記錄每天上午、下午的天氣和雨量，展延工期要算下雨天數時直接有資料。</p></div>
+      <div class="card rv"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 17h13V8H3zM16 11h3l2 3v3h-5"/><circle cx="7" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/></svg></div><h3>混凝土澆置與材料進場</h3><p>哪一天灌了哪裡、進了什麼料，都留下紀錄，之後查得到。</p></div>
+      <div class="card rv"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg></div><h3>圖說與平面圖</h3><p>建照圖、完成圖、立面圖放在一起。在平面圖上劃分區、地樑、柱位，動畫就照著畫。</p></div>
+      <div class="card rv"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 21V9l6-4v16M9 21V3l12 6v12M13 13h4M13 17h4"/></svg></div><h3>多個工地</h3><p>一個帳號管理多個工地，隨時切換，每個工地的日報和圖說各自分開。</p></div>
+      <div class="card rv"><div class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div><h3>權限與邀請碼</h3><p>管理員、可編輯、只能看三種權限。用邀請碼加入，業主和主管可以只看不改。</p></div>
+      <div class="card rv"><div class="ic"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></svg></div><h3>不用安裝，訊號差也能填</h3><p>可以加到手機主畫面像 App 一樣開。工地收訊不好時先填，連上網路後自動同步。</p></div>
+    </div>
+
+    <div class="nums">
+      <div class="num rv"><b><i data-count="3">3</i><small>分鐘</small></b><span>填完一天的日報</span></div>
+      <div class="num rv"><b><i data-count="1">1</i><small>次</small></b><span>填寫，週報月報自動彙整</span></div>
+      <div class="num rv"><b><i data-count="5">5</i><small>種</small></b><span>行政表單</span></div>
+      <div class="num rv"><b><i data-count="3">3</i><small>種</small></b><span>權限，分清楚誰能改</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="who" style="padding-top:0">
+  <div class="wrap">
+    <p class="kicker">Who it's for</p>
+    <h2 class="rv">新建工程和室內裝修，都用得上。</h2>
+    <div class="who">
+      <div class="aud rv"><h3>營造廠、工地主任</h3><p>工種多、機具多、工期長，最需要每天把事情記清楚。</p>
+        <ul><li>每天各工種出工和機具，月底對帳有依據</li><li>灌漿、進料、巡檢都有日期和紀錄</li><li>下雨天數自動累計，申請展延有資料</li><li>3D 動畫讓公司和業主看懂現場進度</li></ul></div>
+      <div class="aud b rv"><h3>裝修公司、設計公司</h3><p>同時跑好幾個案場，人不可能每天都到。</p>
+        <ul><li>多個工地一個帳號，隨時切換查看</li><li>師傅用手機回報今天做了什麼、拍照上傳</li><li>變更申請單、點工簽收單留下紀錄，減少爭議</li><li>業主用「只能看」權限自己看進度，少接電話</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec start center" id="start">
+  <div class="wrap">
+    <p class="kicker">Get started</p>
+    <h2 class="rv">三個步驟，開始使用。</h2>
+    <div class="flow">
+      <div class="fl rv"><h3>聯絡我們</h3><p>告訴我們你的公司和工地數量，我們提供方案與報價。</p></div>
+      <div class="fl rv"><h3>付款開通</h3><p>完成付款後，我們為你的公司開通帳號。</p></div>
+      <div class="fl rv"><h3>拿到邀請碼，登入使用</h3><p>用邀請碼註冊登入，再把邀請碼分給同事和業主。</p></div>
+    </div>
+    <div class="box rv">
+      <h3>想讓你的工地也用築跡？</h3>
+      <p id="contactNote">跟我們聯絡，取得方案與報價。</p>
+      <div id="contactList"></div>
+      <div class="cta"><a class="btn ghost" href="../">已有邀請碼，登入或註冊</a></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap"><span>© 築跡 Buildprint</span><span>buildprint.tw</span></div></footer>
+
+<script src="../vendor/gsap.min.js"></script>
+<script src="../vendor/ScrollTrigger.min.js"></script>
+<script src="../vendor/SplitText.min.js"></script>
+<script src="../vendor/lenis.min.js"></script>
+<script>
+/* How people reach us. Fill in what applies; anything left empty is not shown. */
+const CONTACT = { line:'', email:'', tel:'' };
+(function(){
+  const box=document.getElementById('contactList'), add=(href,text)=>{ const a=document.createElement('a'); a.className='btn pri'; a.href=href; a.textContent=text; if(/^https/.test(href)){ a.target='_blank'; a.rel='noopener'; } box.appendChild(a); };
+  if(CONTACT.line) add('https://line.me/ti/p/~'+encodeURIComponent(CONTACT.line),'用 LINE 聯絡');
+  if(CONTACT.email) add('mailto:'+CONTACT.email+'?subject='+encodeURIComponent('我想了解築跡 Buildprint'),'寄信給我們');
+  if(CONTACT.tel) add('tel:'+CONTACT.tel.replace(/[^\d+]/g,''),'電話 '+CONTACT.tel);
+  if(!box.children.length){ box.remove(); document.getElementById('contactNote').textContent='聯絡方式即將公布。'; }
+})();
+
+(function(){
+  const nav=document.getElementById('nav'), onScroll=()=>nav.classList.toggle('on',scrollY>24); addEventListener('scroll',onScroll,{passive:true}); onScroll();
+  // spotlight follows the pointer over a card
+  document.querySelectorAll('.card').forEach(c=>c.addEventListener('pointermove',e=>{ const r=c.getBoundingClientRect(); c.style.setProperty('--mx',(e.clientX-r.left)+'px'); c.style.setProperty('--my',(e.clientY-r.top)+'px'); }));
+  // phone screens follow the step in the middle of the window
+  const steps=[...document.querySelectorAll('.step')], shots=[...document.querySelectorAll('#scr img')];
+  const show=i=>{ steps.forEach((s,k)=>s.classList.toggle('on',k===i)); shots.forEach((s,k)=>s.classList.toggle('on',k===i)); };
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!window.gsap||!window.ScrollTrigger){ steps.forEach(s=>s.classList.add('on')); return; }
+  gsap.registerPlugin(ScrollTrigger); if(window.SplitText) gsap.registerPlugin(SplitText);
+  steps.forEach((s,i)=>ScrollTrigger.create({trigger:s,start:'top 55%',end:'bottom 55%',onToggle:t=>{ if(t.isActive) show(i); }}));
+  if(still) return;
+  if(window.Lenis){ const lenis=new Lenis({anchors:{offset:-56}}); lenis.on('scroll',ScrollTrigger.update); gsap.ticker.add(t=>lenis.raf(t*1000)); gsap.ticker.lagSmoothing(0); }
+  // headline: characters rise in one after another
+  const run=()=>{ const h=document.getElementById('h1');
+    if(window.SplitText){ const sp=new SplitText(h,{type:'chars'}); gsap.from(sp.chars,{yPercent:60,opacity:0,duration:.8,ease:'power3.out',stagger:.035,delay:.1}); }
+    else gsap.from(h,{y:30,opacity:0,duration:.8});
+    gsap.from('.hero .tag,.hero .sub,.hero .cta,.hero .note',{y:22,opacity:0,duration:.8,ease:'power3.out',stagger:.09,delay:.35});
+    gsap.from('.stage',{y:70,opacity:0,duration:1.1,ease:'power3.out',delay:.55}); };
+  (document.fonts&&document.fonts.ready?Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1200))]):Promise.resolve()).then(run);
+  // the screen starts tilted back and lies flat as it scrolls up
+  gsap.fromTo('#frame',{rotateX:16,scale:.94},{rotateX:0,scale:1,ease:'none',scrollTrigger:{trigger:'.stage',start:'top 85%',end:'top 18%',scrub:true}});
+  gsap.to('.glow',{yPercent:30,ease:'none',scrollTrigger:{trigger:'.hero',start:'top top',end:'bottom top',scrub:true}});
+  // everything else rises in as it comes into view, neighbours one after another
+  ScrollTrigger.batch('.rv',{start:'top 88%',once:true,onEnter:els=>gsap.to(els,{y:0,opacity:1,duration:.8,ease:'power3.out',stagger:.08,overwrite:true})});
+  gsap.set('.rv',{y:28,opacity:0});
+  // numbers count up
+  document.querySelectorAll('[data-count]').forEach(el=>{ const n=+el.dataset.count, o={v:0}; ScrollTrigger.create({trigger:el,start:'top 90%',once:true,onEnter:()=>gsap.to(o,{v:n,duration:1.2,ease:'power2.out',onUpdate:()=>{ el.textContent=Math.round(o.v); }})}); el.textContent='0'; });
+})();
+</script>
+</body>
+</html>
