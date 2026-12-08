@@ -47,7 +47,7 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentEle
      Icons are lucide only (the sprite at the top of <body>), bare, in the text colour, never in a tile or a coloured disc
    - type: 14 / 16 / 19 / 24 / h2 / h1; weight 900 on h1 and h2 only
    - motion: hero entrance in CSS, the hero's site scene is a looping film of the real animation, the phone changes screen with scroll (GSAP ScrollTrigger), smooth wheel scrolling (Lenis),
-     the one statement (.say) whose words light up as it is scrolled through, and feedback on things you can press:
+     the one statement (.say) whose words light up by themselves once it is on screen, and feedback on things you can press:
      buttons, cards and questions lift on hover, press in, and carry a highlight that follows the pointer (--mx/--my, set by the script at the end).
      Hover only on real pointers, reduced motion keeps the colour changes and drops the movement. */
 :root{
@@ -168,7 +168,7 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
 .faq details[open] summary .ic{transform:rotate(180deg)}
 .faq summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
 .faq p{color:#C9D3DD;padding:0 40px 24px 0;margin-top:-6px}
-.say i{font-style:normal;transition:opacity .25s ease}
+.say i{font-style:normal;transition:opacity .45s ease}
 .say.run i{opacity:.16}
 .say.run i.lit{opacity:1}
 
@@ -281,7 +281,9 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 .btn.ghost::before{background:radial-gradient(140px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.22),transparent 70%)}
 .btn:active{transform:scale(.96);transition-duration:.08s}
 .btn:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:999px}
-.nav .tlink{padding:8px 0}
+.nav .tlink{padding:8px 0;white-space:nowrap}
+.links{flex-shrink:0}
+.brand{min-width:0}
 
 /* hero */
 .pts{gap:10px}
@@ -397,7 +399,9 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 @media (max-width:520px){
   :root{--pad:20px}
   .brand span{display:none}
-  .links{gap:16px}
+  .links{gap:12px}
+  .nav .wrap{padding:0 7px 0 16px}
+  .nav .btn.sm{padding:0 14px}
   .cta .btn{flex:1 1 100%}
   .pts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .pts li{justify-content:center;height:40px}
@@ -671,11 +675,12 @@ const CONTACT = { line:'', email:'', tel:'' };
   if(window.Lenis&&!still&&matchMedia('(hover:hover) and (pointer:fine)').matches){ const lenis=new Lenis({anchors:true}); lenis.on('scroll',ScrollTrigger.update); gsap.ticker.add(t=>lenis.raf(t*1000)); gsap.ticker.lagSmoothing(0); }
   // the phone shows the chapter the scroll has reached
   ScrollTrigger.create({trigger:'#story',start:'top top',end:'bottom bottom',onUpdate:t=>show(Math.min(rows.length-1,Math.floor(t.progress*rows.length)))});
-  // the statement lights up character by character between entering the screen and reaching its middle
+  // the statement lights up character by character, by itself, once it has come on screen
   const say=document.getElementById('say');
   if(say&&!still){ const cs=[]; say.querySelectorAll('.w').forEach(w=>{ const t=w.textContent; w.textContent=''; for(const ch of t){ const i=document.createElement('i'); i.textContent=ch; w.appendChild(i); cs.push(i); } });
     say.classList.add('run');
-    ScrollTrigger.create({trigger:say,start:'top 82%',end:'bottom 62%',onUpdate:t=>{ const n=Math.round(t.progress*cs.length); cs.forEach((c,k)=>c.classList.toggle('lit',k<n)); }}); }
+    // Danny, 2026-12-08: the words run by themselves once the sentence is on screen (lighting them with the scroll felt jerky)
+    ScrollTrigger.create({trigger:say,start:'top 78%',once:true,onEnter:()=>{ cs.forEach((c,k)=>setTimeout(()=>c.classList.add('lit'),k*70)); }}); }
   const shot=document.querySelector('.shot'); if(shot) shot.addEventListener('animationend',()=>ScrollTrigger.refresh(),{once:true});
 })();
 // pressable things carry a highlight that follows the pointer (or the finger while it is down)
