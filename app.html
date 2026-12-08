@@ -3566,7 +3566,7 @@ function rngOf(seed){ let s=0; for(const c of seed) s=(s*131+c.charCodeAt(0))>>>
 // 工地動畫 is drawn in 3D (sim3d.js) on every device. The module starts loading as the page opens; until it is ready the
 // 2D canvas shows only the plain ground. The old 2D drawing in simDraw is kept only for a device whose WebGL cannot start.
 try{ localStorage.removeItem('bp3d'); }catch(e){}
-let G3_MOD=null; const G3_LOAD=import('./sim3d.js?v=47').then(m=>(G3_MOD=m)).catch(e=>{ console.warn('3D off',e); return null; });
+let G3_MOD=null; const G3_LOAD=import('./sim3d.js?v=48').then(m=>(G3_MOD=m)).catch(e=>{ console.warn('3D off',e); return null; });
 function g3Mount(){ if(!SIM.cv) return;
   const put=()=>{ if(!SIM.gl||!SIM.cv) return; const h=SIM.cv.parentElement; if(SIM.gl.canvas.parentElement!==h) h.insertBefore(SIM.gl.canvas,SIM.cv); h.classList.add('g3'); simDraw(); };
   if(SIM.gl){ put(); return; } if(SIM.glWait) return; SIM.glWait=true;
@@ -3973,6 +3973,14 @@ function drawBuilding(c,B,S){
 const MAT_RX={bar:/鋼筋|箍筋|主筋|鋼絲網/, pipe:/管材|PVC|水管|電管|套管|水電材料|水電.*料|管路.*料/i, ply:/模板|角材|夾板|木料/};
 const MAT_KIND={bar:'rebar',pipe:'mep',ply:'form'};
 const MAT_IN=/入料|進料|進場|卸料|卸貨|到貨|吊料|收料|材料進/, MAT_OUT=/退料|出料|運出|載出|清運|運走|載走/;
+/* boards stripped off the 一樓地坪 wait in the 空地 from the day after 拆模 until they are taken away (a 模板 運出／吊運 task, or a 吊車 that is free to lift them); gone after two weeks anyway */
+function craneLifts(q,rx){ const M=(q&&q.machines)||{}, ks=Object.keys(M).filter(k=>+M[k]>0&&/吊車|起重|吊卡/.test(k)); if(!ks.length) return false; return ks.some(k=>{ const T=((q.tasks||[]).filter(t=>t.trade===k&&t.status!=='next'&&(t.text||'').trim())); return !T.length||T.some(t=>rx.test(t.text)); }); }
+function stripStock(date){ let n=0, last=null, slab=false;
+  sortedDates().forEach(d=>{ if(d>=date) return; const q=REPORTS[d]; if(!q) return; const T=(q.tasks||[]).filter(t=>t.status!=='next').map(t=>t.text||'');
+    if(T.some(x=>/地坪|樓板|邊模/.test(x)&&/灌漿|澆置|澆築|打設|澆灌/.test(x))) slab=true;
+    if(n>0&&(T.some(x=>/模板/.test(x)&&(MAT_OUT.test(x)||/吊運|吊走|吊離/.test(x)))||craneLifts(q,/模板|吊運|吊走|運出/))){ n=0; }
+    if(T.some(x=>/拆模|模板拆除|拆除模板/.test(x)&&(/地坪|邊模|樓板/.test(x)||(slab&&!/地樑|地梁|基礎/.test(x))))){ n=8; last=d; } });
+  if(!last||!n) return 0; return (parseKey(date)-parseKey(last))/864e5>14?0:n; }
 function matStock(kind,date){ const rx=MAT_RX[kind]; let n=0, last=null;
   sortedDates().forEach(d=>{ if(d>date) return; const q=REPORTS[d]; if(!q) return;
     const arr=(q.tasks||[]).some(t=>{ const x=t.text||''; if(t.status==='next'||!MAT_IN.test(x)||MAT_OUT.test(x)||/工班進場|人員進場|機具進場|進場施作|進場施工/.test(x)) return false; return rx.test(x)||(/料/.test(x)&&!!t.trade&&tradeKind(t.trade)===MAT_KIND[kind]&&!Object.keys(MAT_RX).some(k=>k!==kind&&MAT_RX[k].test(x))); })||(q.mats||[]).some(m=>rx.test((m&&m.name)||''));
@@ -4114,7 +4122,7 @@ function simBuild(r){
     } else if(z.tasks.length && !realBeams){
       for(let i=0;i<3;i++) box(z.x+0.4+rng()*(z.w-1.4),z.y+0.4+rng()*(z.h-1.4),0.7,0.6,0.35+rng()*0.3,i%2?SC.ply:SC.concrete);
     }
-    if(/拆模/.test(z.doing)){ for(let i=0;i<2;i++){ let sx=z.x+z.w-1.3, sy=z.y+0.4+i*1.1; if(z.pts){ const q=randIn(z,rng); sx=q.x-0.45; sy=q.y-0.35; } box(sx,sy,0.95,0.75,0.3+i*0.12,SC.ply,{ply:true}); stacks.push({x:sx+0.4,y:sy+0.4}); } }
+    if(/拆模/.test(z.doing)){ for(let i=0;i<2;i++){ let sx=z.x+z.w-1.3, sy=z.y+0.4+i*1.1; if(z.pts){ const q=randIn(z,rng); sx=q.x-0.45; sy=q.y-0.35; } box(sx,sy,0.95,0.75,0.3+i*0.12,SC.ply,{ply:true,zstk:true,zn:z}); stacks.push({x:sx+0.4,y:sy+0.4,zn:z}); } }
     // automatic dirt piles for earthwork, only on sites where nobody places 土方 by hand, and always inside the zone itself
     if(/回填|整地|開挖|土方/.test(z.doing)&&!((SITE&&SITE.soil)||[]).length){ for(let i=0;i<3;i++){ const q=z.pts?randIn(z,rng):{x:z.x+1+rng()*(z.w-2),y:z.y+1+rng()*(z.h-2)}; if(inSite(q.x,q.y)) props.push({mound:true,x:q.x,y:q.y,r:0.7+rng()*0.5}); } }
     if(/養護|灑水/.test(z.doing)) sprays.push({x:z.cx,y:z.cy,r:Math.min(z.w,z.h)*0.45});
@@ -4147,6 +4155,7 @@ function simBuild(r){
     const stepOf=(s,t)=>{ if(P_UPPER.test(t)) return s; if(/大底|PC|P\.C|打底|墊底|底板|底版|基礎版/i.test(t)&&!/地樑|地梁/.test(t)) return s;   // 基礎 PC／大底 under the beams is not the beams themselves
       if(P_SKIP.test(t)&&!P_BREAK.test(t)) return s; if(P_BREAK.test(t)) return P_SLAB.test(t)&&!P_BEAM.test(t)?Math.min(s,5):Math.min(s,0);
       if(s<4&&!(P_SLAB.test(t)&&!P_BEAM.test(t)&&s>=3)){ if(P_STRIP.test(t)) return s>=2?4:s; if(P_POUR.test(t)) return Math.max(s,3); if(P_FORM.test(t)) return Math.max(s,2); if(P_REBAR.test(t)) return Math.max(s,1); if(P_FILL.test(t)&&s>=3) return 5; return s; }
+      if(s>=7&&P_STRIP.test(t)&&!(P_BEAM.test(t)&&!P_SLAB.test(t))) return 8;   /* 8 一樓地坪拆模: the slab is poured, its 邊模 comes off */
       if(s>=3&&P_STRIP.test(t)&&!P_SLAB.test(t)) return Math.max(s,4);
       if(P_POUR.test(t)&&!(P_BEAM.test(t)&&!P_SLAB.test(t))) return 7; if(P_FORM.test(t)&&!P_STRIP.test(t)&&!(P_BEAM.test(t)&&!P_SLAB.test(t))) return Math.max(s,6); if(P_FILL.test(t)) return Math.max(s,5); return s; };
     // the history goes back to the excavation: until rebar or formwork is reported in a zone it is only a dug pit, with no 地樑 yet
@@ -4163,7 +4172,9 @@ function simBuild(r){
       if(preOf(z)>=4&&!P_BREAK.test(z.txt)) return 'concrete';   // 地樑 stripped on an earlier day: today's 模板／澆置 is for what comes next (一樓地坪), the beams stay as they are
       if(/綁筋/.test(z.doing)) return 'rebar'; if(/組立|(灌漿|澆置|打設|混凝土|混泥土)/.test(z.doing)) return 'form'; if(stripZ(z)||stripAll) return 'strip';
       if(/拆模/.test(z.txt)) return 'concrete'; if(/(灌漿|澆置|打設|混凝土|混泥土)|組立/.test(z.txt)) return 'form'; if(/綁筋/.test(z.txt)) return 'form'; return 'concrete'; };
-    wz.forEach(z=>{ const p0=preOf(z), n0=nowOf(z); z.slab=p0>=7?'set':n0>=7?'fresh':null; z.edge=n0>=6&&p0<7; });   // 一樓地坪: 邊模 up → poured today → set
+    wz.forEach(z=>{ const p0=preOf(z), n0=nowOf(z); z.slab=p0>=7?'set':n0>=7?'fresh':null; z.edge=n0>=6&&p0<7; z.estrip=n0>=8&&p0>=6&&p0<8; });
+    /* 地坪拆模 (Danny 2026-12-08): the boards come off round the edge of the slab and are carried to the 空地 — no loose stacks left on the slab */
+    wz.forEach(z=>{ if(!z.estrip) return; for(let i=props.length-1;i>=0;i--) if(props[i].zstk&&props[i].zn===z) props.splice(i,1); for(let i=stacks.length-1;i>=0;i--) if(stacks[i].zn===z) stacks.splice(i,1); });   // 一樓地坪: 邊模 up → poured today → set
     // 地坪打底（PC）: a thin layer of concrete on the backfill between the beams — the beams stay visible; it is not the 一樓地坪 slab
     { const P_PC=/打底|墊底|PC|P\.C|素混凝土|底層混凝土/i, pcHit=(t,z,st0)=>P_PC.test(t)&&!P_SKIP.test(t)&&!P_BREAK.test(t)&&!(P_BEAM.test(t)&&!P_SLAB.test(t))&&(st0>=4||/地坪|回填/.test(t));
       wz.forEach(z=>{ let s0=0, pre=false; Object.keys(REPORTS||{}).filter(d=>d<dayNow).sort().forEach(d=>{ ((REPORTS[d]&&REPORTS[d].tasks)||[]).forEach(t=>{ if(t.status==='next'||!(t.text||'').trim()||!taskIn(t,z)) return; if(pcHit(t.text,z,s0)) pre=true; else if(P_BREAK.test(t.text)&&P_SLAB.test(t.text)) pre=false; s0=stepOf(s0,t.text); }); });
@@ -4218,18 +4229,18 @@ function simBuild(r){
       const fl=fillOf(z,m); const mm=m==='strip'?'form':m;
       box(j.x-CH,j.y-CH,CH*2,CH*2,0.56,mm==='rebar'?SC.rebar:mm==='form'?SC.ply:SC.fresh,{cage:mm==='rebar',ply:mm==='form',form:mm==='form',fill:fl,filled:fl==='full',cx:j.x,cy:j.y,zn:z,strip:m==='strip',stripped:m==='strip'&&rng()<0.3}); });
     // 一樓地坪: its 邊模 stands only round the outside of the building, on the outer 地樑 (the beams themselves are not formed again); once poured the slab covers the zone
-    if(!slabOn){ const H=bldg&&bldg.H&&bldg.H.length>2?bldg.H.map(p=>({x:p[0],y:p[1]})):null, rings=H?[H]:wz.filter(z=>z.edge).map(z=>z.pts||[{x:z.x,y:z.y},{x:z.x+z.w,y:z.y},{x:z.x+z.w,y:z.y+z.h},{x:z.x,y:z.y+z.h}]);
+    if(!slabOn||wz.some(z=>z.estrip)){ const H=bldg&&bldg.H&&bldg.H.length>2?bldg.H.map(p=>({x:p[0],y:p[1]})):null, rings=H?[H]:wz.filter(z=>z.edge||z.estrip).map(z=>z.pts||[{x:z.x,y:z.y},{x:z.x+z.w,y:z.y},{x:z.x+z.w,y:z.y+z.h},{x:z.x,y:z.y+z.h}]);
       rings.forEach(R=>{ let gx=0, gy=0; R.forEach(p=>{ gx+=p.x/R.length; gy+=p.y/R.length; });
         R.forEach((p,i)=>{ const q=R[(i+1)%R.length], L=Math.hypot(q.x-p.x,q.y-p.y); if(L<0.2) return; const n=Math.max(1,Math.ceil(L/2.4)), ux=(q.x-p.x)/L, uy=(q.y-p.y)/L; let nx=-uy, ny=ux; if((gx-(p.x+q.x)/2)*nx+(gy-(p.y+q.y)/2)*ny<0){ nx=-nx; ny=-ny; }
-          for(let k=0;k<n;k++){ const ax=p.x+ux*L*k/n, ay=p.y+uy*L*k/n, bx=p.x+ux*L*(k+1)/n, by=p.y+uy*L*(k+1)/n, mx=(ax+bx)/2, my=(ay+by)/2, z=zoneAt(mx+nx*0.5,my+ny*0.5)||zoneNear(mx,my,1.6); if(!z||!z.edge) continue;
-            props.push({edge:true,ply:true,ax,ay,bx,by,wd:0.06,h:0.34,col:SC.ply,z0:FILL_H-0.03,x:Math.min(ax,bx),y:Math.min(ay,by),w:Math.abs(bx-ax)||0.06,d:Math.abs(by-ay)||0.06,zn:z}); (z.edgePts||(z.edgePts=[])).push({x:mx,y:my,nx,ny}); } }); }); }
+          for(let k=0;k<n;k++){ const ax=p.x+ux*L*k/n, ay=p.y+uy*L*k/n, bx=p.x+ux*L*(k+1)/n, by=p.y+uy*L*(k+1)/n, mx=(ax+bx)/2, my=(ay+by)/2, z=zoneAt(mx+nx*0.5,my+ny*0.5)||zoneNear(mx,my,1.6); if(!z||!(z.edge||z.estrip)||(slabOn&&!z.estrip)) continue;
+            props.push({edge:true,ply:true,ax,ay,bx,by,wd:0.06,h:z.estrip?0.3:0.34,col:SC.ply,z0:z.estrip?-0.08:FILL_H-0.03,onSlab:!!z.estrip,x:Math.min(ax,bx),y:Math.min(ay,by),w:Math.abs(bx-ax)||0.06,d:Math.abs(by-ay)||0.06,zn:z,nx,ny,strip:!!z.estrip,stripped:!!z.estrip&&rng()<0.2}); (z.edgePts||(z.edgePts=[])).push({x:mx,y:my,nx,ny}); } }); }); }
   }
   // unzoned curing / pouring → apply to beam zones
   if(unz.some(t=>/養護|灑水/.test(t.text)&&t.status==='doing')) work.forEach(z=>{ if((z.beamXs||z.beamPts)&&!sprays.find(s=>s.x===z.cx)) sprays.push({x:z.cx,y:z.cy,r:Math.min(z.w,z.h)*0.45}); });
 
   // 拆模: the boards that come off are stacked in one pile beside the beams (it grows as they are stripped); carriers take them from there to the truck
   let pile=null;
-  { const S=props.filter(o=>o.strip); if(S.length){ const z=S[0].zn||null, cx=S.reduce((a,o)=>a+(o.beam?(o.ax+o.bx)/2:o.x+o.w/2),0)/S.length, cy=S.reduce((a,o)=>a+(o.beam?(o.ay+o.by)/2:o.y+o.d/2),0)/S.length;
+  { const S=props.filter(o=>o.strip&&!o.edge); if(S.length){ const z=S[0].zn||null, cx=S.reduce((a,o)=>a+(o.beam?(o.ax+o.bx)/2:o.x+o.w/2),0)/S.length, cy=S.reduce((a,o)=>a+(o.beam?(o.ay+o.by)/2:o.y+o.d/2),0)/S.length;
       const dR=(x,y,o)=>Math.hypot(Math.max(o.x-x,0,x-o.x-o.w),Math.max(o.y-y,0,y-o.y-o.d)), dS=(x,y,o)=>{ const vx=o.bx-o.ax, vy=o.by-o.ay, L2=vx*vx+vy*vy||1, k=Math.max(0,Math.min(1,((x-o.ax)*vx+(y-o.ay)*vy)/L2)); return Math.hypot(x-o.ax-vx*k,y-o.ay-vy*k)-(o.wd||0)/2; };
       const free=(x,y)=>[[0,0],[0.7,0.5],[-0.7,0.5],[0.7,-0.5],[-0.7,-0.5]].every(([a,b])=>inSite(x+a,y+b))&&props.every(o=>o.mound?Math.hypot(x-o.x,y-o.y)>(o.r||1)+0.8:(o.beam?dS(x,y,o):dR(x,y,o))>0.85);
       let q=null; for(let r=0.6;r<9&&!q;r+=0.5) for(let k=0;k<12&&!q;k++){ const a=k/12*Math.PI*2+r, x=cx+Math.cos(a)*r, y=cy+Math.sin(a)*r; if(free(x,y)&&(!z||r>4||inZone(z,x,y))) q={x,y}; }
@@ -4325,6 +4336,17 @@ function simBuild(r){
     for(let i=0;i<Math.min(2,nHaul);i++){ const p=i===0?(used.push(park),park):takeSpot(); vehicles.push({type:'truck',crane:i<nCraneTruck,x:p.x,y:p.y,dir:tdir,static:true}); }
   }
   for(let i=0;i<Math.min(2,nCrane);i++){ const p=takeSpot(); vehicles.push({type:'mcrane',x:p.x,y:p.y,dir:tdir,ph:i*1.7}); }
+  /* 拆下的地坪模板堆在前面空地 (Danny 2026-12-08): one stack in the yard that the crew carries the boards to; it stays there on later days until it is taken away, and a 吊車 on site lifts straight from it */
+  let yStackPt=null; const eStripOn=props.some(o=>o.edge&&o.strip), yStock=stripStock(r?r.date:selDate);
+  if(!offNow&&(eStripOn||yStock>0)){ const cr=vehicles.find(v=>v.type==='mcrane'), okQ=(q,rr)=>[[0,0],[0.5,0.4],[-0.5,0.4],[0.5,-0.4],[-0.5,-0.4]].every(([a,b])=>inSite(q.x+a,q.y+b))&&dProp(q.x,q.y)>rr&&vehicles.every(v=>Math.hypot(q.x-v.x,q.y-v.y)>1.7);
+    if(!drop){ let q=null;
+      if(yard){ const R=rngOf('ystack'+(SITE.name||'')), C=[]; for(let k=0;k<120;k++){ const c=randIn(yard,R); if(inZone(yard,c.x-0.5,c.y-0.4)&&inZone(yard,c.x+0.5,c.y+0.4)&&okQ(c,0.6)) C.push(c); }
+        if(cr) C.sort((a,b)=>Math.abs(Math.hypot(a.x-cr.x,a.y-cr.y)-2.4)-Math.abs(Math.hypot(b.x-cr.x,b.y-cr.y)-2.4)); q=C.find(c=>offLane(c))||C[0]||null; }   /* in the 空地 first; with a 吊車 on site, the spot nearest its reach */
+      if(!q&&cr){ const C=[]; for(let k=0;k<12;k++){ const a=k/12*Math.PI*2; C.push({x:cr.x+Math.cos(a)*2.4,y:cr.y+Math.sin(a)*2.4}); } q=C.find(c=>okQ(c,0.8)&&offLane(c))||null; }
+      if(!q){ const t0=takeSpot(); q={x:t0.x,y:t0.y}; }
+      drop={x:q.x-0.45,y:q.y-0.35,w:0.9,d:0.7,h:0.02,col:SC.ply,z0:0,ply:true,pile:true,n:eStripOn?(live?0:5):yStock,ystack:true}; drop.h=Math.max(0.02,drop.n*0.07); props.push(drop); }
+    const dc={x:drop.x+drop.w/2,y:drop.y+drop.d/2}; yStackPt=[[0,0.85],[0,-0.85],[0.95,0],[-0.95,0]].map(([a,b])=>({x:dc.x+a,y:dc.y+b})).find(c=>inSite(c.x,c.y)&&dProp(c.x,c.y)>0.3&&vehicles.every(v=>Math.hypot(c.x-v.x,c.y-v.y)>1.2))||{x:dc.x,y:dc.y+0.85};
+    if(cr&&craneLifts(r,/模板|吊運|吊走|運出|拆模/)){ cr.hoist=drop; cr.aim=Math.atan2(dc.y-cr.y,dc.x-cr.x); cr.mk0job='吊運拆下的模板'; } }
   let pumpV=null;
   if(nPump>0){
     let p=(transport||vehicles.some(v=>v.park===park))? takeSpot() : (used.push(park),park);
@@ -4396,7 +4418,7 @@ function simBuild(r){
       v.job= v.type==='pump'?`泵送混凝土${pumpV&&pumpV.zone?'至'+pumpV.zone.name:''}`
            : v.type==='mixer'?(v.feeding?'將混凝土倒入押送車':'等待卸料')
            : v.type==='truck'?(v.static?'待命':(transport&&/模板|拆模/.test(transport.text)?'載運拆下的模板':(transport?transport.text:'載運')))
-           : v.type==='mcrane'?'吊掛作業' : v.type==='digger'?(v.dig?'挖土、整理土方':'待命') : v.type==='skid'?(v.work?'搬運土方':'待命') : (SMALL_JOB[v.sk]||'作業中');
+           : v.type==='mcrane'?(v.mk0job||'吊掛作業') : v.type==='digger'?(v.dig?'挖土、整理土方':'待命') : v.type==='skid'?(v.work?'搬運土方':'待命') : (SMALL_JOB[v.sk]||'作業中');
       // what the 日報 says this machine is doing wins over the generic label
       const mt=((r&&r.tasks)||[]).filter(t=>t.trade===v.mk&&t.status!=='next'&&(t.text||'').trim()).sort((x,y)=>(x.status==='done')-(y.status==='done'));
       if(mt.length) v.job=mt.map(t=>{ const zn=t.zone?zoneName(t.zone):''; return (zn?zn+' ':'')+t.text.trim()+halfTag(t)+(t.status==='done'?'（完成）':''); }).join('、'); });
@@ -4480,6 +4502,7 @@ function simBuild(r){
       else if(kind==='rebar' && w.act==='tie' && i%4===0 && barPt()){ w.role='pipe'; w.pipeAt=st_barPt; w.bar=true; w.barN=barN; w.pipe=false; w.fromYard=true; w.hauler=true; w.act='handle'; w.task='搬運鋼筋'+(w.task?'（'+w.task+'）':''); }   /* 分工: these men only carry — to the stock, shoulder bars, lay them out, back again; the rest stay and tie */   /* 鋼筋進料堆在空地: every third 鋼筋工 shoulders bars in from the stock, lays them and ties, then goes back for more */
       else if(w.act==='pipe' && pipePt()){ w.role='pipe'; w.pipeAt=st_pipePt; w.pipe=i%2===0; }
       else if(kind==='labor' && task && /運出|載出|清運|搬|運走|載走/.test(task.text) && z_loadPt) w.role='carry';
+      else if(kind==='form' && eStripOn && yStackPt && task && /拆/.test(task.text) && i%2===1){ w.role='carry'; w.loadPt=yStackPt; w.edgeCarry=true; w.task='搬運模板到空地（'+task.text+'）'; }   /* 地坪拆模分工: half pry the 邊模 off at the edge of the slab, half carry the boards to the stack in the 空地 */
       else if(kind==='form' && transport && /模板|拆模/.test(transport.text) && z_loadPt && stacks.length && i%3===2){ w.role='carry'; w.task=transport.text; }
       else if(kind==='form' && plyN && i%3===1 && !/拆/.test((task&&task.text)||'') && w.act!=='handle' && plyPt()){ w.role='pipe'; w.pipeAt=st_plyPt; w.ply=true; w.pipe=false; w.fromYard=true; }   /* 模板進料堆在空地: every third 模板工 carries boards in from the stack */
       else w.role='work';
@@ -4557,6 +4580,7 @@ function pickTarget(w,zones,anyZones,rng,stacks){
   }
   if(w.role==='carry'){
     if(w.carry){ const lp=w.loadPt; w.tx=lp.x+(rng()-.5)*0.6; w.ty=lp.y+(rng()-.5)*0.6; }
+    else if(w.edgeCarry){ const E=((SIM.st&&SIM.st.props)||[]).filter(o=>o.edge&&o.strip), S=E.filter(o=>o.stripped), L=S.length?S:E; if(L.length){ const o=L[Math.floor(rng()*L.length)]; w.tx=(o.ax+o.bx)/2+(o.nx||0)*0.5+(rng()-.5)*0.5; w.ty=(o.ay+o.by)/2+(o.ny||0)*0.5+(rng()-.5)*0.5; return; } w.tx=w.zone.cx; w.ty=w.zone.cy; return; }   /* picks a board up where it was taken off, at the edge of the slab */
     else { const near=stacks.length?stacks[Math.floor(rng()*stacks.length)]:{x:w.zone.cx,y:w.zone.cy}; w.tx=near.x+(rng()-.5)*0.6; w.ty=near.y+0.7+(rng()-.5)*0.3; }
     return;
   }
@@ -5317,7 +5341,7 @@ function simUpdate(dt){
     v.hidden = v.x<-2.2||v.x>GW+2.2||v.y<-2.2||v.y>GH+2.2;
   });
   if(st.dog) dogStep(st.dog,dt,st);
-  if(!st.lunch) stripStep(st,dt);
+  if(!st.lunch){ stripStep(st,dt); hoistStep(st,dt); }
   // dust kicked up behind anything driving (not in the rain)
   if(!wxOf(st.weather).rain) st.vehicles.forEach(v=>{ if(v.hidden){ v._lx=null; return; } if(v._lx!=null){ const mv=Math.hypot(v.x-v._lx,v.y-v._ly); v._dust=(v._dust||0)+mv; if(v._dust>0.3&&st.fx.length<70){ v._dust=0; const a=v.dir||0, back=v.type==='skid'?0.4:1.1; st.fx.push({x:v.x-Math.cos(a)*back+(Math.random()-.5)*0.5,y:v.y-Math.sin(a)*back+(Math.random()-.5)*0.5,t0:SIM.clock,life:1.1}); } } v._lx=v.x; v._ly=v.y; });
   if(st.fx.length) st.fx=st.fx.filter(q=>SIM.clock-q.t0<q.life);
@@ -5397,7 +5421,9 @@ function stripStep(st,dt){ if(st._stripP!==st.props){ st._stripP=st.props; st._s
   if(!W.length) best={o:left[0]};   // nobody listed for it: the boards still come off
   else W.forEach(w=>{ if(w.state!=='work') return; left.forEach(o=>{ const q=stripC(o), d=Math.hypot(q.x-w.x,q.y-w.y)-(o.beam?Math.hypot(o.bx-o.ax,o.by-o.ay)/2:0); if(d<1.1&&(!best||d<best.d)) best={d,o}; }); });
   if(!best&&st.stripT>14) best={o:left[0]};   // nobody has got to it for a while: it comes off anyway, so the job always finishes
-  if(best){ st.stripT=0; best.o.stripped=true; best.o.stripT=SIM.clock; } }
+  if(best){ st.stripT=0; best.o.stripped=true; best.o.stripT=SIM.clock; if(best.o.edge&&st.drop&&st.drop.ystack&&!st.workers.some(w=>w.edgeCarry&&!w.resting)){ const D=st.drop; D.n=Math.min(10,D.n+1); D.h=Math.max(0.02,D.n*0.07); } } }
+/* 吊車 lifting the stripped boards off the stack in the 空地: one layer every few seconds; once it is empty the loop starts again after a pause */
+function hoistStep(st,dt){ const v=(st.vehicles||[]).find(v=>v.hoist); if(!v) return; const D=v.hoist; if(D.n<=0){ if(!st.props.some(o=>o.edge&&o.strip)&&(v.hoistR=(v.hoistR||0)+dt)>20){ v.hoistR=0; D.n=8; D.h=0.56; } return; } if((v.hoistT=(v.hoistT||0)+dt)>8){ v.hoistT=0; D.n=Math.max(0,D.n-2); D.h=Math.max(0.02,D.n*0.07); } }
 function stripTarget(st,w){ const left=(st._strip||[]).filter(o=>!o.stripped&&(!o.zn||!w.zone||o.zn===w.zone)); if(!left.length) return;
   const near=left.map(o=>({o,q:stripC(o)})).sort((a,b)=>Math.hypot(a.q.x-w.x,a.q.y-w.y)-Math.hypot(b.q.x-w.x,b.q.y-w.y)).slice(0,3), c=near[Math.floor(st.rng()*near.length)], o=c.o, sd=st.rng()<0.5?1:-1;
   if(o.beam){ const L=Math.hypot(o.bx-o.ax,o.by-o.ay)||1, k=(st.rng()-0.5)*0.6; w.tx=c.q.x+(o.bx-o.ax)*k-(o.by-o.ay)/L*sd*(o.wd/2+0.3); w.ty=c.q.y+(o.by-o.ay)*k+(o.bx-o.ax)/L*sd*(o.wd/2+0.3); }
