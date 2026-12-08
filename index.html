@@ -35,15 +35,21 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentEle
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/lenis.css">
 <style>
-/* Design rules for this page (from the Emil Kowalski, Impeccable and taste reviews, Dec 2026):
-   - three flat grounds, no glows, gradients, glass or shadows at rest; yellow only on the main button, the h1 accent, the active chapter and focus
+/* Design rules for this page (from the Emil Kowalski, Impeccable and taste reviews, Dec 2026; glass added 2026-12-07):
+   - Danny (2026-12-07): the page should feel like the app — liquid glass, more 質感, buttons that react.
+     Glass follows the app's recipe (gradient rim + sheen + bottom light + layered drop; the "Liquid glass" block below).
+     Real backdrop blur only on what floats over content (nav capsule, hero caption, ghost button); cards and panels
+     use the same rim and sheen over a translucent fill, no blur (nothing behind them to blur, and it keeps scrolling smooth).
+     The page ground carries soft blueprint-blue light and a faint drawing grid (body::before) so the glass has something to catch.
+   - yellow only on the main button, the h1 accent, the active chapter and focus
    - no eyebrow labels, stat strips or numbered cards; every section has its own layout
    - Danny (Dec 2026): less text, more icons. Every block is a line icon + a few words + at most one short line.
      Icons are lucide only (the sprite at the top of <body>), bare, in the text colour, never in a tile or a coloured disc
    - type: 14 / 16 / 19 / 24 / h2 / h1; weight 900 on h1 and h2 only
    - motion: hero entrance in CSS, the hero's site scene is a looping film of the real animation, the phone changes screen with scroll (GSAP ScrollTrigger), smooth wheel scrolling (Lenis),
-     and the one statement (.say) whose words light up as it is scrolled through; nothing else moves.
-     Hover only on real pointers, buttons press, reduced motion keeps the colour changes and drops the movement. */
+     the one statement (.say) whose words light up as it is scrolled through, and feedback on things you can press:
+     buttons, cards and questions lift on hover, press in, and carry a highlight that follows the pointer (--mx/--my, set by the script at the end).
+     Hover only on real pointers, reduced motion keeps the colour changes and drops the movement. */
 :root{
   --bg:#0C151F; --alt:#14212E; --ink:#EDF2F7; --muted:#9AAABA; --dim:#8496A8; --line:rgba(190,210,235,.13);
   --accent:#F5B700; --accent-ink:#1E1700;
@@ -229,6 +235,98 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
 .closing .tlink{display:inline-block;margin-top:20px;font-size:16px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(255,255,255,.3)}
 .legal{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:14px;margin-top:96px}
 
+/* ---- Liquid glass (same recipe as the app: app.html --glass / --rim / --sheen / --gdepth / --gdrop) ---- */
+:root{
+  --glass:rgba(30,40,60,.5); --card:rgba(24,36,56,.58); --card-hi:rgba(34,50,76,.66);
+  --glass-blur:blur(24px) saturate(190%);
+  --lens:rgba(255,255,255,.09);
+  --rim:linear-gradient(150deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,.13) 26%,rgba(255,255,255,.04) 60%,rgba(255,255,255,.26) 100%);
+  --rim-soft:linear-gradient(150deg,rgba(255,255,255,.3) 0%,rgba(255,255,255,.08) 28%,rgba(255,255,255,.03) 62%,rgba(255,255,255,.16) 100%);
+  --sheen:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,0) 46%);
+  --gdepth:inset 0 1px 0 rgba(255,255,255,.1),inset 0 -9px 12px -10px rgba(255,255,255,.16);
+  --gedge:0 0 0 .5px rgba(0,0,0,.55);
+  --gdrop:0 1px 2px rgba(0,0,0,.3),0 10px 24px -10px rgba(0,0,0,.6),0 26px 44px -24px rgba(0,0,0,.7);
+}
+/* the ground: blueprint light and a faint drawing grid, fixed, so glass moves across it while scrolling */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+  radial-gradient(60% 50% at 10% 4%,rgba(44,104,214,.36),transparent 70%),
+  radial-gradient(46% 42% at 96% 38%,rgba(245,183,0,.075),transparent 70%),
+  radial-gradient(64% 52% at 72% 104%,rgba(34,88,190,.3),transparent 70%)}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(rgba(150,185,235,.055) 1px,transparent 1px) 0 0/56px 56px,linear-gradient(90deg,rgba(150,185,235,.055) 1px,transparent 1px) 0 0/56px 56px;
+  -webkit-mask-image:radial-gradient(90% 70% at 30% 20%,#000,transparent 78%);mask-image:radial-gradient(90% 70% at 30% 20%,#000,transparent 78%)}
+.story,.closing{background:rgba(20,33,46,.62);box-shadow:inset 0 1px 0 var(--line),inset 0 -1px 0 var(--line)}
+
+/* nav: a floating glass capsule */
+.nav{background:none;padding:calc(8px + env(safe-area-inset-top)) var(--pad) 0;pointer-events:none}
+.nav .wrap{pointer-events:auto;height:60px;max-width:var(--w);padding:0 8px 0 22px;border-radius:999px;border:1px solid transparent;
+  background:var(--sheen) padding-box,linear-gradient(var(--glass),var(--glass)) padding-box,var(--rim) border-box;
+  box-shadow:var(--gdepth),var(--gedge),var(--gdrop);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
+.brand img{width:57px;height:38px}
+
+/* buttons: press in, lift on hover, a highlight follows the pointer */
+.btn{position:relative;isolation:isolate;overflow:hidden;border:1px solid transparent;-webkit-tap-highlight-color:transparent;
+  transition:transform .22s var(--ease),box-shadow .22s var(--ease),filter .2s ease}
+.btn::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s ease;
+  background:radial-gradient(120px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.5),transparent 70%)}
+.btn:active::before{opacity:1}
+.btn.pri{background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0) 52%) padding-box,linear-gradient(180deg,#FFCB2E,#F0B000) padding-box,linear-gradient(160deg,#FFF1B8,#F5B700 40%,#B98600) border-box;
+  box-shadow:inset 0 -8px 12px -9px rgba(110,72,0,.6),0 1px 2px rgba(0,0,0,.4),0 10px 22px -12px rgba(245,183,0,.7)}
+.btn.pri::after{content:"";width:18px;height:18px;margin-left:8px;flex-shrink:0;background:currentColor;transition:transform .22s var(--ease);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3Cpath d='m12 5 7 7-7 7'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3Cpath d='m12 5 7 7-7 7'/%3E%3C/svg%3E") center/contain no-repeat}
+.btn.pri.sm::after{width:16px;height:16px;margin-left:6px}
+.btn.ghost{border:1px solid transparent;background:var(--sheen) padding-box,linear-gradient(var(--lens),var(--lens)) padding-box,var(--rim) border-box;
+  box-shadow:var(--gdepth),var(--gedge),0 10px 24px -14px rgba(0,0,0,.6);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
+.btn.ghost::before{background:radial-gradient(140px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.22),transparent 70%)}
+.btn:active{transform:scale(.96);transition-duration:.08s}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:999px}
+.nav .tlink{padding:8px 0}
+
+/* hero */
+.pts{gap:10px}
+.pts li{height:36px;padding:0 14px 0 11px;border-radius:999px;border:1px solid transparent;background:linear-gradient(var(--lens),var(--lens)) padding-box,var(--rim-soft) border-box;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.pts .ic{width:18px;height:18px;color:var(--accent)}
+.shot,.film,.dshot{box-shadow:var(--gdrop)}
+.cap{border:1px solid transparent;background:var(--sheen) padding-box,linear-gradient(rgba(12,20,32,.6),rgba(12,20,32,.6)) padding-box,var(--rim) border-box;
+  box-shadow:var(--gdepth),var(--gedge),0 8px 20px -10px rgba(0,0,0,.6);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
+
+/* panels: rim and sheen over a translucent fill */
+.cell,.cmp,.faq details{position:relative;border:1px solid transparent;background:var(--sheen) padding-box,linear-gradient(var(--card),var(--card)) padding-box,var(--rim-soft) border-box;box-shadow:var(--gdepth),var(--gedge),var(--gdrop)}
+.cell{border-radius:24px;transition:transform .35s var(--ease),box-shadow .35s var(--ease)}
+.cell::after,.faq details::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s ease;
+  background:radial-gradient(420px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.085),transparent 65%)}
+.cmp{border-radius:24px;padding:6px 32px}
+.cmp>div:last-child{border-bottom:0}
+.faq{border-top:0;display:grid;gap:12px}
+.faq details{border-radius:18px;padding:0 22px;transition:transform .25s var(--ease)}
+.faq details[open]{background:var(--sheen) padding-box,linear-gradient(var(--card-hi),var(--card-hi)) padding-box,var(--rim) border-box}
+.faq summary{padding:20px 0;-webkit-tap-highlight-color:transparent}
+.faq summary .ic{width:32px;height:32px;padding:6px;border-radius:50%;background:var(--lens);box-shadow:inset 0 1px 0 rgba(255,255,255,.14);transition:transform .3s var(--ease),background-color .2s ease,color .2s ease}
+.faq details[open] summary .ic{background:var(--accent);color:var(--accent-ink)}
+.faq p{padding:0 44px 22px 0}
+.faq details:active{transform:scale(.99)}
+.phone{border:1px solid transparent;background:linear-gradient(#05090F,#05090F) padding-box,var(--rim) border-box;box-shadow:var(--gedge),var(--gdrop),0 40px 80px -40px rgba(30,80,180,.5)}
+.dshot{border:1px solid transparent;background:linear-gradient(#0B1220,#0B1220) padding-box,var(--rim) border-box}
+.row{border-radius:0 16px 16px 0;transition:border-color .25s ease,background-color .3s ease}
+.row.on{background:linear-gradient(90deg,rgba(255,255,255,.07),rgba(255,255,255,0) 85%)}
+#contactList .btn{border-radius:22px}
+@media (hover:hover) and (pointer:fine){
+  .btn:hover{transform:translateY(-2px)}
+  .btn:hover::before{opacity:1}
+  .btn:active{transform:translateY(0) scale(.96)}
+  .btn.pri:hover{background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0) 52%) padding-box,linear-gradient(180deg,#FFCB2E,#F0B000) padding-box,linear-gradient(160deg,#FFF1B8,#F5B700 40%,#B98600) border-box;
+    box-shadow:inset 0 -8px 12px -9px rgba(110,72,0,.6),0 2px 4px rgba(0,0,0,.4),0 18px 30px -12px rgba(245,183,0,.75)}
+  .btn.pri:hover::after{transform:translateX(4px)}
+  .btn.ghost:hover{background:var(--sheen) padding-box,linear-gradient(rgba(255,255,255,.15),rgba(255,255,255,.15)) padding-box,var(--rim) border-box;box-shadow:var(--gdepth),var(--gedge),0 18px 30px -14px rgba(0,0,0,.7)}
+  .cell:hover{transform:translateY(-4px);box-shadow:var(--gdepth),var(--gedge),var(--gdrop),0 40px 60px -30px rgba(30,80,180,.55)}
+  .cell:hover::after,.faq details:hover::after{opacity:1}
+  .faq details:not([open]):hover summary .ic{background:rgba(255,255,255,.18);color:var(--ink)}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .nav .wrap{background:linear-gradient(rgba(20,30,46,.96),rgba(20,30,46,.96)) padding-box,var(--rim) border-box}
+  .cap{background:linear-gradient(rgba(12,20,32,.92),rgba(12,20,32,.92)) padding-box,var(--rim) border-box}
+}
 @media (max-width:980px){
   .links .tlink.sec-link{display:none}
   .hero{height:auto;min-height:100svh;max-height:none;padding-bottom:32px;display:flex;flex-direction:column}
@@ -289,18 +387,26 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
   .flow li .ic{grid-row:span 2}
   .flow b{margin-top:0}
   .legal{margin-top:72px}
+  .cmp{padding:2px 20px;border-radius:20px}
+  .faq summary{padding:16px 0}
+  .faq details{padding:0 18px}
+  .faq p{padding-right:0}
+  .row,.row.on{background:none;border-radius:0}
+  .cell{border-radius:20px}
 }
 @media (max-width:520px){
   :root{--pad:20px}
   .brand span{display:none}
   .links{gap:16px}
   .cta .btn{flex:1 1 100%}
+  .pts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .pts li{justify-content:center;height:40px}
   #contactList .btn{height:64px;font-size:19px}
   .feat{gap:28px 14px}
   .feat li{flex-direction:column;gap:8px}
   .feat.three li{flex-direction:row;gap:14px}
 }
-@media (prefers-reduced-motion:reduce){.btn:active{transform:none}}
+@media (prefers-reduced-motion:reduce){.btn,.btn:hover,.btn:active,.cell,.cell:hover,.faq details:active{transform:none;transition:none}.btn.pri:hover::after{transform:none}}
 </style>
 </head>
 <body>
@@ -572,6 +678,9 @@ const CONTACT = { line:'', email:'', tel:'' };
     ScrollTrigger.create({trigger:say,start:'top 82%',end:'bottom 62%',onUpdate:t=>{ const n=Math.round(t.progress*cs.length); cs.forEach((c,k)=>c.classList.toggle('lit',k<n)); }}); }
   const shot=document.querySelector('.shot'); if(shot) shot.addEventListener('animationend',()=>ScrollTrigger.refresh(),{once:true});
 })();
+// pressable things carry a highlight that follows the pointer (or the finger while it is down)
+(function(){ const set=e=>{ const t=e.target.closest&&e.target.closest('.btn,.cell,.faq details'); if(!t) return; const r=t.getBoundingClientRect(); t.style.setProperty('--mx',(e.clientX-r.left)+'px'); t.style.setProperty('--my',(e.clientY-r.top)+'px'); };
+  addEventListener('pointermove',set,{passive:true}); addEventListener('pointerdown',set,{passive:true}); })();
 </script>
 </body>
 </html>
