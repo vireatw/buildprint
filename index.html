@@ -100,7 +100,8 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
 .hero-t{width:50%;padding-right:48px;padding-bottom:24px}
 .for{font-size:16px;font-weight:700;color:var(--muted)}
 .hero h1{font-size:clamp(32px,3.5vw,50px);line-height:1.24;margin-top:16px}
-.hero h1 em{font-style:normal;color:var(--accent)}
+.hero h1 em{font-style:normal;color:var(--accent);display:inline-block;white-space:nowrap}   /* the yellow words always stay on one line (Danny, 2026-12-08) */
+.hero h1{text-wrap:wrap}
 .ln{display:block;overflow:hidden;padding-bottom:.06em}
 .ln>span{display:block}
 .hero .sub{color:var(--muted);font-size:clamp(16px,1.35vw,18px);max-width:29em;margin-top:24px}
@@ -438,7 +439,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   <div class="wrap">
     <div class="hero-t">
       <p class="for">給營造廠與裝修公司的工地日報</p>
-      <h1><span class="ln"><span>日報填一次，</span></span><span class="ln"><span><em>報表、S 曲線</em>自己出來</span></span></h1>
+      <h1><span class="ln"><span>日報填一次，</span></span><span class="ln"><span><em>報表、S 曲線</em><span class="nb">自己出來</span></span></span></h1>
       <p class="sub">在手機上三分鐘填完今天的工班、工項和材料，週報、月報、進度儀表板和 3D 工地動畫全部自動更新。<span class="nb">不用再用 LINE 回報，</span><span class="nb">也不用回辦公室整理 Excel。</span></p>
       <div class="cta">
         <a class="btn pri" href="#start" data-cta>申請開通</a>
