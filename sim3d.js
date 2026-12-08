@@ -410,7 +410,7 @@ export function create(){
     if(st.dog){ dogM=buildDog(); dyn.add(dogM); }
     for(let i=0;i<40;i++){ const d=S(0.2,'#C4B292',0,0,0,G.ico,{transparent:true,opacity:0.4,depthWrite:false}); d.material=d.material.clone(); d.castShadow=false; d.receiveShadow=false; d.visible=false; dyn.add(d); dust.push(d); }
     (st.sprays||[]).forEach(s=>{ const g=grp(S(0.08,'#3E8FC4',s.x,0.6,s.y)); const ds=[]; for(let i=0;i<14;i++){ const d=S(0.05,'#4BA3D9',0,0,0,G.ico,{transparent:true,opacity:0.75}); d.castShadow=false; g.add(d); ds.push(d); } dyn.add(g); sprayM.push({s,ds}); });
-    selRing=mesh(new T.RingGeometry(1.1,1.25,40),new T.MeshBasicMaterial({color:'#F5B700',side:T.DoubleSide,transparent:true,opacity:0.95}),false); selRing.rotation.x=-Math.PI/2; selRing.visible=false; dyn.add(selRing); }
+    selRing=mesh(new T.RingGeometry(1.1,1.25,40),new T.MeshBasicMaterial({color:'#F5B700',side:T.DoubleSide,transparent:true,opacity:0.95,depthTest:false,depthWrite:false}),false); selRing.renderOrder=999;   /* always drawn on top: never buried in the slab, the yard paving or behind a stack (Danny 2026-12-08) */ selRing.rotation.x=-Math.PI/2; selRing.visible=false; dyn.add(selRing); }
   // --- the building, floor by floor (index.html works out the footprint and each floor's state; this draws it) ---
   let bldM=null, bKey='', bSt=null, bWin=[]; const UPY=new T.Vector3(0,1,0);
   // SketchUp 模型 (平面配置 file's `model`): triangles in layout cm, decoded once per layout and kept across rebuilds
