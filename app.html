@@ -3572,7 +3572,7 @@ function rngOf(seed){ let s=0; for(const c of seed) s=(s*131+c.charCodeAt(0))>>>
 // 工地動畫 is drawn in 3D (sim3d.js) on every device. The module starts loading as the page opens; until it is ready the
 // 2D canvas shows only the plain ground. The old 2D drawing in simDraw is kept only for a device whose WebGL cannot start.
 try{ localStorage.removeItem('bp3d'); }catch(e){}
-let G3_MOD=null; const G3_LOAD=import('./sim3d.js?v=50').then(m=>(G3_MOD=m)).catch(e=>{ console.warn('3D off',e); return null; });
+let G3_MOD=null; const G3_LOAD=import('./sim3d.js?v=51').then(m=>(G3_MOD=m)).catch(e=>{ console.warn('3D off',e); return null; });
 function g3Mount(){ if(!SIM.cv) return;
   const put=()=>{ if(!SIM.gl||!SIM.cv) return; const h=SIM.cv.parentElement; if(SIM.gl.canvas.parentElement!==h) h.insertBefore(SIM.gl.canvas,SIM.cv); h.classList.add('g3'); simDraw(); };
   if(SIM.gl){ put(); return; } if(SIM.glWait) return; SIM.glWait=true;
@@ -4088,7 +4088,11 @@ function simBuild(r){
   // 假設工程 follows the 日報: before the day the fence, the gate or the office container first appears in a report, it is not there yet
   const dayV0=(r?r.date:selDate), firstOf0=re=>Object.keys(REPORTS||{}).filter(d=>((REPORTS[d]&&REPORTS[d].tasks)||[]).some(t=>t.status!=='next'&&re.test(t.text||''))).sort()[0]||null;
   const fF0=firstOf0(/圍籬.*(施作|安裝|組立)|(施作|安裝|組立).*圍籬/), fG0=firstOf0(/大門.*安裝|安裝.*大門/), fO0=firstOf0(/工務所貨櫃|貨櫃.*(吊掛|進場)|入工務所/);
-  const noFence0=!!fF0&&dayV0<fF0, noGate0=!!fG0&&dayV0<fG0, noOffice0=!!fO0&&dayV0<fO0;
+  /* 圍籬拆除 (Danny 2026-12-11, automatic from the report): on the day a task says the 圍籬 is taken down the crew works along the fence and it comes down span by span; from the next day on the site has no fence (until a later 圍籬 施作) */
+  const P_FRM=/圍籬.*(拆除|拆掉|拆卸|撤除|移除)|(拆除|拆掉|拆卸|撤除|移除).*圍籬/, fX0=Object.keys(REPORTS||{}).filter(d=>d<=dayV0&&((REPORTS[d]&&REPORTS[d].tasks)||[]).some(t=>t.status!=='next'&&P_FRM.test(t.text||''))).sort().pop()||null,
+    fBack0=fX0?Object.keys(REPORTS||{}).filter(d=>d>fX0&&d<=dayV0&&((REPORTS[d]&&REPORTS[d].tasks)||[]).some(t=>t.status!=='next'&&/圍籬.*(施作|安裝|組立)|(施作|安裝|組立).*圍籬/.test(t.text||''))).length>0:false,
+    fenceRm0=!!fX0&&fX0===dayV0, fenceGone0=!!fX0&&fX0<dayV0&&!fBack0;
+  const noFence0=(!!fF0&&dayV0<fF0)||fenceGone0, noGate0=!!fG0&&dayV0<fG0, noOffice0=!!fO0&&dayV0<fO0;
   if(noOffice0){} else if(SITE.office){ const o=SITE.office; box(MX(+o.x),MY(+o.y),Math.max(0.8,o.w/bw*GW),Math.max(0.6,o.h/bh*GH),0.95,SC.office,{sign:'工務所'}); }
   else { const cands=[[0.3,0.35],[GW-2.7,0.35],[0.3,GH-1.35],[GW-2.7,GH-1.35]];
     const hit=(x,y)=>zones.some(z=>x<z.x+z.w&&x+2.4>z.x&&y<z.y+z.h&&y+1>z.y);
@@ -4568,7 +4572,8 @@ function simBuild(r){
   { const ins=workers.filter(w=>w.act==='survey'&&w.role!=='roam'), stf=workers.filter(w=>w.act==='staff'); if(stf.length) ins.forEach((w,j)=>{ const t=stf[j%stf.length]; w.look=t; if(!t.look) t.look=w; }); }
   props.forEach(o=>{ if(o.bars||o.pipes||o.pile) o.stk=true; });
   const stk=[]; if(st_barPt&&props.some(o=>o.bars)) stk.push({k:'bar',x:st_barPt.x,y:st_barPt.y,r:1.25,n:'鋼筋'}); if(st_plyPt&&plyN) stk.push({k:'ply',x:st_plyPt.x,y:st_plyPt.y,r:0.85,n:'模板'}); if(st_pipePt&&props.some(o=>o.pipes)) stk.push({k:'pipe',x:st_pipePt.x,y:st_pipePt.y,r:0.8,n:'管材'}); if(drop&&drop.ystack) stk.push({k:'strip',x:drop.x+drop.w/2,y:drop.y+drop.d/2,r:0.8,n:'拆下的模板'});
-  const stOut={stk,noFence:noFence0,noGate:noGate0,pitAt,bldg,snapped:!!beamTL,machCount:MM,drop,pile,dog,deco,fx:[],toG,toN,date:(r?r.date:selDate),gateClosed:offNow,isToday:isTodayR,weather:(()=>{ const a0=!r||!(r.weather||r.wx)?wxAuto(r?r.date:selDate):null; if(a0) r=Object.assign({},r||{},{wx:{am:a0.am,pm:a0.pm},weather:''}); if(!r) return ''; const h=isTodayR?(SIM.todayHalf||nowHalf()):(SIM.half||'all'); return h==='am'?wxHalf(r,'am'):(h==='pm'||h==='ng')?wxHalf(r,'pm'):wxLabel(r); })(),pumpV,decor,zones,props,vehicles,sprays,workers,stacks,gatePt,exitPt,GT,BND,yard,rng,anyZones,loadPt:z_loadPt,total:Object.values(W).reduce((s,v)=>s+(+v||0),0),drawn:workers.length,machN}; pitAt.st=stOut; soilProps(stOut); fillsBuild(stOut); stOut.slabs=zones.filter(z=>z.slab&&z.pit&&z.pitPts).map(z=>({poly:z.pitPts,pit:z.pit,fresh:z.slab==='fresh'})); return stOut;
+  const fencePts0=[]; if(fenceRm0){ BND.forEach((p,i)=>{ const q=BND[(i+1)%BND.length], L=Math.hypot(q.x-p.x,q.y-p.y)||1, ux=(q.x-p.x)/L, uy=(q.y-p.y)/L; for(let d=0.8;d<L-0.4;d+=1.4){ const c={x:p.x+ux*d-uy*0.55,y:p.y+uy*d+ux*0.55}; if(inSite(c.x,c.y)) fencePts0.push(c); } }); workers.forEach(w=>{ if(w.role==='work'&&P_FRM.test(w.task||'')){ w.fencePts=fencePts0; w.act='wrench'; } }); }
+  const stOut={stk,fenceRm:fenceRm0?{live:!!live}:null,noFence:noFence0,noGate:noGate0,pitAt,bldg,snapped:!!beamTL,machCount:MM,drop,pile,dog,deco,fx:[],toG,toN,date:(r?r.date:selDate),gateClosed:offNow,isToday:isTodayR,weather:(()=>{ const a0=!r||!(r.weather||r.wx)?wxAuto(r?r.date:selDate):null; if(a0) r=Object.assign({},r||{},{wx:{am:a0.am,pm:a0.pm},weather:''}); if(!r) return ''; const h=isTodayR?(SIM.todayHalf||nowHalf()):(SIM.half||'all'); return h==='am'?wxHalf(r,'am'):(h==='pm'||h==='ng')?wxHalf(r,'pm'):wxLabel(r); })(),pumpV,decor,zones,props,vehicles,sprays,workers,stacks,gatePt,exitPt,GT,BND,yard,rng,anyZones,loadPt:z_loadPt,total:Object.values(W).reduce((s,v)=>s+(+v||0),0),drawn:workers.length,machN}; pitAt.st=stOut; soilProps(stOut); fillsBuild(stOut); stOut.slabs=zones.filter(z=>z.slab&&z.pit&&z.pitPts).map(z=>({poly:z.pitPts,pit:z.pit,fresh:z.slab==='fresh'})); return stOut;
 }
 let z_loadPt=null, st_pipePt=null, st_barPt=null, st_plyPt=null;
 function inZone(z,x,y){ if(z.pts) return inPolyS([x,y],z.pts.map(p=>[p.x,p.y])); return x>=z.x-0.05&&x<=z.x+z.w+0.05&&y>=z.y-0.05&&y<=z.y+z.h+0.05; }
@@ -4578,6 +4583,7 @@ function matSpot(w,z,rng){ const m=z&&SIM.st&&SIM.st.matPts&&SIM.st.matPts[z.id]
 function pickTarget(w,zones,anyZones,rng,stacks){
   if(w.role==='pour'){ const q=w.pv.cur||w.pv.targets[0]; const a=rng()*Math.PI*2, d=0.45+rng()*0.6; w.tx=q.x+Math.cos(a)*d; w.ty=q.y+Math.sin(a)*d; return; }
   if(w.role==='signal'){ w.tx=w.sig.x+(rng()-.5)*0.4; w.ty=w.sig.y+(rng()-.5)*0.4; return; }
+  if(w.fencePts&&w.fencePts.length&&w.role==='work'&&rng()<0.9){ const c=w.fencePts[Math.floor(rng()*w.fencePts.length)]; w.tx=c.x+(rng()-.5)*0.3; w.ty=c.y+(rng()-.5)*0.3; return; }   /* 圍籬拆除: the crew works along the fence line */
   if(w.clean){ w.cmode=rng()<0.55?'sweep':'pick'; let q=null;
     for(let k=0;k<14&&!q;k++){ const a=rng()*Math.PI*2, d=0.6+rng()*1.2, c={x:w.x+Math.cos(a)*d,y:w.y+Math.sin(a)*d}; if((!w.zone||inZone(w.zone,c.x,c.y))&&(!w.okPt||w.okPt(c))) q=c; }
     if(!q) q=randIn(w.zone||anyZones[0],rng); w.tx=q.x; w.ty=q.y; return; }

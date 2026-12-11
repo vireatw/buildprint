@@ -547,6 +547,7 @@ export function create(){
     winMats.forEach(m=>{ m.emissiveIntensity=N>0.25&&!st.gateClosed?1.6:0; }); bWin.forEach(m=>{ m.emissiveIntensity=N>0.25&&!st.gateClosed?1.1:0; }); gatePts.forEach(p=>{ p.m.material.emissiveIntensity=0.4+N*3; }); nightL.forEach(l=>{ l.intensity=N>0.25?l.userData.k*N:0; });
     // fence: full height at the back, a low rail at the front
     fences.forEach(f=>{ const r0=f.nx*ca-f.ny*sa, r1=f.nx*sa+f.ny*ca, isBack=(r0+r1)<0; f.g.visible=isBack; f.low.visible=!isBack; });
+    if(st.fenceRm&&fences.length){ const n=fences.length, k=Math.min(n-0.15,(st.fenceRm.live?0:n*0.5)+(v.t||0)/14); fences.forEach((f,i)=>{ const s=Math.max(0,Math.min(1,k-i)); if(s>=1){ f.g.visible=false; f.low.visible=false; } f.g.scale.y=f.low.scale.y=Math.max(0.001,1-s); }); }   /* 圍籬拆除: the fence comes down one side after another while the day plays */
     lamps.forEach(l=>{ const on=Math.sin(t*3.2+l.ph)>0.2; l.m.material.emissiveIntensity=on?1+N*3:0.05; });
     soilM.forEach(({o,m})=>{ m.position.x=o.x; m.position.z=o.y; }); pileM.forEach(P=>P.L.forEach((b,i)=>{ b.visible=i<(P.o.n||0); }));
     formM.forEach(({o,fl,rb,pg,edgeG})=>{ if(edgeG){ const k=o.stripped?(o.stripT==null?1:Math.min(1,Math.max(0,(t-o.stripT)/0.9))):0; edgeG.visible=k<1; edgeG.position.y=edgeG.userData.y0-k*k*o.h*0.9; return; } fl.visible=!!o.filled; rb.visible=!o.filled;
