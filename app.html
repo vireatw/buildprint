@@ -1292,6 +1292,9 @@ body.isl-land:not(.isl-tl) .isl-full:not(.editing) .isl-legend.mini{min-height:4
 .isl-legend.mini .lg-sum{flex:none;max-width:calc(100% - 26px);overflow:hidden;text-overflow:ellipsis;margin-left:4px}   /* the count never shrinks unless even it alone cannot fit */
 .isl-legend.mini .lg-hats:empty{display:none}
 .isl-legend .lg-chev{flex:none}
+
+/* 填日報 search: a card found through a vendor name it has had before says which vendor */
+.stepper.cs[data-vhit]::before{content:'廠商：' attr(data-vhit);display:block;width:100%;flex-basis:100%;font-size:12px;font-weight:600;color:var(--pri);margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -2678,7 +2681,10 @@ function wireReport(){
   $('#fMachAdd').onclick=()=>{ const typed=$('#fMachNew').value.trim(); if(!typed){ askNewCrew(()=>{}); setTimeout(()=>{ const b=$('#ncKind [data-nck=mach]'); if(b) b.click(); },0); return; } const n=$('#fMachNew').value.trim(); if(!n) return; if(!(n in draft.machines)){ draft.machines[n]=1; if(!MACH_TRADES.includes(n)) MACH_TRADES.push(n); draft.split=draft.split||{}; draft.split[n]={f:1,am:0,pm:0}; $('#fMach').insertAdjacentHTML('beforeend',crewStepper(n,true)); wireM(); wireV(); } else { splitD(n,true).f++; draft.machines[n]=cntOf(n,true); renderReport(false); } $('#fMachNew').value=''; recalc(); markDirty(); };
   { const q=$('#fCrewQ'), qx=$('#fCrewQx'), nw=$('#fCrewNew'), none=$('#fCrewNone');
     const run=()=>{ const v=q.value.trim().toLowerCase(); qx.hidden=!v; let hits=0, exact=false;
-      $$('#fCrew .stepper.cs').forEach(c=>{ const k=c.dataset.k, vd=((draft.vendors||{})[k]||''); const ok=!v||k.toLowerCase().includes(v)||vd.toLowerCase().includes(v); c.hidden=!ok; if(ok) hits++; if(k.toLowerCase()===v) exact=true; });
+      /* 廠商名字也能搜 (Danny 2026-12-11): every vendor this crew or machine has ever had on this site — today's, the site's saved one, and past reports — not only the one filled in today */
+      const VX={}; const addV=(k,n)=>{ if(k&&n){ (VX[k]=VX[k]||new Set()).add(String(n)); } };
+      if(v){ Object.entries((SITE&&SITE.vendors)||{}).forEach(([k,n])=>addV(k,n)); Object.values(REPORTS).forEach(r=>Object.entries(r.vendors||{}).forEach(([k,n])=>addV(k,n))); Object.entries(draft.vendors||{}).forEach(([k,n])=>addV(k,n)); }
+      $$('#fCrew .stepper.cs, #fMach .stepper.cs').forEach(c=>{ const k=c.dataset.k||'', vd=((draft.vendors||{})[k]||''); const vh=v?[...(VX[k]||[])].find(n=>n.toLowerCase().includes(v)):null; const ok=!v||k.toLowerCase().includes(v)||vd.toLowerCase().includes(v)||!!vh; c.hidden=!ok; if(vh&&vh!==vd) c.dataset.vhit=vh; else delete c.dataset.vhit; if(ok) hits++; if(k.toLowerCase()===v) exact=true; });
       none.hidden=true;
       if(v&&!exact&&!hits){ nw.hidden=false; nw.innerHTML=`<button type="button" class="btn small" id="fCrewAdd">＋ 新增工種「${esc(q.value.trim())}」</button>`; $('#fCrewAdd').onclick=()=>{ const n=q.value.trim(); if(!n) return;
           addCrewToForm(n,''); refreshCrewPickers(); run(); const c=$(`#fCrew .stepper.cs[data-k="${CSS.escape(n)}"] [data-cnt="f"]`); if(c){ c.focus(); c.select&&c.select(); } }; }
