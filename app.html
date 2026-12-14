@@ -3051,7 +3051,7 @@ function floorsCardHTML(ro){ const dis=ro?'disabled':'', fl=SITE.floors||[];
   return `<div class="card form" id="floorCard"><h2>樓層（工地動畫）</h2>
     <p class="note">每層樓板和上緣的高程（cm，照立面圖）。樓層名稱和「工程階段」同名時，動畫跟著階段走：進行中＝鋼構架設中，完成＝蓋好；有「外牆」階段的話，要等它完成才包上外牆板。</p>
     ${fl.length?`<ul class="flist"><li class="fh" aria-hidden="true"><span>樓層</span><span>樓板 cm</span><span>上緣 cm</span><span></span></li>${fl.map((f,i)=>`<li><input type="text" value="${esc(f.name)}" data-fn="${i}" aria-label="樓層名稱" ${dis}><input type="number" inputmode="numeric" value="${+f.base||0}" data-fb="${i}" aria-label="${esc(f.name)} 樓板高程（cm）" ${dis}><input type="number" inputmode="numeric" value="${+f.top||0}" data-ft="${i}" aria-label="${esc(f.name)} 上緣高程（cm）" ${dis}>${ro?'<span></span>':`<button class="mini" data-fdel="${i}" aria-label="刪除 ${esc(f.name)}">✕</button>`}</li>`).join('')}</ul>`:'<p class="muted">還沒有樓層。</p>'}
-    <div class="field"><span class="lbl">平面配置（剖開看各層用）</span><div class="actions">${SITE.layout?`<span class="note">已匯入：${esc((SITE.layout.floors||[]).join('、'))}${SITE.layout.outline?'。建物外形和大小照平面配置':''}</span>`:'<span class="note">還沒匯入。由完成圖 DXF 轉出的 .json 檔。</span>'}${ro?'':`<label class="btn"><input type="file" id="fLayIn" accept=".json,application/json" hidden>${SITE.layout?'重新匯入':'匯入平面配置'}</label>`}</div></div>
+    <div class="field"><span class="lbl">平面配置（剖開看各層用）</span><div class="actions">${SITE.layout?`<span class="note">已匯入：${esc((SITE.layout.floors||[]).join('、'))}${SITE.layout.outline?'。建物外形和大小照平面配置':''}</span>`:'<span class="note">還沒匯入。由完成圖 DXF 轉出的 .json 檔。</span>'}${SITE.layout&&!ro?'<span class="note">鋼構廠的模型（鋼構模型 .json）也從這裡匯入，會自動對上平面配置。</span>':''}${ro?'':`<label class="btn"><input type="file" id="fLayIn" accept=".json,application/json" hidden>${SITE.layout?'重新匯入':'匯入平面配置'}</label>`}</div></div>
     <div class="field"><label for="fLen">建物長邊（m）</label><input type="number" id="fLen" inputmode="decimal" value="${+SITE.bLen||50}" ${dis}></div>
     <div class="actions">${ro?'':`<button class="btn" id="fAdd" type="button">＋ 新增樓層</button>${fl.length?'':'<button class="btn" id="fFromStages" type="button">依工程階段產生</button>'}`}${fl.length?'<button class="btn primary" id="fPrev" type="button">預覽蓋樓</button>':''}</div>
   </div>`; }
@@ -3079,9 +3079,15 @@ function wireFloorsDrawings(ro){
   const fs=$('#fFromStages'); if(fs) fs.onclick=()=>{ const ss=(SITE.stages||[]).filter(s=>/層|屋頂/.test(s.name)&&!/基礎|地坪|樓版|樓承板/.test(s.name)); if(!ss.length){ toast('工程階段裡沒有「○層」或「屋頂」'); return; }
     let b=0; SITE.floors=ss.map(s=>{ const roof=/屋頂/.test(s.name), h=roof?200:350, f={name:roof?'屋頂':s.name,base:b,top:b+h,stage:s.id}; b+=h; return f; }); saveSite(); renderSettings(); toast('已產生 '+SITE.floors.length+' 層，高程請照立面圖改'); };
   const li=$('#fLayIn'); if(li) li.onchange=async e=>{ const file=e.target.files[0]; e.target.value=''; if(!file) return;
-    try{ const txt=await file.text(), d=JSON.parse(txt); if(!d||!d.floors||!Object.keys(d.floors).length) throw new Error('fmt');
+    try{ let txt=await file.text(), d=JSON.parse(txt), steelMsg='';
+      /* 鋼構模型 file ({steel:{parts,foot,size}} converted from the fabricator's Tekla IFC, Danny 2026-12-14): it is fitted onto the 平面配置 already imported and replaces only the steel frame of its model */
+      if(d&&d.steel&&Array.isArray(d.steel.parts)&&!d.floors){ let cur=layoutData(); for(let i=0;i<60&&!cur&&SITE.layout;i++){ await new Promise(r=>setTimeout(r,300)); cur=layoutData(); }
+        if(!cur||!cur.floors){ toast('請先匯入平面配置，再匯入鋼構模型'); return; }
+        const m=steelMerge(cur,d.steel); if(!m){ toast('鋼構模型對不上平面配置的外形'); return; }
+        d=m.data; txt=JSON.stringify(d); SITE.noModel=false; steelMsg='鋼構模型已匯入，對上平面配置（吻合 '+Math.round(m.score*100)+'%）'; }
+      if(!d||!d.floors||!Object.keys(d.floors).length) throw new Error('fmt');
       let id; if(MODE==='local') id='l'+uid(); else id=(await ASSETS.upload(new Blob([txt],{type:'application/json'}),{type:'application/json'})).id;
-      LAYOUT={id,data:d}; SITE.layout={id,floors:Object.keys(d.floors),at:TODAY,outline:!!(d.outline&&d.outline.length>2)}; await saveSite(); renderSettings(); toast('已匯入 '+Object.keys(d.floors).length+' 層的平面配置');
+      LAYOUT={id,data:d}; SITE.layout={id,floors:Object.keys(d.floors),at:TODAY,outline:!!(d.outline&&d.outline.length>2)}; await saveSite(); renderSettings(); toast(steelMsg||('已匯入 '+Object.keys(d.floors).length+' 層的平面配置'));
     }catch(err){ toast(err&&err.message==='fmt'?'這個檔案不是平面配置':assetErr(err)); } };
   const ln=$('#fLen'); if(ln) ln.onchange=()=>{ const v=+ln.value; if(v>0){ SITE.bLen=v; saveSite(); } };
   el.querySelectorAll('[data-dset]').forEach(b=>b.onclick=()=>{ DSET=b.dataset.dset; el.querySelectorAll('[data-dset]').forEach(x=>x.setAttribute('aria-pressed',x===b)); });
@@ -3854,6 +3860,27 @@ function bldgState(st){
   return {F,clad,zA,top:cf?cut.z0+cut.h:top.z1,cut,fac:(fit&&fit.fac)||null,zk:1/100/B.mPer,zb:base,lift,mdl};
 }
 // ---- 平面配置 (walls of each floor from the 完成圖 DXF, cm along A→H): loaded once, fitted onto the building footprint ----
+/* Fit a 鋼構模型 (own cm frame, origin at its bbox corner) onto the layout frame: try the 8 plan orientations, centre it on the reference (the 完成圖 outline, else the old model's steel), nudge it, and keep the placement that puts most of its footprint inside. Returns the layout data with the steel (k=0) parts replaced. */
+function steelMerge(cur,st){ const b64=s=>{ const bin=atob(s), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return u; }, enc=u8=>{ let o=''; for(let i=0;i<u8.length;i+=0x8000) o+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000)); return btoa(o); };
+  const old=(cur.model&&Array.isArray(cur.model.parts))?cur.model.parts:[], oldSteel=old.filter(p=>!p.k);
+  let O=Array.isArray(cur.outline)&&cur.outline.length>2?cur.outline.map(p=>[+p[0],+p[1]]):null, ref=null;
+  if(O){ const xs=O.map(p=>p[0]), ys=O.map(p=>p[1]); ref={x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)}; }
+  let occ=null; if(oldSteel.length){ let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; const pts=[]; oldSteel.forEach(p=>{ try{ const a=new Int16Array(b64(p.p).buffer); for(let i=0;i<a.length;i+=3){ const x=a[i], y=a[i+1]; if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; if((i/3)%7===0) pts.push(x,y); } }catch(e){} });
+    if(pts.length){ occ=new Set(); for(let i=0;i<pts.length;i+=2) occ.add(Math.round(pts[i]/100)+','+Math.round(pts[i+1]/100)); if(!ref) ref={x0,x1,y0,y1}; } }
+  if(!ref) return null;
+  const F=st.foot||[], W=+st.size[0], H=+st.size[1], near=(x,y)=>inPolyS([x,y],O)||O.some((p,i)=>{ const q=O[(i+1)%O.length]; return segDist(x,y,p[0],p[1],q[0],q[1])<40; });
+  let best=null; for(let r=0;r<4;r++) for(let mir=0;mir<2;mir++){ const c=Math.round(Math.cos(r*Math.PI/2)), sn=Math.round(Math.sin(r*Math.PI/2)), a=c*(mir?-1:1), b=-sn, cc=sn*(mir?-1:1), dd=c;   /* x'=a x + b y, y'=cc x + dd y */
+    const cs=[[0,0],[W,0],[W,H],[0,H]].map(([x,y])=>[a*x+b*y,cc*x+dd*y]), mx0=Math.min(...cs.map(p=>p[0])), mx1=Math.max(...cs.map(p=>p[0])), my0=Math.min(...cs.map(p=>p[1])), my1=Math.max(...cs.map(p=>p[1]));
+    const bx=(ref.x0+ref.x1)/2-(mx0+mx1)/2, by=(ref.y0+ref.y1)/2-(my0+my1)/2, fitSz=1-Math.min(1,(Math.abs((mx1-mx0)-(ref.x1-ref.x0))+Math.abs((my1-my0)-(ref.y1-ref.y0)))/Math.max(1,(ref.x1-ref.x0)));
+    const sc=(tx,ty)=>{ let n=0; for(let i=0;i<F.length;i++){ const x=a*F[i][0]+b*F[i][1]+tx, y=cc*F[i][0]+dd*F[i][1]+ty; if(O?near(x,y):occ.has(Math.round(x/100)+','+Math.round(y/100))) n++; } return n/Math.max(1,F.length); };
+    let tx=bx, ty=by, s0=sc(tx,ty); for(const step of [80,40,20,10]){ let moved=true; while(moved){ moved=false; for(const [ux,uy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const s1=sc(tx+ux*step,ty+uy*step); if(s1>s0+1e-9&&Math.hypot(tx+ux*step-bx,ty+uy*step-by)<=400){ s0=s1; tx+=ux*step; ty+=uy*step; moved=true; } } } }
+    /* a plateau of equally good shifts: stay centred on it */
+    { const span=(ux,uy)=>{ let k=0; while(k<40&&sc(tx+ux*(k+1)*10,ty+uy*(k+1)*10)>=s0-1e-9) k++; return k; }; const xr=span(1,0), xl=span(-1,0), yu=span(0,1), yd=span(0,-1); tx+=(xr-xl)*5; ty+=(yu-yd)*5; }
+    const tot=s0*0.8+fitSz*0.2; if(!best||tot>best.tot) best={tot,score:s0,a,b,cc,dd,tx,ty}; }
+  if(!best||best.score<0.6) return null;
+  const parts=st.parts.map(p=>{ const u=b64(p.p), v=new Int16Array(u.buffer), o=new Int16Array(v.length); for(let i=0;i<v.length;i+=3){ o[i]=Math.round(best.a*v[i]+best.b*v[i+1]+best.tx); o[i+1]=Math.round(best.cc*v[i]+best.dd*v[i+1]+best.ty); o[i+2]=v[i+2]; } return Object.assign({},p,{k:0,p:enc(new Uint8Array(o.buffer))}); });
+  const data=Object.assign({},cur,{model:{v:(cur.model&&cur.model.v)||1,src:(cur.model&&cur.model.src?cur.model.src+'+':'')+(st.src||'steel'),unit:'cm',steel:st.name||'',parts:old.filter(p=>p.k).concat(parts)}});
+  return {data,score:best.score}; }
 let LAYOUT=null, LAYOUT_LOADING=null;
 function layoutData(){ const L=SITE&&SITE.layout; if(!L) return null; if(L.inline) return L.inline; if(LAYOUT&&LAYOUT.id===L.id) return LAYOUT.data;
   if(!LAYOUT_LOADING||LAYOUT_LOADING.id!==L.id){ const id=L.id; LAYOUT_LOADING={id};
