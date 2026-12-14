@@ -3051,7 +3051,7 @@ function floorsCardHTML(ro){ const dis=ro?'disabled':'', fl=SITE.floors||[];
   return `<div class="card form" id="floorCard"><h2>樓層（工地動畫）</h2>
     <p class="note">每層樓板和上緣的高程（cm，照立面圖）。樓層名稱和「工程階段」同名時，動畫跟著階段走：進行中＝鋼構架設中，完成＝蓋好；有「外牆」階段的話，要等它完成才包上外牆板。</p>
     ${fl.length?`<ul class="flist"><li class="fh" aria-hidden="true"><span>樓層</span><span>樓板 cm</span><span>上緣 cm</span><span></span></li>${fl.map((f,i)=>`<li><input type="text" value="${esc(f.name)}" data-fn="${i}" aria-label="樓層名稱" ${dis}><input type="number" inputmode="numeric" value="${+f.base||0}" data-fb="${i}" aria-label="${esc(f.name)} 樓板高程（cm）" ${dis}><input type="number" inputmode="numeric" value="${+f.top||0}" data-ft="${i}" aria-label="${esc(f.name)} 上緣高程（cm）" ${dis}>${ro?'<span></span>':`<button class="mini" data-fdel="${i}" aria-label="刪除 ${esc(f.name)}">✕</button>`}</li>`).join('')}</ul>`:'<p class="muted">還沒有樓層。</p>'}
-    <div class="field"><span class="lbl">平面配置（剖開看各層用）</span><div class="actions">${SITE.layout?`<span class="note">已匯入：${esc((SITE.layout.floors||[]).join('、'))}${SITE.layout.outline?'。建物外形和大小照平面配置':''}</span>`:'<span class="note">還沒匯入。由完成圖 DXF 轉出的 .json 檔。</span>'}${SITE.layout&&!ro?'<span class="note">鋼構廠的模型（鋼構模型 .json）也從這裡匯入，會自動對上平面配置。</span>':''}${ro?'':`<label class="btn"><input type="file" id="fLayIn" accept=".json,application/json" hidden>${SITE.layout?'重新匯入':'匯入平面配置'}</label>`}</div></div>
+    <div class="field"><span class="lbl">平面配置（剖開看各層用）</span><div class="actions">${SITE.layout?`<span class="note">已匯入：${esc((SITE.layout.floors||[]).join('、'))}${SITE.layout.outline?'。建物外形和大小照平面配置':''}</span>`:'<span class="note">還沒匯入。由完成圖 DXF 轉出的 .json 檔。</span>'}${SITE.layout&&SITE.layout.steel?`<span class="note" id="fSteelOk">鋼構模型已匯入：${esc(SITE.layout.steel)}${SITE.noModel?'（目前關閉顯示）':''}</span>`:(SITE.layout&&!ro?'<span class="note">鋼構廠的模型（鋼構模型 .json）也從這裡匯入，會自動對上平面配置。</span>':'')}${ro?'':`<label class="btn"><input type="file" id="fLayIn" accept=".json,application/json" hidden>${SITE.layout?'重新匯入':'匯入平面配置'}</label>`}</div></div>
     <div class="field"><label for="fLen">建物長邊（m）</label><input type="number" id="fLen" inputmode="decimal" value="${+SITE.bLen||50}" ${dis}></div>
     <div class="actions">${ro?'':`<button class="btn" id="fAdd" type="button">＋ 新增樓層</button>${fl.length?'':'<button class="btn" id="fFromStages" type="button">依工程階段產生</button>'}`}${fl.length?'<button class="btn primary" id="fPrev" type="button">預覽蓋樓</button>':''}</div>
   </div>`; }
@@ -3082,12 +3082,12 @@ function wireFloorsDrawings(ro){
     try{ let txt=await file.text(), d=JSON.parse(txt), steelMsg='';
       /* 鋼構模型 file ({steel:{parts,foot,size}} converted from the fabricator's Tekla IFC, Danny 2026-12-14): it is fitted onto the 平面配置 already imported and replaces only the steel frame of its model */
       if(d&&d.steel&&Array.isArray(d.steel.parts)&&!d.floors){ let cur=layoutData(); for(let i=0;i<60&&!cur&&SITE.layout;i++){ await new Promise(r=>setTimeout(r,300)); cur=layoutData(); }
-        if(!cur||!cur.floors){ toast('請先匯入平面配置，再匯入鋼構模型'); return; }
-        const m=steelMerge(cur,d.steel); if(!m){ toast('鋼構模型對不上平面配置的外形'); return; }
+        if(!cur||!cur.floors){ alert('還讀不到已匯入的平面配置，鋼構模型沒有匯入。請稍等幾秒再試一次；如果還是不行，請把這個畫面截圖給 Claude。'); return; }
+        const m=steelMerge(cur,d.steel); if(!m){ alert('鋼構模型對不上平面配置的外形，沒有匯入。（外形：'+(Array.isArray(cur.outline)?cur.outline.length+' 點':'無')+'；原模型：'+((cur.model&&cur.model.parts&&cur.model.parts.length)||0)+' 件）請把這個畫面截圖給 Claude。'); return; }
         d=m.data; txt=JSON.stringify(d); SITE.noModel=false; steelMsg='鋼構模型已匯入，對上平面配置（吻合 '+Math.round(m.score*100)+'%）'; }
       if(!d||!d.floors||!Object.keys(d.floors).length) throw new Error('fmt');
       let id; if(MODE==='local') id='l'+uid(); else id=(await ASSETS.upload(new Blob([txt],{type:'application/json'}),{type:'application/json'})).id;
-      LAYOUT={id,data:d}; SITE.layout={id,floors:Object.keys(d.floors),at:TODAY,outline:!!(d.outline&&d.outline.length>2)}; await saveSite(); renderSettings(); toast(steelMsg||('已匯入 '+Object.keys(d.floors).length+' 層的平面配置'));
+      LAYOUT={id,data:d}; SITE.layout={id,floors:Object.keys(d.floors),at:TODAY,outline:!!(d.outline&&d.outline.length>2)}; if(d.model&&d.model.steel) SITE.layout.steel=String(d.model.steel).slice(0,80); if(d.model&&Array.isArray(d.model.parts)) SITE.layout.parts=d.model.parts.length; await saveSite(); renderSettings(); toast(steelMsg||('已匯入 '+Object.keys(d.floors).length+' 層的平面配置'));
     }catch(err){ toast(err&&err.message==='fmt'?'這個檔案不是平面配置':assetErr(err)); } };
   const ln=$('#fLen'); if(ln) ln.onchange=()=>{ const v=+ln.value; if(v>0){ SITE.bLen=v; saveSite(); } };
   el.querySelectorAll('[data-dset]').forEach(b=>b.onclick=()=>{ DSET=b.dataset.dset; el.querySelectorAll('[data-dset]').forEach(x=>x.setAttribute('aria-pressed',x===b)); });
