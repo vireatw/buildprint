@@ -36,8 +36,8 @@ service cloud.firestore {
       allow read: if canRead(); allow write: if canWrite();
       match /reports/{date} { allow read: if canRead(); allow write: if canWrite(); }
     }
-    // 打卡: everyone in the team (including 只能看) punches only for themselves
-    match /punch/{uid}  { allow read: if canRead(); allow write: if (canRead() && self(uid)) || isAdmin(); }
+    // 打卡: 可編輯 members punch only for themselves; 只能看 members do not punch (Danny, 2026-12-14)
+    match /punch/{uid}  { allow read: if canRead(); allow write: if (canWrite() && self(uid)) || isAdmin(); }
     // 使用紀錄: you write your own, only admins see everyone's
     match /visits/{uid} { allow read: if isAdmin() || self(uid); allow write: if (canRead() && self(uid)) || isAdmin(); }
 
