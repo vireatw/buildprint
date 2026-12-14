@@ -1866,8 +1866,9 @@ function offBarHTML(){
   if(!SITE) return ''; const P=todayPunches(), g=gateState(), here=P.filter(p=>!p.out).length, me=meId(), mine=myPunch();
   const rows=P.map(p=>`<li><span class="pdot ${p.out?'out':'in'}" aria-hidden="true"></span><b>${esc(p.name)}</b>${p.id===me?'<span class="me">你</span>':''}<span class="pt">上班 ${p.noin?'未打卡':hmOf(p.in)}</span><span class="pt">${p.out?'下班 '+hmOf(p.out):'<em>在工地</em>'}</span></li>`).join('');
   const status=g==='open'?(here?`${here} 人在工地`:'依日報有人上工'):g==='off'?'都下班了 · 大門關著':'還沒有人上班 · 大門關著';
-  const btn=CAN_WRITE?(mine&&mine.in&&!mine.out?'<button class="btn" id="punchOut" type="button">下班打卡</button>':mine&&mine.out?'<button class="btn primary" id="punchIn" type="button">再次上班打卡</button>':'<div class="pbtns"><button class="btn primary" id="punchIn" type="button">上班打卡</button><button class="btn" id="punchOut" type="button">下班打卡</button></div>'):'';
-  return `<div class="offbar punch${g==='open'?'':' off'}">${icoGate}<div class="tx"><b>今天出勤打卡</b> <small>${status}</small>${rows?`<ul class="plist">${rows}</ul>`:''}<small class="pnote">${CAN_WRITE?(WEB?'用你自己帳號的名字打卡，只能幫自己打。':'用你自己 Claude 帳號的名字打卡，只能幫自己打。'):'只有工地人員可以打卡。'}</small></div>${btn}</div>`;
+  const canP=CAN_WRITE||!!WEB;   // on the website every member, 只能看 included, clocks in for themselves (firestore.rules: punch/{uid})
+  const btn=canP?(mine&&mine.in&&!mine.out?'<button class="btn" id="punchOut" type="button">下班打卡</button>':mine&&mine.out?'<button class="btn primary" id="punchIn" type="button">再次上班打卡</button>':'<div class="pbtns"><button class="btn primary" id="punchIn" type="button">上班打卡</button><button class="btn" id="punchOut" type="button">下班打卡</button></div>'):'';
+  return `<div class="offbar punch${g==='open'?'':' off'}">${icoGate}<div class="tx"><b>今天出勤打卡</b> <small>${status}</small>${rows?`<ul class="plist">${rows}</ul>`:''}<small class="pnote">${canP?(WEB?'用你自己帳號的名字打卡，只能幫自己打。':'用你自己 Claude 帳號的名字打卡，只能幫自己打。'):'只有工地人員可以打卡。'}</small></div>${btn}</div>`;
 }
 function wireOffBar(){ const a=$('#punchIn'); if(a) a.onclick=()=>doPunch('in'); const b=$('#punchOut'); if(b) b.onclick=()=>doPunch('out'); }
 function openSites(){
