@@ -13,6 +13,12 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=5">
 <link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png?v=5">
 <link rel="manifest" href="manifest.webmanifest">
+<script>/* security guards (2026-12-16): never run inside someone else's frame (clickjacking), never stay on plain http */
+(function(){ try{ var h=location.hostname, dev=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(h)||location.protocol==='file:';
+  if(location.protocol==='http:'&&!dev){ location.replace('https://'+location.host+location.pathname+location.search+location.hash); return; }
+  if(window.top!==window.self){ document.documentElement.style.display='none'; try{ window.top.location=window.self.location.href; }catch(e){} }
+}catch(e){} })();
+</script>
 <script>/* website build: backend.js (Firebase) fills this in and resolves ready after sign-in */
 window.BP_WEB={ready:new Promise(function(r){window.__bpResolve=r;})};window.BP_WEB._resolve=function(){window.__bpResolve();};</script>
 <link rel="preload" as="image" href="logo-wordmark.png?v=1">
@@ -3103,7 +3109,7 @@ function wireFloorsDrawings(ro){
   const fa=$('#fAdd'); if(fa) fa.onclick=()=>{ const L=fl(), p=L[L.length-1], b=p?(+p.top||0):0; L.push({name:'新樓層',base:b,top:b+350}); saveSite(); renderSettings(); };
   const fs=$('#fFromStages'); if(fs) fs.onclick=()=>{ const ss=(SITE.stages||[]).filter(s=>/層|屋頂/.test(s.name)&&!/基礎|地坪|樓版|樓承板/.test(s.name)); if(!ss.length){ toast('工程階段裡沒有「○層」或「屋頂」'); return; }
     let b=0; SITE.floors=ss.map(s=>{ const roof=/屋頂/.test(s.name), h=roof?200:350, f={name:roof?'屋頂':s.name,base:b,top:b+h,stage:s.id}; b+=h; return f; }); saveSite(); renderSettings(); toast('已產生 '+SITE.floors.length+' 層，高程請照立面圖改'); };
-  const li=$('#fLayIn'); if(li) li.onchange=async e=>{ const file=e.target.files[0]; e.target.value=''; if(!file) return;
+  const li=$('#fLayIn'); if(li) li.onchange=async e=>{ const file=e.target.files[0]; e.target.value=''; if(!file) return; if(file.size>30e6){ alert('檔案太大（上限 30 MB），請確認選的是圖面或鋼構模型的 .json 檔。'); return; }
     try{ let txt=await file.text(), d=JSON.parse(txt), steelMsg='';
       /* 鋼構模型 file ({steel:{parts,foot,size}} converted from the fabricator's Tekla IFC, Danny 2026-12-14): it is fitted onto the 平面配置 already imported and replaces only the steel frame of its model */
       if(d&&d.steel&&Array.isArray(d.steel.parts)&&!d.floors){ let cur=layoutData(); for(let i=0;i<60&&!cur&&SITE.layout;i++){ await new Promise(r=>setTimeout(r,300)); cur=layoutData(); }
@@ -3165,7 +3171,7 @@ async function pdfToImage(file){
     if(!window.pdfjsLib) await loadScript(base+'pdf.min.js');
     window.pdfjsLib.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.js';
     const buf=await file.arrayBuffer();
-    const pdf=await window.pdfjsLib.getDocument({data:buf}).promise;
+    const pdf=await window.pdfjsLib.getDocument({data:buf,isEvalSupported:false,enableXfa:false})   /* isEvalSupported:false closes CVE-2024-4367 (a crafted PDF running script) in pdf.js 3.x */.promise;
     const pg=await pdf.getPage(1); const v0=pg.getViewport({scale:1});
     const sc=Math.min(4,3000/Math.max(v0.width,v0.height)); const vp=pg.getViewport({scale:sc});
     const c=document.createElement('canvas'); c.width=Math.round(vp.width); c.height=Math.round(vp.height);
@@ -6435,11 +6441,11 @@ const XT=(()=>{
     $$('#xtBud li[data-id]').forEach(tr=>{ const it=items().find(i=>i.id===tr.dataset.id); if(!it) return; tr.querySelector('.xps').onchange=ev=>{ it.ps=ev.target.value; if(it.pe&&it.ps>it.pe){ it.pe=it.ps; tr.querySelector('.xpe').value=it.pe; } saveSite(); }; tr.querySelector('.xpe').onchange=ev=>{ it.pe=ev.target.value; if(it.ps&&it.pe<it.ps){ it.ps=it.pe; tr.querySelector('.xps').value=it.ps; } saveSite(); }; });
     { const im=$('#xtImp'), bd=$('#xtBud'); if(im&&bd) bd.after(im); }
     if(CAN_WRITE&&!$('#xtImp')){ $('#xtBud').insertAdjacentHTML('afterend',`<div class="card form" id="xtImp"><h2>補登以前的日報</h2><p class="note">選補登用的檔案（.json），會把裡面的日報加進這個工地。已經有日報的日子不會被覆蓋。</p><div class="actions"><label class="btn primary"><input type="file" accept=".json,application/json" id="xtImpFile" hidden>選補登檔案</label><span class="note" id="xtImpMsg" aria-live="polite"></span></div></div>`);
-      $('#xtImpFile').onchange=ev=>{ const f=ev.target.files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>importReports(String(rd.result),$('#xtImpMsg')); rd.readAsText(f); }; }
+      $('#xtImpFile').onchange=ev=>{ const f=ev.target.files[0]; if(!f) return; if(f.size>20e6){ $('#xtImpMsg').textContent='檔案太大（上限 20 MB）。'; return; } const rd=new FileReader(); rd.onload=()=>importReports(String(rd.result),$('#xtImpMsg')); rd.readAsText(f); }; }
     const go=$('#xtBudGo'); if(!go) return; const msg=$('#xtBudMsg');
     const run=text=>{ const L=parseBudget(text||''); if(!L.length){ msg.textContent='讀不到工項：請連標題列一起貼上（要有「工項名稱」和「單位」或「數量」欄）。'; return; } SITE.budget=L; saveSite(); toast(`已匯入 ${L.length} 個工項`); mountSettings(); };
     go.onclick=()=>run($('#xtBudIn').value);
-    $('#xtBudFile').onchange=ev=>{ const f=ev.target.files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>run(String(rd.result)); rd.readAsText(f); };
+    $('#xtBudFile').onchange=ev=>{ const f=ev.target.files[0]; if(!f) return; if(f.size>5e6){ msg.textContent='檔案太大（上限 5 MB），請確認選的是預算表的 CSV。'; return; } const rd=new FileReader(); rd.onload=()=>run(String(rd.result)); rd.readAsText(f); };
     const clr=$('#xtBudClr'); if(clr) clr.onclick=()=>{ if(clr.dataset.arm!=='1'){ clr.dataset.arm='1'; clr.textContent='再按一次確認清除'; setTimeout(()=>{ if(clr.isConnected){ clr.dataset.arm=''; clr.textContent='清除預算表'; } },4000); return; } SITE.budget=[]; saveSite(); toast('已清除預算表（日報裡填過的進度還在）'); mountSettings(); };
   }
 
@@ -6699,6 +6705,6 @@ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closes
 init();
 })();
 </script>
-<script type="module" src="backend.js?v=3"></script>
+<script type="module" src="backend.js?v=4"></script>
 </body>
 </html>

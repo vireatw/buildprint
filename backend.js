@@ -158,7 +158,9 @@ async function loadBlob(id) {
     const b64 = ps.docs.map(d => d.data().d || '').join('');
     if (ps.size < n) throw new Error('incomplete');
     const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-    blobUrl[id] = URL.createObjectURL(new Blob([u8], { type: type || 'image/jpeg' }));
+    /* only picture and PDF types are honoured: a stored file must never open as a web page or script (SVG included) */
+    const safe = /^(image\/(jpeg|png|webp|gif|avif|bmp|heic|heif)|application\/pdf)$/.test(String(type || '')) ? type : (type ? 'application/octet-stream' : 'image/jpeg');
+    blobUrl[id] = URL.createObjectURL(new Blob([u8], { type: safe }));
   } catch (e) { console.warn('blob', id, e); blobUrl[id] = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="4" height="3"><rect width="4" height="3" fill="#ddd"/></svg>'); }
   const ph = PLACEHOLDER + id;
   document.querySelectorAll('img').forEach(im => { if (im.getAttribute('src') === ph) im.src = blobUrl[id]; });
@@ -182,8 +184,8 @@ const CAPS = { db: () => DBAPI, user: () => USERAPI, assets: () => ASSETAPI, dow
 
 /* ---------------- sign-in screen ---------------- */
 const AUTH_ERR = {
-  'auth/invalid-credential': 'Email 或密碼不對', 'auth/wrong-password': 'Email 或密碼不對', 'auth/user-not-found': '找不到這個 Email 的帳號',
-  'auth/email-already-in-use': '這個 Email 已經註冊過了，請直接登入', 'auth/weak-password': '密碼至少要 6 個字',
+  'auth/invalid-credential': 'Email 或密碼不對', 'auth/wrong-password': 'Email 或密碼不對', 'auth/user-not-found': 'Email 或密碼不對',
+  'auth/email-already-in-use': '這個 Email 已經註冊過了，請直接登入', 'auth/weak-password': '密碼至少要 8 個字',
   'auth/invalid-email': 'Email 格式不對', 'auth/too-many-requests': '嘗試太多次，請稍後再試', 'auth/network-request-failed': '網路連線失敗',
   'auth/missing-password': '請輸入密碼',
 };
@@ -291,7 +293,7 @@ function overlay(state, msg) {
     <form id="bpForm" novalidate>
       ${tab === 'up' ? '<label for="bpName">名字（同事會看到）</label><input id="bpName" autocomplete="name" placeholder="例如 王小明">' : ''}
       <label for="bpEmail">Email</label><input id="bpEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="off">
-      <label for="bpPw">密碼${tab === 'up' ? '（至少 6 個字）' : ''}</label><input id="bpPw" type="password" autocomplete="${tab === 'up' ? 'new-password' : 'current-password'}">
+      <label for="bpPw">密碼${tab === 'up' ? '（至少 8 個字）' : ''}</label><input id="bpPw" type="password" autocomplete="${tab === 'up' ? 'new-password' : 'current-password'}">
       ${tab === 'up' ? '<label for="bpCode">邀請碼</label><input id="bpCode" autocomplete="off" autocapitalize="characters" placeholder="管理員給你的，例如 K7Q2-M9PX">' : ''}
       <button class="go" id="bpGo" type="submit">${tab === 'up' ? '註冊並加入' : '登入'}</button>
     </form>
@@ -309,6 +311,8 @@ function overlay(state, msg) {
       if (tab === 'in') { await A.signInWithEmailAndPassword(auth, email, pw); return; }
       const name = $('#bpName').value.trim(), code = normCode($('#bpCode').value);
       if (!name) { err.textContent = '請輸入名字'; b.disabled = false; return; }
+      if (name.length > 40) { err.textContent = '名字太長了（最多 40 個字）'; b.disabled = false; return; }
+      if (pw.length < 8) { err.textContent = '密碼至少要 8 個字'; b.disabled = false; return; }   /* new accounts only; existing passwords keep working */
       const jc = code || null;
       registering = true;
       const cred = await A.createUserWithEmailAndPassword(auth, email, pw);
@@ -327,8 +331,10 @@ function overlay(state, msg) {
   };
   const r = $('#bpReset'); if (r) r.onclick = async () => {
     const email = $('#bpEmail').value.trim(); if (!email) { err.textContent = '先在上面輸入你的 Email，再按忘記密碼'; return; }
-    try { await A.sendPasswordResetEmail(auth, email); err.textContent = '已寄出重設密碼的信，請到信箱收信（也看看垃圾郵件）'; }
-    catch (e) { err.textContent = authMsg(e); }
+    /* same answer whether or not the address has an account, so nobody can use this to find out who is registered */
+    const sent = '如果這個 Email 有註冊，重設密碼的信已經寄出，請到信箱收信（也看看垃圾郵件）';
+    try { await A.sendPasswordResetEmail(auth, email); err.textContent = sent; }
+    catch (e) { err.textContent = (e && e.code === 'auth/user-not-found') ? sent : authMsg(e); }
   };
 }
 let registering = false;

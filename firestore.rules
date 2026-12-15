@@ -10,6 +10,8 @@ service cloud.firestore {
     function canRead()  { return isAdmin() || isMember(); }
     function canWrite() { return isAdmin() || (isMember() && role() == 'edit'); }
     function self(uid)  { return signedIn() && request.auth.uid == uid; }
+    // short text only: stops someone stuffing huge or odd values into the fields anyone can write
+    function shortText(v, n) { return v is string && v.size() <= n; }
 
     // admins are added by hand in the Firebase console (Firestore → admins → document ID = the person's UID)
     match /admins/{uid} { allow get: if self(uid); }
@@ -23,11 +25,22 @@ service cloud.firestore {
       allow read: if self(uid) || isAdmin();
       allow create: if self(uid)
         && request.resource.data.keys().hasOnly(['role', 'code', 'name', 'email', 'at'])
+        && request.resource.data.role in ['edit', 'view']
+        && shortText(request.resource.data.code, 20)
+        && shortText(request.resource.data.get('name', ''), 80)
+        && shortText(request.resource.data.get('email', ''), 200)
+        && shortText(request.resource.data.get('at', ''), 40)
         && exists(/databases/$(database)/documents/joinCodes/$(request.resource.data.code))
         && request.resource.data.role == get(/databases/$(database)/documents/joinCodes/$(request.resource.data.code)).data.role;
       allow update, delete: if isAdmin();
     }
-    match /profiles/{uid} { allow read: if canRead() || self(uid); allow write: if self(uid) || isAdmin(); }
+    // your own profile is just your display name (admins may also write the names carried over from the old version)
+    match /profiles/{uid} {
+      allow read: if canRead() || self(uid);
+      allow delete: if isAdmin();
+      allow create, update: if isAdmin()
+        || (self(uid) && request.resource.data.keys().hasOnly(['name', 'legacy']) && shortText(request.resource.data.get('name', ''), 80));
+    }
 
     // site data
     match /site/{doc}       { allow read: if canRead(); allow write: if canWrite(); }
@@ -43,8 +56,9 @@ service cloud.firestore {
 
     // photos and drawings (stored in pieces); files are never edited, only added
     match /blobs/{id} {
-      allow read: if canRead(); allow create: if canWrite(); allow update, delete: if isAdmin();
-      match /parts/{p} { allow read: if canRead(); allow create: if canWrite(); allow update, delete: if isAdmin(); }
+      allow read: if canRead(); allow update, delete: if isAdmin();
+      allow create: if canWrite() && shortText(request.resource.data.get('type', ''), 100) && request.resource.data.get('n', 1) is int;
+      match /parts/{p} { allow read: if canRead(); allow create: if canWrite() && request.resource.data.keys().hasOnly(['d']) && request.resource.data.d is string; allow update, delete: if isAdmin(); }
     }
   }
 }
