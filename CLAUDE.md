@@ -192,3 +192,5 @@ No network on Claude's side is guaranteed, so test with a fake Firebase: serve t
 
 - Start page: the app opens on 今日進度 (`page='today'`), not the 工地 animation (Danny 2026-12-15: 「當我一打開，我想看到這頁，不要先看到動畫」). Don't switch it back.
 - 設定 → 工程階段 on wide screens (min-width 761px): one row per stage, the name input keeps ≥180px; check desktop width as well as phone whenever `.slist` changes.
+
+- 功能 page (`#p-tools`, tab `data-p="tools"`, Danny 2026-12-15): holds the add-on cards 圖說 `#drawCard`, 預算工項表 `#xtBud`, 補登以前的日報 `#xtImp`, 匯出報表 `#xpCard`. They are still built and wired by `renderSettings` (and `XT.mountSettings`), then the last `renderSettings` wrapper moves them into `#p-tools` (list `TOOL_IDS`); it empties `#p-tools` BEFORE the inner render so id lookups never hit old copies. `go('tools')` and `renderAll` call `renderSettings`; `settingsFocused()` covers both pages. New add-on features go in 功能 (add the card id to `TOOL_IDS`), site properties stay in 工地設定. 週報／月報、估驗計價 are still on 歷史紀錄. Six tabs must fit the phone bar at 320px with large text.
