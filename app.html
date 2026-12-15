@@ -1269,6 +1269,8 @@ body.isl-land:not(.isl-tl) .isl-full:not(.editing) .isl-legend.mini{min-height:4
 
 /* 工程階段 date chips */
 .slist .sdates{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex-basis:100%;width:100%}
+/* wide screens: one row per stage — name, status, dates, buttons — and the name keeps its room (Danny 2026-12-15: the name box had collapsed to a sliver) */
+@media (min-width:761px){ .slist li{flex-wrap:wrap;row-gap:6px;padding:6px 0;border-bottom:1px solid var(--line)} .slist li>input[type=text]{flex:1 1 220px;min-width:180px} .slist .seg{flex:none;flex-wrap:nowrap;white-space:nowrap} .slist .seg button{white-space:nowrap} .slist .sdates{flex:0 0 280px;width:280px} }
 .slist .sdates .sdc{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;gap:1px;min-height:52px;padding:7px 12px;border-radius:12px;background:var(--fill,rgba(127,127,127,.12));cursor:pointer;min-width:0}
 .sdc .k{font-size:12px;color:var(--muted);font-weight:600;line-height:1.2}
 .sdc b{font-size:15px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
