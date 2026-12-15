@@ -792,9 +792,27 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .lightbox .bar{display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;color:#fff}
 .lightbox .bar button{color:#fff;font-size:15px;padding:8px 12px;border:1px solid rgba(255,255,255,.35);border-radius:10px}
 .lightbox .body{flex:1;overflow:auto;display:flex;align-items:center;justify-content:center;padding:10px}
-.lightbox img{max-width:100%;max-height:100%;background:#fff;border-radius:6px}
+.lightbox img{max-width:calc(100vw - 20px);max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px);background:#fff;border-radius:6px;display:block}
+.lightbox .bar button{white-space:nowrap;padding:8px 10px;flex:none}
+.lightbox .bar #lbTitle{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:8px}
+/* 照片釘在圖面上 (Danny 2026-12-15): pins sit on the drawing by %, so they stay put fitted or zoomed */
+.lbw{position:relative;display:inline-block;line-height:0;flex:none}
+.lightbox.zoomed .lbw{display:block;width:220%}
+#lbPins{position:absolute;inset:0;pointer-events:none}
+#lbPins button{position:absolute;transform:translate(-50%,-100%);width:30px;height:38px;padding:0;border:0;background:none;pointer-events:auto;cursor:pointer}
+#lbPins button::before{content:'';position:absolute;left:3px;top:0;width:24px;height:24px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#F5B700;border:2px solid #121A2B;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+#lbPins button span{position:absolute;left:0;right:0;top:4px;text-align:center;font-size:11px;font-weight:700;color:#121A2B;line-height:16px}
+#lbPins button.sel::before{background:#fff}
+.lightbox.pinning .lbw{cursor:crosshair;outline:3px dashed #F5B700;outline-offset:2px}
+.lbpin{background:#111724;color:#EEF2F8;padding:12px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.14);max-height:52vh;overflow:auto;font-size:14px}
+.lbpin img{max-width:100%;max-height:30vh;border-radius:8px;display:block;margin:0 auto 8px;background:#000}
+.lbpin .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.lbpin input[type=text],.lbpin input[type=date]{min-height:44px;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:inherit;flex:1;min-width:0}
+.lbpin button,.lbpin label.b{color:#fff;font-size:15px;min-height:44px;padding:8px 14px;border:1px solid rgba(255,255,255,.35);border-radius:10px;background:none;display:inline-flex;align-items:center;cursor:pointer}
+.lbpin button.pri{background:#F5B700;border-color:#F5B700;color:#121A2B;font-weight:700}
+.lbpin .mu{color:rgba(238,242,248,.65);font-size:13px}
 .lightbox.zoomed .body{display:block}
-.lightbox.zoomed img{max-width:none;max-height:none;width:220%}
+.lightbox.zoomed img{max-width:none;max-height:none;width:100%}
 .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--panel);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:90vw}
 .toast.on{opacity:1;transform:translateX(-50%)}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px}
@@ -1333,8 +1351,9 @@ body.isl-land:not(.isl-tl) .isl-full:not(.editing) .isl-legend.mini{min-height:4
   <button role="tab" data-p="settings" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>設定</button>
 </nav>
 <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="檢視圖片">
-  <div class="bar"><span id="lbTitle"></span><span style="display:flex;gap:8px"><button id="lbZoom">放大</button><button id="lbClose">關閉</button></span></div>
-  <div class="body"><img id="lbImg" alt=""></div>
+  <div class="bar"><span id="lbTitle"></span><span style="display:flex;gap:8px"><button id="lbPinAdd" hidden>＋ 釘照片</button><button id="lbZoom">放大</button><button id="lbClose">關閉</button></span></div>
+  <div class="body"><div class="lbw" id="lbWrap"><img id="lbImg" alt=""><div id="lbPins"></div></div></div>
+  <div class="lbpin" id="lbPinBar" hidden></div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="sheet" id="docSheet" hidden role="dialog" aria-modal="true" aria-labelledby="dsTitle">
@@ -3060,7 +3079,7 @@ const DOPEN={};   // which 圖說 groups are open (all start closed: just the gr
 document.addEventListener('toggle',e=>{ const d=e.target; if(d&&d.dataset&&d.dataset.dgrp) DOPEN[d.dataset.dgrp]=d.open; },true);
 function drawingsCardHTML(ro){ const ds=SITE.drawings||[];
   const grp=DSETS.map(k=>{ const L=ds.filter(d=>(DSETS.includes(d.set)?d.set:'其他')===k); if(!L.length) return '';
-    return `<details class="dgrp"${DOPEN[k]?' open':''} data-dgrp="${k}"><summary><span>${k}</span><em>${L.length} 張</em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><ul class="dlist">${L.map(d=>`<li><button type="button" class="dthumb" data-dview="${esc(d.id)}" aria-label="打開 ${esc(d.name)}"><img src="${esc(imgSrc(d))}" alt=""><span>${esc(d.name)}</span></button>${ro?'':`<button class="mini" data-ddel="${esc(d.id)}" aria-label="刪除 ${esc(d.name)}">✕</button>`}</li>`).join('')}</ul></details>`; }).join('');
+    return `<details class="dgrp"${DOPEN[k]?' open':''} data-dgrp="${k}"><summary><span>${k}</span><em>${L.length} 張</em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><ul class="dlist">${L.map(d=>`<li><button type="button" class="dthumb" data-dview="${esc(d.id)}" aria-label="打開 ${esc(d.name)}"><img src="${esc(imgSrc(d))}" alt=""><span>${esc(d.name)}${(SITE.pins||[]).some(p=>p.d===d.id)?` · ${(SITE.pins||[]).filter(p=>p.d===d.id).length} 個照片位置`:''}</span></button>${ro?'':`<button class="mini" data-ddel="${esc(d.id)}" aria-label="刪除 ${esc(d.name)}">✕</button>`}</li>`).join('')}</ul></details>`; }).join('');
   const can=!ro&&(ASSETS||MODE==='local');
   return `<div class="card form" id="drawCard"><h2>圖說</h2>${grp||'<p class="muted">還沒有圖說。</p>'}
     ${can?`<span class="lbl">上傳到</span><div class="seg" id="dSet">${DSETS.map(k=>`<button type="button" data-dset="${k}" aria-pressed="${DSET===k}">${k}</button>`).join('')}</div>
@@ -3069,7 +3088,7 @@ function drawingsCardHTML(ro){ const ds=SITE.drawings||[];
   </div>`; }
 function wireFloorsDrawings(ro){
   const el=$('#p-settings'); if(!el) return;
-  el.querySelectorAll('[data-dview]').forEach(b=>b.onclick=()=>{ const d=(SITE.drawings||[]).find(d=>d.id===b.dataset.dview); if(d) openLightbox(imgSrc(d),d.name,true); });
+  el.querySelectorAll('[data-dview]').forEach(b=>b.onclick=()=>{ const d=(SITE.drawings||[]).find(d=>d.id===b.dataset.dview); if(d) openLightbox(imgSrc(d),d.name,true,d); });
   const pv=$('#fPrev'); if(pv) pv.onclick=()=>{ SIM.cut=null; selDate=TODAY; ISL.view='sim'; go('island'); SIM.bPrev=1; SIM.bStep=0; renderIsland(); toast('預覽蓋樓：按 ︿ 往上蓋一層'); };
   if(ro) return;
   const fl=()=>SITE.floors||(SITE.floors=[]);
@@ -6185,16 +6204,44 @@ function openDocs(set){
   DOCSET=set||((DOCSET&&has(DOCSET))?DOCSET:(has('完成圖')?'完成圖':sets[0]));
   $('#dsSets').innerHTML=sets.map(k=>`<button type="button" role="tab" data-dss="${k}" aria-selected="${k===DOCSET}" aria-pressed="${k===DOCSET}">${k}</button>`).join('');
   const L=ds.filter(d=>(DSETS.includes(d.set)?d.set:'其他')===DOCSET);
-  $('#dsList').innerHTML=L.map(d=>`<li><button type="button" class="dthumb" data-dsv="${esc(d.id)}" aria-label="打開 ${esc(d.name)}"><img src="${esc(imgSrc(d))}" alt=""><span>${esc(d.name)}</span></button></li>`).join('');
+  $('#dsList').innerHTML=L.map(d=>`<li><button type="button" class="dthumb" data-dsv="${esc(d.id)}" aria-label="打開 ${esc(d.name)}"><img src="${esc(imgSrc(d))}" alt=""><span>${esc(d.name)}${(SITE.pins||[]).some(p=>p.d===d.id)?` · ${(SITE.pins||[]).filter(p=>p.d===d.id).length} 個照片位置`:''}</span></button></li>`).join('');
   $$('#dsSets [data-dss]').forEach(b=>b.onclick=()=>openDocs(b.dataset.dss));
-  $$('#dsList [data-dsv]').forEach(b=>b.onclick=()=>{ const d=ds.find(d=>d.id===b.dataset.dsv); if(d) openLightbox(imgSrc(d),d.name,true); });
+  $$('#dsList [data-dsv]').forEach(b=>b.onclick=()=>{ const d=ds.find(d=>d.id===b.dataset.dsv); if(d) openLightbox(imgSrc(d),d.name,true,d); });
   sh.querySelectorAll('[data-dsclose]').forEach(b=>b.onclick=()=>{ sh.hidden=true; });
   if(sh.hidden){ sh.hidden=false; setTimeout(()=>{ const f=sh.querySelector('[aria-pressed=true]'); if(f) f.focus(); },50); }
 }
-function openLightbox(src,title,zoomable){
+/* Drawing viewer with photo pins. SITE.pins=[{id,d:drawingId,x,y (0–1 of the sheet),date,note,photo:{id}|{url},by,at}] */
+let LBD=null, LBP={mode:null,at:null,sel:null,blob:null};
+function lbPinsDraw(){ const box=$('#lbPins'); if(!box) return; const L=LBD?((SITE.pins||[]).filter(p=>p.d===LBD.id).sort((a,b)=>a.at<b.at?-1:1)):[];
+  box.innerHTML=L.map((p,i)=>`<button type="button" data-pin="${esc(p.id)}" class="${LBP.sel===p.id?'sel':''}" style="left:${(p.x*100).toFixed(2)}%;top:${(p.y*100).toFixed(2)}%" aria-label="第 ${i+1} 個照片位置${p.note?'：'+esc(p.note):''}"><span>${i+1}</span></button>`).join('')+(LBP.mode==='edit'&&LBP.at?`<button type="button" class="sel" style="left:${(LBP.at.x*100).toFixed(2)}%;top:${(LBP.at.y*100).toFixed(2)}%" aria-hidden="true" tabindex="-1"><span>＋</span></button>`:'');
+  box.querySelectorAll('[data-pin]').forEach(b=>b.onclick=ev=>{ ev.stopPropagation(); if(LBP.mode==='pick'||LBP.mode==='edit') return; LBP.sel=b.dataset.pin; LBP.mode='view'; lbPinBar(); lbPinsDraw(); });
+  const add=$('#lbPinAdd'); if(add){ add.hidden=!(LBD&&CAN_WRITE); add.textContent=LBP.mode==='pick'?'取消':'＋ 釘照片'; } $('#lightbox').classList.toggle('pinning',LBP.mode==='pick'); }
+function lbPinBar(){ const bar=$('#lbPinBar'); if(!bar) return; const L=LBD?(SITE.pins||[]).filter(p=>p.d===LBD.id).sort((a,b)=>a.at<b.at?-1:1):[];
+  if(LBP.mode==='pick'){ bar.hidden=false; bar.innerHTML='<span class="mu">點一下圖面上拍照的位置。</span>'; return; }
+  if(LBP.mode==='edit'){ bar.hidden=false; bar.innerHTML=`<div class="row"><label class="b"><input type="file" id="lbPinFile" accept="image/*" hidden>選照片／拍照</label><span class="mu" id="lbPinFn">還沒選照片（也可以只寫說明）</span></div><div class="row"><input type="text" id="lbPinNote" placeholder="說明，例如：C3 柱筋查驗" aria-label="說明"><input type="date" id="lbPinDate" value="${selDate||TODAY}" aria-label="日期" style="flex:0 0 150px"></div><div class="row"><button type="button" class="pri" id="lbPinSave">儲存</button><button type="button" id="lbPinCancel">取消</button><span class="mu" id="lbPinMsg" aria-live="polite"></span></div>`;
+    $('#lbPinFile').onchange=async ev=>{ const f=ev.target.files[0]; if(!f) return; try{ LBP.blob=await shrink(f,1600,0.82); $('#lbPinFn').textContent='已選：'+f.name; }catch(err){ $('#lbPinFn').textContent='這張照片讀不到'; } };
+    $('#lbPinCancel').onclick=()=>{ LBP={mode:null,at:null,sel:null,blob:null}; lbPinBar(); lbPinsDraw(); };
+    $('#lbPinSave').onclick=async()=>{ const note=$('#lbPinNote').value.trim(), date=$('#lbPinDate').value||TODAY, msg=$('#lbPinMsg'); if(!LBP.blob&&!note){ msg.textContent='請選一張照片或寫說明'; return; }
+      const b=$('#lbPinSave'); b.disabled=true; msg.innerHTML='<span class="spin"></span> 儲存中…';
+      try{ let photo=null; if(LBP.blob){ if(MODE==='local') photo={url:URL.createObjectURL(LBP.blob)}; else photo={id:(await ASSETS.upload(LBP.blob,{type:'image/jpeg'})).id}; }
+        const pin={id:'p'+uid(),d:LBD.id,x:+LBP.at.x.toFixed(4),y:+LBP.at.y.toFixed(4),date,note,photo,by:(ME&&(ME.name||ME.email))||'',at:new Date().toISOString()}; SITE.pins=(SITE.pins||[]).concat([pin]); await saveSite();
+        LBP={mode:'view',at:null,sel:pin.id,blob:null}; lbPinBar(); lbPinsDraw(); toast('已釘在圖面上'); }
+      catch(err){ console.error(err); b.disabled=false; msg.textContent=assetErr(err)||'儲存失敗，請再試一次'; } };
+    return; }
+  if(LBP.mode==='view'){ const p=L.find(x=>x.id===LBP.sel); if(p){ const i=L.indexOf(p); bar.hidden=false; bar.innerHTML=`${p.photo?`<img src="${esc(imgSrc(p.photo))}" alt="${esc(p.note||'現場照片')}">`:''}<div><b>${i+1}．${esc(p.note||'（沒有說明）')}</b></div><div class="mu">${fmtShort(p.date)}${p.by?' · '+esc(p.by):''}</div><div class="row">${i>0?'<button type="button" id="lbPinPrev">上一張</button>':''}${i<L.length-1?'<button type="button" id="lbPinNext">下一張</button>':''}${CAN_WRITE?'<button type="button" id="lbPinDel">刪除</button>':''}<button type="button" id="lbPinX">收起</button></div>`;
+      const go=k=>{ LBP.sel=L[i+k].id; lbPinBar(); lbPinsDraw(); const pb=$('#lbPins .sel'); if(pb&&pb.scrollIntoView) pb.scrollIntoView({block:'center',inline:'center'}); };
+      const pv=$('#lbPinPrev'); if(pv) pv.onclick=()=>go(-1); const nx=$('#lbPinNext'); if(nx) nx.onclick=()=>go(1);
+      $('#lbPinX').onclick=()=>{ LBP.mode=null; LBP.sel=null; lbPinBar(); lbPinsDraw(); };
+      const del=$('#lbPinDel'); if(del) del.onclick=async()=>{ if(del.dataset.arm!=='1'){ del.dataset.arm='1'; del.textContent='再按一次確認刪除'; return; } SITE.pins=(SITE.pins||[]).filter(x=>x.id!==p.id); await saveSite(); LBP.mode=null; LBP.sel=null; lbPinBar(); lbPinsDraw(); };
+      return; } }
+  if(LBD&&L.length){ bar.hidden=false; bar.innerHTML=`<span class="mu">這張圖上有 ${L.length} 個照片位置，點圖上的黃色圖釘看照片。</span>`; } else { bar.hidden=true; bar.innerHTML=''; } }
+function openLightbox(src,title,zoomable,drawing){
   const lb=$('#lightbox'); $('#lbImg').src=src; $('#lbTitle').textContent=title; lb.classList.remove('zoomed');
   $('#lbZoom').hidden=!zoomable; $('#lbZoom').textContent='放大'; lb.hidden=false; $('#lbClose').focus();
+  LBD=drawing&&drawing.id?drawing:null; LBP={mode:null,at:null,sel:null,blob:null}; lbPinsDraw(); lbPinBar();
 }
+$('#lbPinAdd').onclick=()=>{ if(!LBD) return; LBP=LBP.mode==='pick'?{mode:null,at:null,sel:null,blob:null}:{mode:'pick',at:null,sel:null,blob:null}; lbPinBar(); lbPinsDraw(); };
+$('#lbWrap').addEventListener('click',ev=>{ if(LBP.mode!=='pick'||!LBD) return; const r=$('#lbImg').getBoundingClientRect(); if(r.width<2) return; const x=(ev.clientX-r.left)/r.width, y=(ev.clientY-r.top)/r.height; if(x<0||x>1||y<0||y>1) return; LBP={mode:'edit',at:{x,y},sel:null,blob:null}; lbPinBar(); lbPinsDraw(); });
 $('#lbClose').onclick=()=>{ $('#lightbox').hidden=true; };
 $('#lbZoom').onclick=()=>{ const lb=$('#lightbox'); lb.classList.toggle('zoomed'); $('#lbZoom').textContent=lb.classList.contains('zoomed')?'縮小':'放大'; };
 addEventListener('keydown',e=>{ if(e.key!=='Escape') return; const lb=$('#lightbox'); if(!lb.hidden){ lb.hidden=true; return; } const ds=$('#docSheet'); if(ds&&!ds.hidden) ds.hidden=true; });
@@ -6502,6 +6549,62 @@ const XT=(()=>{
       <table><tr><th style="width:18%">工程名稱</th><td>${e(SITE.name||'')}</td><th style="width:12%">日期</th><td style="width:20%">${x.date.replace(/-/g,'/')}</td></tr><tr><th>編號</th><td colspan="3">${no}</td></tr>
       ${T.f.map(([k,l,t])=>`<tr><th>${l}</th><td colspan="3" style="${t==='ta'?'height:86px;':''}white-space:pre-wrap;font-size:12px">${e((x.f||{})[k]||'')}</td></tr>`).join('')}</table>`,
       `<table style="margin-top:10px"><tr>${T.sign.map(s=>`<th class="c">${s}</th>`).join('')}</tr><tr>${T.sign.map(()=>`<td style="height:64px"></td>`).join('')}</tr></table>`]; }
+  /* ---------- 估驗計價 (Danny 2026-12-15). SITE.vals=[{id,date,q:{itemId:累計數量},ret:保留款%,note}], one per period, kept in date order; a period's 本期 = its 累計 − the period before. Quantities start from the 日報 progress on that date and can be corrected by hand. ---------- */
+  const vals=()=>((SITE&&SITE.vals)||[]).slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+  const valPrev=v=>{ const L=vals().filter(x=>x.id!==v.id&&x.date<v.date); return L.length?L[L.length-1]:null; };
+  const valNo=v=>vals().filter(x=>x.id!==v.id&&x.date<v.date).length+1;
+  const valRows=v=>{ const pv=valPrev(v); return items().map(it=>{ const q=num(it.qty), pr=num(it.price), c0=pv?Math.min(q||1e18,num((pv.q||{})[it.id])):0, c1=Math.max(c0,Math.min(q||1e18,num((v.q||{})[it.id]))); return {it,q,pr,c0,c1,d:r3(c1-c0),a0:c0*pr,a1:c1*pr,ad:(c1-c0)*pr}; }); };
+  const valSum=v=>{ const R=valRows(v), T=R.reduce((s,r)=>s+r.q*r.pr,0), cum=R.reduce((s,r)=>s+r.a1,0), cur=R.reduce((s,r)=>s+r.ad,0), ret=num(v.ret)/100; return {R,T,cum,cur,ret,keep:cur*ret,pay:cur*(1-ret),keepCum:cum*ret}; };
+  const valNew=()=>{ const date=selDate||TODAY, L=vals(), last=L[L.length-1], P=progAt(date), q={}; items().forEach(it=>{ const lastQ=last?num((last.q||{})[it.id]):0; q[it.id]=r3(Math.max(lastQ,Math.min(num(it.qty)||1e18,num(P[it.id])))); }); return {id:'v'+uid(),date,q,ret:last?num(last.ret):5,note:''}; };
+  let edVal=null;
+  function valCard(){ const L=vals(), priced=items().some(it=>num(it.price)>0&&num(it.qty)>0);
+    return `<div class="card form xt-card" id="xtVals"><h2>估驗計價</h2>
+      ${!priced?`<p class="note">要先有含「數量」和「單價」的預算工項表，才能估驗。到 設定 → 預算工項表 匯入。</p>`:`
+      <p class="note">每一期的數量先帶入當天日報填的累計完成數量，可以自己改；本期金額＝本期數量 × 單價。</p>
+      ${CAN_WRITE?`<div class="actions"><button class="btn primary" type="button" id="xtValNew">＋ 新增估驗（${fmtShort(selDate||TODAY)}）</button></div>`:''}
+      <div id="xtValEd"></div>
+      ${L.length?`<ul class="xt-fl">${L.map(v=>{ const S=valSum(v); return `<li data-vid="${v.id}"><span class="d">${fmtShort(v.date)}</span><span class="t"><b>第 ${valNo(v)} 期</b> 本期 ${money(S.cur)}・累計 ${money(S.cum)}</span><span class="a">${CAN_WRITE?`<button type="button" class="btn small" data-ved>編輯</button>`:''}<button type="button" class="btn small" data-vpdf>PDF</button></span></li>`; }).join('')}</ul>`:`<p class="muted">還沒有估驗紀錄。</p>`}`}
+      <p class="note" id="xtValMsg" aria-live="polite"></p></div>`; }
+  function valEditorHTML(v){ const S=valSum(v), isOld=(SITE.vals||[]).some(x=>x.id===v.id);
+    return `<div class="xt-ed"><h3 class="xt-h3">第 ${valNo(v)} 期估驗</h3>
+      <div class="xv-top"><div class="field"><label for="xvDate">估驗日期</label><input type="date" id="xvDate" value="${v.date}"></div><div class="field"><label for="xvRet">保留款 %</label><input type="number" id="xvRet" inputmode="decimal" min="0" max="100" step="0.5" value="${num(v.ret)}"></div></div>
+      <ul class="xv-list">${S.R.map(r=>`<li><div class="n">${e(r.it.no?r.it.no+' ':'')}${e(r.it.name)}</div><div class="m">契約 ${fmtN(r.q)} ${e(r.it.unit||'')}・單價 ${money(r.pr)}・前期累計 ${fmtN(r.c0)}</div>
+        <div class="q"><label>累計至本期<input type="number" inputmode="decimal" step="any" min="0" data-vq="${r.it.id}" value="${r3(r.c1)}"></label><span class="o" data-vo="${r.it.id}">本期 ${fmtN(r.d)}・${money(r.ad)}</span></div></li>`).join('')}</ul>
+      <div class="xv-sum" id="xvSum"></div>
+      <div class="field"><label for="xvNote">備註</label><input type="text" id="xvNote" value="${e(v.note||'')}"></div>
+      <div class="actions"><button class="btn primary" type="button" id="xvSave">儲存</button><button class="btn" type="button" id="xvPdf">儲存並匯出 PDF</button><button class="btn" type="button" id="xvCancel">取消</button>${isOld?`<button class="btn danger" type="button" id="xvDel">刪除</button>`:''}</div></div>`; }
+  const valSumHTML=S=>`<div><span>本期估驗金額</span><b>${money(S.cur)}</b></div><div><span>保留款（${r1(S.ret*100)}%）</span><b>−${money(S.keep)}</b></div><div class="t"><span>本期應付金額</span><b>${money(S.pay)}</b></div><div><span>累計估驗金額</span><b>${money(S.cum)}（${S.T>0?pct(S.cum/S.T):'—'}）</b></div><div><span>契約總價</span><b>${money(S.T)}</b></div>`;
+  function valBlocks(v){ const S=valSum(v), B=[], no=valNo(v), pv=valPrev(v);
+    B.push(`<h1>${e(SITE.name||'')} 工程估驗計價單</h1><div class="by">${e(SITE.company||'')}${SITE.company?' · ':''}第 ${no} 期 · 估驗日期 ${v.date.replace(/-/g,'/')} · 匯出日期 ${TODAY}</div>`);
+    B.push(`<table><tr><th style="width:18%">工程名稱</th><td style="width:32%">${e(SITE.name||'')}</td><th style="width:18%">承攬廠商</th><td>${e(SITE.company||'—')}</td></tr>
+      <tr><th>期別</th><td>第 ${no} 期</td><th>估驗期間</th><td>${pv?addDays(pv.date,1).replace(/-/g,'/'):(SITE.start?SITE.start.replace(/-/g,'/'):'開工')}～${v.date.replace(/-/g,'/')}</td></tr>
+      <tr><th>契約總價</th><td>${money(S.T)}</td><th>累計完成</th><td>${S.T>0?pct(S.cum/S.T):'—'}</td></tr></table>`);
+    const head=`<tr><th style="width:5%">項次</th><th>工項</th><th style="width:6%">單位</th><th style="width:9%">單價</th><th style="width:8%">契約數量</th><th style="width:11%">契約金額</th><th style="width:8%">前期累計</th><th style="width:8%">本期數量</th><th style="width:8%">累計數量</th><th style="width:11%">本期金額</th><th style="width:11%">累計金額</th></tr>`;
+    const row=(r,i)=>`<tr><td style="text-align:center">${e(r.it.no||i+1)}</td><td>${e(r.it.name)}</td><td style="text-align:center">${e(r.it.unit||'')}</td><td style="text-align:right">${money(r.pr)}</td><td style="text-align:right">${fmtN(r.q)}</td><td style="text-align:right">${money(r.q*r.pr)}</td><td style="text-align:right">${fmtN(r.c0)}</td><td style="text-align:right">${fmtN(r.d)}</td><td style="text-align:right">${fmtN(r.c1)}</td><td style="text-align:right">${money(r.ad)}</td><td style="text-align:right">${money(r.a1)}</td></tr>`;
+    for(let i=0;i<S.R.length;i+=20){ const last=i+20>=S.R.length; B.push(`${i?'':'<h2>估驗明細</h2>'}<table style="font-size:10px">${head}${S.R.slice(i,i+20).map((r,k)=>row(r,i+k)).join('')}${last?`<tr><th colspan="5" style="text-align:right">合計</th><th style="text-align:right">${money(S.T)}</th><th colspan="3"></th><th style="text-align:right">${money(S.cur)}</th><th style="text-align:right">${money(S.cum)}</th></tr>`:''}</table>`); }
+    B.push(`<h2>本期計價</h2><table><tr><th style="width:30%">本期估驗金額</th><td style="text-align:right;width:20%">${money(S.cur)}</td><th style="width:30%">累計估驗金額</th><td style="text-align:right">${money(S.cum)}</td></tr>
+      <tr><th>本期保留款（${r1(S.ret*100)}%）</th><td style="text-align:right">${money(S.keep)}</td><th>累計保留款</th><td style="text-align:right">${money(S.keepCum)}</td></tr>
+      <tr><th>本期應付金額</th><td style="text-align:right"><b>${money(S.pay)}</b></td><th>累計應付金額</th><td style="text-align:right">${money(S.cum-S.keepCum)}</td></tr></table>
+      ${v.note?`<p>備註：${e(v.note)}</p>`:''}<p style="font-size:10px;color:#555">金額依預算工項表的單價計算，未含營業稅；數量以估驗日的累計完成數量為準。</p>`);
+    B.push(`<table style="margin-top:14px"><tr><th style="width:33%">承攬廠商</th><th style="width:33%">監造單位</th><th>業主</th></tr><tr><td style="height:70px"></td><td></td><td></td></tr></table>`);
+    return B; }
+  async function valPdf(v,msg){ msg.innerHTML='<span class="spin"></span> 正在產生 PDF…'; try{ const blob=await blocksPdf(valBlocks(v)); await deliver(blob,`${SITE.name||'工地'}_估驗計價_第${valNo(v)}期_${v.date.replace(/-/g,'')}.pdf`,msg,`已產生第 ${valNo(v)} 期估驗計價單。`); }catch(err){ console.error(err); msg.textContent='產生 PDF 失敗：'+(err&&err.message||err); } }
+  function mountVals(){ const el=$('#p-history'); if(!el||!SITE) return; const old=$('#xtVals'); if(old) old.remove(); if(!hasB()) return; const anchor=$('#xtForms'); if(anchor) anchor.insertAdjacentHTML('afterend',valCard()); else el.insertAdjacentHTML('afterbegin',valCard());
+    const msg=$('#xtValMsg');
+    const open=v=>{ edVal=v; const box=$('#xtValEd'); if(!box) return; box.innerHTML=valEditorHTML(v);
+      const read=()=>{ v.date=$('#xvDate').value||v.date; v.ret=Math.max(0,Math.min(100,num($('#xvRet').value))); v.note=$('#xvNote').value.trim(); box.querySelectorAll('[data-vq]').forEach(i=>{ v.q[i.dataset.vq]=r3(Math.max(0,num(i.value))); }); };
+      const paint=()=>{ const S=valSum(v); S.R.forEach(r=>{ const o=box.querySelector(`[data-vo="${r.it.id}"]`); if(o) o.textContent=`本期 ${fmtN(r.d)}・${money(r.ad)}`; }); $('#xvSum').innerHTML=valSumHTML(S); };
+      paint(); box.querySelectorAll('[data-vq],#xvRet').forEach(i=>i.oninput=()=>{ read(); paint(); });
+      $('#xvDate').onchange=()=>{ read(); if(!(SITE.vals||[]).some(x=>x.id===v.id)){ const P=progAt(v.date), pv=valPrev(v); items().forEach(it=>{ v.q[it.id]=r3(Math.max(pv?num((pv.q||{})[it.id]):0,Math.min(num(it.qty)||1e18,num(P[it.id])))); }); } open(v); };
+      const store=()=>{ read(); const S=valSum(v); S.R.forEach(r=>{ v.q[r.it.id]=r3(r.c1); }); SITE.vals=(SITE.vals||[]).filter(x=>x.id!==v.id).concat([v]); saveSite(); };
+      $('#xvSave').onclick=()=>{ store(); edVal=null; toast('已儲存估驗'); mountVals(); };
+      $('#xvPdf').onclick=async()=>{ store(); edVal=null; mountVals(); await valPdf(v,$('#xtValMsg')); };
+      $('#xvCancel').onclick=()=>{ edVal=null; box.innerHTML=''; };
+      const del=$('#xvDel'); if(del) del.onclick=()=>{ if(del.dataset.arm!=='1'){ del.dataset.arm='1'; del.textContent='再按一次確認刪除'; return; } SITE.vals=(SITE.vals||[]).filter(x=>x.id!==v.id); saveSite(); edVal=null; mountVals(); };
+      box.scrollIntoView({block:'nearest'}); };
+    const nb=$('#xtValNew'); if(nb) nb.onclick=()=>open(valNew());
+    $$('#xtVals .xt-fl li').forEach(li=>{ const v=(SITE.vals||[]).find(x=>x.id===li.dataset.vid); if(!v) return; const ed=li.querySelector('[data-ved]'); if(ed) ed.onclick=()=>open(JSON.parse(JSON.stringify(v))); li.querySelector('[data-vpdf]').onclick=()=>valPdf(v,msg); });
+    if(edVal) open(edVal); }
   function formsCard(){ const L=((SITE&&SITE.forms)||[]).slice().sort((a,b)=>a.date<b.date?1:-1); const [wa,wb]=weekOf(selDate||TODAY), [ma]=monthOf(selDate||TODAY);
     return `<div class="card form xt-card" id="xtForms"><h2>週報、月報與表單</h2>
       <p class="note">週報和月報直接從日報彙整，不用另外填。週報預設是 ${fmtShort(selDate||TODAY)} 那一週，可以自己選起訖日期（施工照片紀錄也用這段期間，一頁 6 張）；月報以 ${fmtShort(selDate||TODAY)} 那個月為準。</p>
@@ -6531,6 +6634,9 @@ const XT=(()=>{
   }
   const CSS=`.xt-card h2 small{font-weight:400;font-size:13px}.xt-t{margin:8px 0 10px}.xt-t .v{font-size:22px}.xt-t .xt-m{font-size:16px}
   .xt-bad .v{color:#D64545}.xt-ok .v{color:#2E9E5B}.xt-lg{font-size:12px;opacity:.85;margin:2px 0 6px}
+  .xv-top{display:grid;grid-template-columns:1fr 1fr;gap:10px}.xv-list{list-style:none;margin:8px 0;padding:0;display:flex;flex-direction:column}.xv-list li{padding:10px 0;border-top:1px solid var(--line)}.xv-list .n{font-weight:600;font-size:15px}.xv-list .m{font-size:12px;color:var(--muted);margin:2px 0 6px}
+  .xv-list .q{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.xv-list .q label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}.xv-list .q input{width:110px;min-height:44px;font-size:16px;text-align:right}.xv-list .o{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+  .xv-sum{display:flex;flex-direction:column;gap:4px;margin:10px 0;padding:12px;border-radius:12px;background:var(--fill,rgba(127,127,127,.12));font-size:14px}.xv-sum div{display:flex;justify-content:space-between;gap:10px}.xv-sum b{font-variant-numeric:tabular-nums}.xv-sum .t{font-size:16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 0;margin:2px 0}
   .xt-h3{font-size:14px;margin:14px 0 6px}.xt-lag,.xt-ul,.xt-fl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
   .xt-lag li{display:grid;grid-template-columns:minmax(0,1fr) 90px auto;gap:8px;align-items:center;font-size:13px}.xt-lag .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .xt-lag .b{position:relative;height:8px;border-radius:4px;background:color-mix(in srgb,currentColor 14%,transparent)}.xt-lag .b i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:#D64545}.xt-lag .b u{position:absolute;top:-3px;bottom:-3px;width:2px;background:currentColor}
@@ -6549,11 +6655,11 @@ const XT=(()=>{
     .xt-mr{grid-template-columns:1fr 1fr 40px;grid-template-areas:"nm nm x" "qt un un" "vd vd vd"} .xt-ir{grid-template-columns:1fr 1fr 40px;grid-template-areas:"it it x" "kd rs rs" "nt nt nt"} .xt-row{padding-bottom:10px;border-bottom:1px dashed var(--line)}
     .xt-lag li{grid-template-columns:minmax(0,1fr) 70px;row-gap:0;padding-bottom:4px}.xt-lag .v{grid-column:1/-1} }`;
   { const st=document.createElement('style'); st.textContent=CSS; document.head.appendChild(st); }
-  return {folds,wire,clean,status,mountToday,mountSettings,mountHistory,blocksPeriod,pubPct,pubMats,pubItems,progAt,actualPct,planPct,parseBudget,items,weekOf,monthOf,formBlocks,blocksPdf};
+  return {folds,wire,clean,status,mountToday,mountSettings,mountHistory,mountVals,blocksPeriod,pubPct,pubMats,pubItems,progAt,actualPct,planPct,parseBudget,items,weekOf,monthOf,formBlocks,blocksPdf};
 })();
 /* hook the pages: these are plain function declarations in the main script, so wrapping them here keeps the main code untouched */
 { const rt=renderToday; renderToday=function(){ const v=rt.apply(this,arguments); try{ XT.mountToday(); }catch(err){ console.error(err); } try{ fpWire(); }catch(err){ console.error(err); } return v; };
-  const rh=renderHistory; renderHistory=function(){ const v=rh.apply(this,arguments); try{ XT.mountHistory(); }catch(err){ console.error(err); } return v; };
+  const rh=renderHistory; renderHistory=function(){ const v=rh.apply(this,arguments); try{ XT.mountHistory(); XT.mountVals(); }catch(err){ console.error(err); } return v; };
   const rs=renderSettings; renderSettings=function(){ const v=rs.apply(this,arguments); try{ XT.mountSettings(); }catch(err){ console.error(err); } return v; };
   const fs=foldStatus; foldStatus=function(){ return Object.assign(fs.apply(this,arguments),XT.status()); };
   const rd=reportDiff; reportDiff=function(a,b){ const out=rd.apply(this,arguments); if(a){ const j=x=>JSON.stringify(x||null); if(j(a.mats)!==j(b.mats)) out.push('修改材料進場'); if(j(a.insp)!==j(b.insp)) out.push('修改巡檢紀錄'); if(j(a.prog)!==j(b.prog)) out.push('修改工項進度'); } return out; }; }
