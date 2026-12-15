@@ -1538,7 +1538,7 @@ const repCol=id=>id==='main'?'reports':'sites/'+id+'/reports';
 const deletedIds=()=>Object.keys(SITES).filter(k=>SITES[k].deleted).sort((a,b)=>String(SITES[b].deleted).localeCompare(String(SITES[a].deleted)));
 const siteIds=()=>Object.keys(SITES).filter(k=>!SITES[k].deleted).sort((a,b)=>a==='main'?-1:b==='main'?1:String(SITES[a].created||'').localeCompare(String(SITES[b].created||''))||String(SITES[a].name||'').localeCompare(String(SITES[b].name||'')));
 let NAMES={};             // user id -> name
-let page='island', selDate=TODAY, zoneSel=null;
+let page='today', selDate=TODAY, zoneSel=null;
 let draft=null, draftDirty=false, reportDate=TODAY;
 let loadTimer=null;
 
@@ -6249,7 +6249,7 @@ $('#lbZoom').onclick=()=>{ const lb=$('#lightbox'); lb.classList.toggle('zoomed'
 addEventListener('keydown',e=>{ if(e.key!=='Escape') return; const lb=$('#lightbox'); if(!lb.hidden){ lb.hidden=true; return; } const ds=$('#docSheet'); if(ds&&!ds.hidden) ds.hidden=true; });
 
 /* ============ start ============ */
-page='island';   // the app always opens on the 工地 animation
+page='today';   /* the app opens on 今日進度 (Danny 2026-12-15: 不要先看到動畫); 工地 is one tap away */
 $$('[data-p]').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===page));
 ['today','island','report','history','settings'].forEach(x=>$('#p-'+x).hidden=x!==page);
 document.body.classList.toggle('island-mode',page==='island');

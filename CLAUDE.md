@@ -189,3 +189,6 @@ No network on Claude's side is guaranteed, so test with a fake Firebase: serve t
 
 - 估驗計價 (Danny 2026-12-15, 紀錄 page card `#xtVals`, in XT): `SITE.vals=[{id,date,q:{itemId:累計數量},ret:保留款 %,note}]`, periods ordered by date; 本期 = this period's 累計 − the previous period's. A new period starts from the 日報 progress (`progAt`) on its date, never below the previous period, capped at the contract quantity; editable. Needs a 預算工項表 with 數量 and 單價. PDF `工程估驗計價單` via `valBlocks` → `blocksPdf` (detail table in blocks of 20 rows; totals, 保留款, 應付, three signature boxes; amounts exclude tax).
 - 照片釘在圖面上 (Danny 2026-12-15): `SITE.pins=[{id,d:drawingId,x,y (0–1 of the sheet),date,note,photo:{id},by,at}]`. The drawing viewer (`openLightbox(src,title,zoomable,drawing)`) shows numbered yellow pins over `#lbImg` (positions in %, so they hold when zoomed); 「＋ 釘照片」 → tap the sheet → choose a photo and/or a note → saved. Tapping a pin shows the photo, note, date, 上一張／下一張, 刪除. Works from 設定 → 圖說 and the 工地 page's 圖說 sheet; the drawing list shows the number of 照片位置.
+
+- Start page: the app opens on 今日進度 (`page='today'`), not the 工地 animation (Danny 2026-12-15: 「當我一打開，我想看到這頁，不要先看到動畫」). Don't switch it back.
+- 設定 → 工程階段 on wide screens (min-width 761px): one row per stage, the name input keeps ≥180px; check desktop width as well as phone whenever `.slist` changes.
