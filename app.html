@@ -2536,6 +2536,8 @@ function renderReport(fresh){
       <div class="actions"><button class="btn" type="button" id="fAdd">＋ 新增一項</button></div>
     </div>`)}
   ${fold('mach','機具／吊車',`
+    <div class="crewq"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" id="fMachQ" placeholder="搜尋機具或廠商" aria-label="搜尋機具或廠商" autocomplete="off"><button type="button" class="crewq-x" id="fMachQx" aria-label="清除搜尋" hidden>✕</button></div>
+    <div class="crewq-add" id="fMachQNew" hidden></div>
     <div class="steppers" id="fMach">${mtypes.map(t=>crewStepper(t,true)).join('')}</div>
     <div class="addmach"><input type="text" id="fMachNew" placeholder="其他機具，例如：高空作業車" aria-label="新增其他機具名稱"><button type="button" class="btn" id="fMachAdd">＋ 加入</button></div>
     <div class="form-total"><span class="muted">合計</span><span class="num" id="fMTotal">${Object.values(draft.machines).reduce((s,v)=>s+(+v||0),0)}</span><span class="muted">台</span></div>`)}
@@ -2723,13 +2725,22 @@ function wireReport(){
       /* 廠商名字也能搜 (Danny 2026-12-11): every vendor this crew or machine has ever had on this site — today's, the site's saved one, and past reports — not only the one filled in today */
       const VX={}; const addV=(k,n)=>{ if(k&&n){ (VX[k]=VX[k]||new Set()).add(String(n)); } };
       if(v){ Object.entries((SITE&&SITE.vendors)||{}).forEach(([k,n])=>addV(k,n)); Object.values(REPORTS).forEach(r=>Object.entries(r.vendors||{}).forEach(([k,n])=>addV(k,n))); Object.entries(draft.vendors||{}).forEach(([k,n])=>addV(k,n)); }
-      $$('#fCrew .stepper.cs, #fMach .stepper.cs').forEach(c=>{ const k=c.dataset.k||'', vd=((draft.vendors||{})[k]||''); const vh=v?[...(VX[k]||[])].find(n=>n.toLowerCase().includes(v)):null; const ok=!v||k.toLowerCase().includes(v)||vd.toLowerCase().includes(v)||!!vh; c.hidden=!ok; if(vh&&vh!==vd) c.dataset.vhit=vh; else delete c.dataset.vhit; if(ok) hits++; if(k.toLowerCase()===v) exact=true; });
+      $$('#fCrew .stepper.cs').forEach(c=>{ const k=c.dataset.k||'', vd=((draft.vendors||{})[k]||''); const vh=v?[...(VX[k]||[])].find(n=>n.toLowerCase().includes(v)):null; const ok=!v||k.toLowerCase().includes(v)||vd.toLowerCase().includes(v)||!!vh; c.hidden=!ok; if(vh&&vh!==vd) c.dataset.vhit=vh; else delete c.dataset.vhit; if(ok) hits++; if(k.toLowerCase()===v) exact=true; });
       none.hidden=true;
       if(v&&!exact&&!hits){ nw.hidden=false; nw.innerHTML=`<button type="button" class="btn small" id="fCrewAdd">＋ 新增工種「${esc(q.value.trim())}」</button>`; $('#fCrewAdd').onclick=()=>{ const n=q.value.trim(); if(!n) return;
           addCrewToForm(n,''); refreshCrewPickers(); run(); const c=$(`#fCrew .stepper.cs[data-k="${CSS.escape(n)}"] [data-cnt="f"]`); if(c){ c.focus(); c.select&&c.select(); } }; }
       else { nw.hidden=true; nw.innerHTML=''; } };
     q.oninput=run; q.onkeydown=e=>{ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); const c=$('#fCrew .stepper.cs:not([hidden]) [data-cnt="f"]'); if(c) c.focus(); } };
     qx.onclick=()=>{ q.value=''; run(); q.focus(); }; }
+  /* 機具／吊車 has its own search bar (Danny 2026-12-16): by machine name or by any vendor it has had on this site; the crew bar above now filters crews only */
+  { const q=$('#fMachQ'), qx=$('#fMachQx'), nw=$('#fMachQNew');
+    const run=()=>{ if(!q) return; const v=q.value.trim().toLowerCase(); qx.hidden=!v; let hits=0, exact=false;
+      const VX={}; const addV=(k,n)=>{ if(k&&n){ (VX[k]=VX[k]||new Set()).add(String(n)); } };
+      if(v){ Object.entries((SITE&&SITE.vendors)||{}).forEach(([k,n])=>addV(k,n)); Object.values(REPORTS).forEach(r=>Object.entries(r.vendors||{}).forEach(([k,n])=>addV(k,n))); Object.entries(draft.vendors||{}).forEach(([k,n])=>addV(k,n)); }
+      $$('#fMach .stepper.cs').forEach(c=>{ const k=c.dataset.k||'', vd=((draft.vendors||{})[k]||''); const vh=v?[...(VX[k]||[])].find(n=>n.toLowerCase().includes(v)):null; const ok=!v||k.toLowerCase().includes(v)||vd.toLowerCase().includes(v)||!!vh; c.hidden=!ok; if(vh&&vh!==vd) c.dataset.vhit=vh; else delete c.dataset.vhit; if(ok) hits++; if(k.toLowerCase()===v) exact=true; });
+      if(v&&!exact&&!hits){ nw.hidden=false; nw.innerHTML=`<button type="button" class="btn small" id="fMachQAdd">＋ 加入機具「${esc(q.value.trim())}」</button>`; $('#fMachQAdd').onclick=()=>{ const n=q.value.trim(); if(!n) return; $('#fMachNew').value=n; q.value=''; $('#fMachAdd').click(); const q2=$('#fMachQ'); if(q2){ q2.value=''; } run(); const c=$(`#fMach .stepper.cs[data-k="${CSS.escape(n)}"]`); if(c&&c.scrollIntoView) c.scrollIntoView({block:'center'}); }; }
+      else { nw.hidden=true; nw.innerHTML=''; } };
+    if(q){ q.oninput=run; q.onkeydown=e=>{ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); const c=$('#fMach .stepper.cs:not([hidden]) [data-cnt="f"]'); if(c) c.focus(); } }; qx.onclick=()=>{ q.value=''; run(); q.focus(); }; } }
   { const inp=$('#fNextIn'), tw=$('#fNextTw');
     const add=()=>{ const v=inp.value.trim(); if(!v) return; const zn=zoneFromText(v);
       const t={id:uid(),text:zn?(v.slice(zn.name.length).trim()||v):v,zone:zn?zn.id:'',status:'next',trade:tw.value||''};

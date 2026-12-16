@@ -200,3 +200,5 @@ No network on Claude's side is guaranteed, so test with a fake Firebase: serve t
 - 今日 page: the 施工照片 card (`#tdPhotos`) sits directly under 當日重點 (Danny 2026-12-16), placed through the `<!--BP-PHOTOS-->` marker in `renderToday`; it is no longer in the left column.
 
 - 填日報 photo upload (2026-12-16): `#fPhotoMsg` shows 「上傳中 已上傳 n／N 張」 plus a bar (`.upbar`), thumbnails appear one by one, the file input is disabled while uploading, and the end message says how many failed.
+
+- 填日報 search bars (2026-12-16): 出工與工作 has `#fCrewQ` (filters `#fCrew` only) and 機具／吊車 has its own `#fMachQ` (filters `#fMach`, by machine name or any vendor it has had; no hit offers 「＋ 加入機具」 through `#fMachNew`/`#fMachAdd`).
