@@ -1328,6 +1328,9 @@ body.isl-land:not(.isl-tl) .isl-full:not(.editing) .isl-legend.mini{min-height:4
 .upbar{display:block;height:8px;border-radius:99px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden;margin-top:8px;max-width:420px}
 .upbar i{display:block;height:100%;border-radius:99px;background:var(--accent);transition:width .25s ease}
 @media (prefers-reduced-motion:reduce){ .upbar i{transition:none} }
+
+/* the sticky search bars are solid, so rows scrolling under them never show through (2026-12-16) */
+.crewq{background:linear-gradient(var(--fill,rgba(120,120,128,.16)),var(--fill,rgba(120,120,128,.16))),var(--panel)}
 </style>
 </head>
 <body>
@@ -1520,7 +1523,10 @@ const total=r=>Object.entries((r&&r.workers)||{}).reduce((s,[k,v])=>s+(isMachTra
 function machinesOf(r){ if(!r) return {}; const m=Object.assign({},r.machines||{}); Object.entries(r.workers||{}).forEach(([k,v])=>{ if(isMachTrade(k)&&+v>0) m['機具（未分類）']=(m['機具（未分類）']||0)+(+v); }); Object.keys(m).forEach(k=>{ if(!(+m[k]>0)) delete m[k]; }); return m; }
 const machTotal=r=>Object.values(machinesOf(r)).reduce((s,v)=>s+(+v||0),0);
 const vendorOf=(r,k)=>((r&&r.vendors)||{})[k]||'';
-function knownVendors(){ const s=new Set(Object.values((SITE&&SITE.vendors)||{})); Object.values(REPORTS).forEach(r=>Object.values(r.vendors||{}).forEach(v=>v&&s.add(v))); return [...s].filter(Boolean); }
+/* one crew or machine can have several vendors on a day: the names are kept in one text, joined by 「、」 (Danny 2026-12-16: a new vendor never replaces the one already there) */
+function vendList(v){ return String(v||'').split(/[、,，]/).map(x=>x.trim()).filter(Boolean); }
+function vendJoin(old,add){ const L=vendList(old); vendList(add).forEach(n=>{ if(!L.includes(n)) L.push(n); }); return L.join('、'); }
+function knownVendors(){ const s=new Set(); const put=v=>vendList(v).forEach(n=>s.add(n)); Object.values((SITE&&SITE.vendors)||{}).forEach(put); Object.values(REPORTS).forEach(r=>Object.entries(r.vendors||{}).forEach(([k,v])=>{ if(!isEngT(k)) put(v); })); return [...s].filter(Boolean); }
 function lastVendor(k,before){ const ds=sortedDates().filter(d=>d<before).reverse(); for(const d of ds){ const v=vendorOf(REPORTS[d],k); if(v) return v; } return ((SITE&&SITE.vendors)||{})[k]||''; }
 function shiftKind(r,k){ const x=r&&r.shifts&&r.shifts[k]; if(!x) return 'f'; if(typeof x==='string') return x; if(+x.am&&!+x.f&&!+x.pm) return 'am'; if(+x.pm&&!+x.f&&!+x.am) return 'pm'; return 'f'; }
 // how many came 整日／上午／下午 for one trade or machine (old reports stored one shift per trade)
@@ -2315,7 +2321,7 @@ function islCrewSheet(kind){ const sh=$('#islCrewSheet'); if(!sh) return; let K=
     $$('#icSplit [data-ic]').forEach(b=>b.onclick=()=>{ sp[b.dataset.ic]=Math.max(0,(sp[b.dataset.ic]||0)+(+b.dataset.d)); draw(); });
     $$('#icSplit [data-icv]').forEach(i=>i.oninput=()=>{ sp[i.dataset.icv]=Math.max(0,Math.round(+i.value||0)); });
     const ex=inRep(nm.value.trim()); $('#icOk').textContent=ex?'更新日報':'加到日報'; $('#icRm').hidden=!ex; };
-  const fill=()=>{ const k=nm.value.trim(); if(!k) return; if(inRep(k)){ const x=splitOf(r0,k,K==='mach'); sp={f:x.f,am:x.am,pm:x.pm,ng:x.ng||0}; vd.value=vendorOf(r0,k)||''; } else { if(!vd.value) vd.value=lastVendor(k,addDays(selDate,1))||''; if(!headsOf(sp)) sp={f:K==='mach'?1:1,am:0,pm:0,ng:0}; } draw(); };
+  const fill=()=>{ const k=nm.value.trim(); if(!k) return; if(inRep(k)){ const x=splitOf(r0,k,K==='mach'); sp={f:x.f,am:x.am,pm:x.pm,ng:x.ng||0}; vd.value=isEngT(k)?(vendorOf(r0,k)||''):vendJoin(vendorOf(r0,k)||'',vd.value); } else { if(!vd.value) vd.value=lastVendor(k,addDays(selDate,1))||''; if(!headsOf(sp)) sp={f:K==='mach'?1:1,am:0,pm:0,ng:0}; } draw(); };
   nm.value=''; vd.value=''; msg.textContent=''; sp={f:1,am:0,pm:0,ng:0};
   $('#icTitle').textContent=fmtShort(selDate)+'（'+WD[parseKey(selDate).getDay()]+'）的工班／機具';
   $$('#icKind [data-ick]').forEach(b=>b.onclick=()=>{ K=b.dataset.ick; draw(); });
@@ -2328,7 +2334,7 @@ function islCrewSheet(kind){ const sh=$('#islCrewSheet'); if(!sh) return; let K=
     const rep=JSON.parse(JSON.stringify(REPORTS[selDate]||blankReport(selDate))); rep.workers=rep.workers||{}; rep.machines=rep.machines||{}; rep.vendors=rep.vendors||{}; rep.split=rep.split||{}; rep.tasks=rep.tasks||[]; rep.photos=rep.photos||[];
     const box=K==='mach'?rep.machines:rep.workers, v=vd.value.trim();
     if(remove){ delete box[k]; delete rep.split[k]; delete rep.vendors[k]; }
-    else { box[k]=K==='mach'?headsOf(sp):workOf(sp); rep.split[k]={f:sp.f||0,am:sp.am||0,pm:sp.pm||0,ng:sp.ng||0}; if(v) rep.vendors[k]=v; else delete rep.vendors[k]; }
+    else { box[k]=K==='mach'?headsOf(sp):workOf(sp); rep.split[k]={f:sp.f||0,am:sp.am||0,pm:sp.pm||0,ng:sp.ng||0}; if(v) rep.vendors[k]=isEngT(k)?v:vendJoin(rep.vendors[k],v);   /* a different vendor is added beside the one already there; to take one out, edit the vendor text in 填日報 */ }
     const b=$('#icOk'); b.disabled=true; islSnap();
     try{ await saveReport(rep); REPORTS[rep.date]=JSON.parse(JSON.stringify(rep)); if(draft&&draft.date===rep.date&&!draftDirty) draft=null;
       let ch=false; if(!remove){ if(K==='mach'){ if(!machList().includes(k)){ SITE.machines=machList().concat([k]); ch=true; } } else if(Array.isArray(SITE.trades)&&!SITE.trades.includes(k)){ SITE.trades.push(k); ch=true; }
@@ -2615,17 +2621,17 @@ const NEW_CREW='__new_crew__';
 function addCrewToForm(name,vendor){
   name=String(name||'').trim(); if(!name) return null;
   draft.workers[name]=draft.workers[name]||0; draft.split=draft.split||{}; draft.split[name]=draft.split[name]||{f:0,am:0,pm:0,ng:0};
-  if(vendor) draft.vendors[name]=vendor;
+  if(vendor){ draft.vendors[name]=isEngT(name)?vendor:vendJoin(draft.vendors[name],vendor); const i0=$(`#fCrew .stepper.cs[data-k="${CSS.escape(name)}"] [data-vd]`); if(i0){ i0.value=draft.vendors[name]; i0.dataset.prev=i0.value; } }
   if(!CREW_TRADES.includes(name)){ CREW_TRADES.push(name); const box=$('#fCrew'); if(box&&!box.querySelector(`.stepper.cs[data-k="${CSS.escape(name)}"]`)){ box.insertAdjacentHTML('afterbegin',crewStepper(name,false)); if(REPORT_WIRE) REPORT_WIRE(); } }
   if(SITE&&Array.isArray(SITE.trades)&&!SITE.trades.includes(name)&&!isMachTrade(name)){ SITE.trades.push(name); saveSite(); }
   markDirty(); return name; }
 function addMachToForm(name,vendor){
   name=String(name||'').trim(); if(!name) return null;
   draft.machines=draft.machines||{}; if(!(name in draft.machines)) draft.machines[name]=0; draft.split=draft.split||{}; draft.split[name]=draft.split[name]||{f:0,am:0,pm:0,ng:0};
-  if(vendor) draft.vendors[name]=vendor;
+  if(vendor) draft.vendors[name]=vendJoin(draft.vendors[name],vendor);
   if(!MACH_TRADES.includes(name)) MACH_TRADES.push(name);
   const box=$('#fMach'); if(box&&!box.querySelector(`.stepper.cs[data-k="${CSS.escape(name)}"]`)){ box.insertAdjacentHTML('beforeend',crewStepper(name,true)); if(REPORT_WIRE) REPORT_WIRE(); }
-  else if(vendor&&box){ const i=box.querySelector(`.stepper.cs[data-k="${CSS.escape(name)}"] [data-vd]`); if(i) i.value=vendor; }
+  else if(vendor&&box){ const i=box.querySelector(`.stepper.cs[data-k="${CSS.escape(name)}"] [data-vd]`); if(i){ i.value=draft.vendors[name]; i.dataset.prev=i.value; } }
   if(SITE&&!machList().includes(name)){ SITE.machines=machList().concat([name]); saveSite(); }
   markDirty(); return name; }
 // refresh every 工班 picker so a new crew shows up everywhere, keeping each one's choice
@@ -2717,7 +2723,12 @@ function wireReport(){
     card.querySelectorAll('.split3 [data-cnt]').forEach(i=>i.oninput=()=>{ splitD(k,isM)[i.dataset.cnt]=Math.max(0,Math.round(+i.value||0)); after(); });
   }); };
   wireM(); REPORT_WIRE=()=>{ wireM(); wireV(); };
-  const wireV=()=>el.querySelectorAll('[data-vd]').forEach(i=>i.oninput=()=>{ draft.vendors[i.dataset.vd]=i.value.trim(); markDirty(); });
+  const wireV=()=>el.querySelectorAll('[data-vd]').forEach(i=>{ if(i.dataset.prev==null) i.dataset.prev=i.value;
+    i.oninput=ev=>{ const prev=i.dataset.prev||'', now=i.value.trim();
+      /* a whole name dropped in from the suggestion list (not typed letter by letter) on top of another vendor: keep the old one and add the new one */
+      const picked=ev&&(ev.inputType==='insertReplacementText'||ev.inputType==null||ev.inputType===''), L=vendList(prev);
+      if(picked&&prev.trim()&&now&&!vendList(now).some(n=>L.includes(n))&&knownVendors().includes(now)){ i.value=vendJoin(prev,now); toast(`已加入廠商「${now}」，原本的「${L.join('、')}」保留`); }
+      i.dataset.prev=i.value; draft.vendors[i.dataset.vd]=i.value.trim(); markDirty(); }; });
   wireV();
   $('#fMachAdd').onclick=()=>{ const typed=$('#fMachNew').value.trim(); if(!typed){ askNewCrew(()=>{}); setTimeout(()=>{ const b=$('#ncKind [data-nck=mach]'); if(b) b.click(); },0); return; } const n=$('#fMachNew').value.trim(); if(!n) return; if(!(n in draft.machines)){ draft.machines[n]=1; if(!MACH_TRADES.includes(n)) MACH_TRADES.push(n); draft.split=draft.split||{}; draft.split[n]={f:1,am:0,pm:0}; $('#fMach').insertAdjacentHTML('beforeend',crewStepper(n,true)); wireM(); wireV(); } else { splitD(n,true).f++; draft.machines[n]=cntOf(n,true); renderReport(false); } $('#fMachNew').value=''; recalc(); markDirty(); };
   { const q=$('#fCrewQ'), qx=$('#fCrewQx'), nw=$('#fCrewNew'), none=$('#fCrewNone');
