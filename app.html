@@ -1321,6 +1321,13 @@ body.isl-land:not(.isl-tl) .isl-full:not(.editing) .isl-legend.mini{min-height:4
 
 /* 填日報 search: a card found through a vendor name it has had before says which vendor */
 .stepper.cs[data-vhit]::before{content:'廠商：' attr(data-vhit);display:block;width:100%;flex-basis:100%;font-size:12px;font-weight:600;color:var(--pri);margin-bottom:4px}
+
+/* photo upload progress on 填日報 (Danny 2026-12-16) */
+#fPhotoMsg:has(.upbar){display:block;margin-top:10px}
+.upline{display:flex;align-items:center;gap:6px}
+.upbar{display:block;height:8px;border-radius:99px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden;margin-top:8px;max-width:420px}
+.upbar i{display:block;height:100%;border-radius:99px;background:var(--accent);transition:width .25s ease}
+@media (prefers-reduced-motion:reduce){ .upbar i{transition:none} }
 </style>
 </head>
 <body>
@@ -2773,18 +2780,23 @@ function wireReport(){
   $('#fIssues').oninput=e=>{ draft.issues=e.target.value; markDirty(); };
   const pin=$('#fPhotoIn'); if(pin) pin.onchange=async e=>{
     const files=[...e.target.files]; e.target.value=''; if(!files.length) return;
-    const msg=$('#fPhotoMsg'); msg.innerHTML='<span class="spin"></span> 上傳中…';
-    let ok=0;
+    const msg=$('#fPhotoMsg'); let ok=0, done=0;
+    /* progress: how many of the chosen photos are up, as a count and a bar; each thumbnail appears as soon as its photo is in */
+    const drawBox=()=>{ const box=$('#fPhotos'); if(!box) return; box.innerHTML=draft.photos.map((p,i)=>`<button type="button" data-ph="${i}"><img src="${esc(imgSrc(p))}" alt="照片 ${i+1}"><span class="rm" data-rm="${i}" aria-label="移除照片">✕</span></button>`).join(''); wirePhotoRm(); };
+    const prog=()=>{ const m=$('#fPhotoMsg'); if(!m) return; m.innerHTML=`<span class="upline"><span class="spin"></span> 上傳中　已上傳 <b class="num">${done}</b>／${files.length} 張</span><span class="upbar" role="progressbar" aria-valuemin="0" aria-valuemax="${files.length}" aria-valuenow="${done}" aria-label="照片上傳進度"><i style="width:${Math.round(done/files.length*100)}%"></i></span>`; };
+    pin.disabled=true; prog();
     for(const f of files){
       try{
         const blob=await shrink(f,1600,0.82);
         if(MODE==='local'){ draft.photos.push({url:URL.createObjectURL(blob)}); }
         else { const res=await ASSETS.upload(blob,{type:'image/jpeg'}); draft.photos.push({id:res.id}); }
-        ok++; markDirty();
+        ok++; markDirty(); drawBox();
       }catch(err){ toast(assetErr(err)); }
+      done++; prog();
     }
-    msg.textContent= ok?`已加入 ${ok} 張，記得按儲存`:'';
-    const box=$('#fPhotos'); box.innerHTML=draft.photos.map((p,i)=>`<button type="button" data-ph="${i}"><img src="${esc(imgSrc(p))}" alt="照片 ${i+1}"><span class="rm" data-rm="${i}" aria-label="移除照片">✕</span></button>`).join(''); wirePhotoRm();
+    pin.disabled=false;
+    { const m=$('#fPhotoMsg'); if(m) m.textContent= ok?`已加入 ${ok} 張${ok<files.length?`（${files.length-ok} 張沒有成功）`:''}，記得按儲存`:(files.length?'照片沒有上傳成功，請再試一次':''); }
+    drawBox();
   };
   wirePhotoRm();
   $('#fSave').onclick=async()=>{
