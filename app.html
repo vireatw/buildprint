@@ -4476,9 +4476,17 @@ function simBuild(r){
     if(pz){ const stp=1.3, rows=[]; let flip=false;
       for(let yy=pz.y+0.5; yy<=pz.y+pz.h-0.4; yy+=stp){ const row=[]; for(let xx=pz.x+0.5; xx<=pz.x+pz.w-0.4; xx+=0.5) if(inZone(pz,xx,yy)) row.push({x:xx,y:yy}); if(row.length){ const a=row[0], b=row[row.length-1]; rows.push(flip?[b,a]:[a,b]); flip=!flip; } }
       rows.forEach(r2=>r2.forEach(q=>pts.push(q))); }
+    /* 外圍 pour (Danny 2026-12-16: 「我有提到外圍，動畫請只施工外圍」): when the day's concrete work names the outside (外圍水溝…), the hose works round the outside of the building and nothing is placed inside it */
+    let pOut=false;
+    if(r&&(r.tasks||[]).some(t=>t.status!=='next'&&LOC_OUT.test(t.text||'')&&(tradeKind(t.trade||'')==='conc'||/灌漿|澆置|澆築|打設|澆灌|混凝土|混泥土/.test(t.text||'')))){
+      const wz=zones.filter(z=>!z.isYard&&!z.isGate), Q=[];
+      if(wz.length){ const off=0.8, x0=Math.min(...wz.map(z=>z.x))-off, x1=Math.max(...wz.map(z=>z.x+z.w))+off, y0=Math.min(...wz.map(z=>z.y))-off, y1=Math.max(...wz.map(z=>z.y+z.h))+off, st2=0.5;
+        const ok=(x,y)=>inSite(x,y)&&!wz.some(z=>inZone(z,x,y))&&Math.hypot(x-p.x,y-p.y)>1.6;
+        for(let x=x0;x<=x1;x+=st2) if(ok(x,y0)) Q.push({x,y:y0}); for(let y=y0;y<=y1;y+=st2) if(ok(x1,y)) Q.push({x:x1,y}); for(let x=x1;x>=x0;x-=st2) if(ok(x,y1)) Q.push({x,y:y1}); for(let y=y1;y>=y0;y-=st2) if(ok(x0,y)) Q.push({x:x0,y}); }
+      if(Q.length>=2){ pts=Q; pOut=true; } }
     if(pts.length<2) pts=[{x:GW/2-1,y:GH/2},{x:GW/2+1,y:GH/2}];
     { let acc=0; pts.forEach((q,i)=>{ if(i) acc+=Math.hypot(q.x-pts[i-1].x,q.y-pts[i-1].y); q.s=acc; }); }
-    pumpV={type:'pump',x:p.x,y:p.y,dir:Math.atan2(u.y,u.x),u,targets:pts,cur:null,ph:0,zone:pz};
+    pumpV={type:'pump',x:p.x,y:p.y,dir:Math.atan2(u.y,u.x),u,targets:pts,cur:null,ph:0,zone:pOut?null:pz,outside:pOut};
     vehicles.push(pumpV);
     // one mixer at a time backs up to the pump, unloads ~30 s, drives out; the next one comes in
     const fi=Math.hypot(u.x+GT.n.x,u.y+GT.n.y)<0.5?2.2:2.35, feed={x:p.x-u.x*fi,y:p.y-u.y*fi}, appr={x:p.x-u.x*4.9,y:p.y-u.y*4.9}, span=GW+GH;
@@ -4521,7 +4529,7 @@ function simBuild(r){
     const mkFor=v=>{ if(v.mk0) return v.mk0; if(v.type==='truck'&&!v.crane&&haulL.length) return haulL[hi++%haulL.length]; const re=v.type==='truck'?(v.crane?/吊卡/:/卡車|土車|土方車|傾卸|砂石|貨車|未分類|吊卡/):v.type==='mcrane'?/吊車|起重/:v.type==='mixer'?/預拌|攪拌/:v.type==='pump'?/泵浦|幫浦|押送/:v.type==='digger'?/怪手|挖/:v.type==='skid'?/山貓/:v.type==='small'?/堆高|鏟|高空/:/./;
       return Object.keys(MM).find(k=>re.test(k)&&!(v.type==='mcrane'&&/吊卡/.test(k)))||({truck:v.crane?'吊卡車':'卡車',mcrane:'吊車',mixer:'預拌車',pump:'押送車',digger:'怪手',skid:'山貓',small:'機具'})[v.type]; };
     vehicles.forEach(v=>{ v.mk=mkFor(v); v.vendor=((r&&r.vendors)||{})[v.mk]||''; v.count=MM[v.mk]||''; v.shift=shiftText(r||{},v.mk);
-      v.job= v.type==='pump'?`泵送混凝土${pumpV&&pumpV.zone?'至'+pumpV.zone.name:''}`
+      v.job= v.type==='pump'?`泵送混凝土${pumpV&&pumpV.outside?'至外圍':pumpV&&pumpV.zone?'至'+pumpV.zone.name:''}`
            : v.type==='mixer'?(v.feeding?'將混凝土倒入押送車':'等待卸料')
            : v.type==='truck'?(v.static?'待命':(transport&&/模板|拆模/.test(transport.text)?'載運拆下的模板':(transport?transport.text:'載運')))
            : v.type==='mcrane'?(v.mk0job||'吊掛作業') : v.type==='digger'?(v.dig?'挖土、整理土方':'待命') : v.type==='skid'?(v.work?'搬運土方':'待命') : (SMALL_JOB[v.sk]||'作業中');
@@ -4592,7 +4600,9 @@ function simBuild(r){
         w.glove=L()<0.6; w.towel=L()<0.25; }
       // the action: this crew's own 工作事項 (or one matched to it by keyword) says it, else the crew's name does
       const tAct=task&&src!=='any'?actFrom(ACT_TEXT,task.text):null;
-      w.act=tAct||actFrom(ACT_TRADE,trade)||KIND_ACT[kind]||'hammer'; w.actOwn=!!tAct; if(w.task){ if(LOC_OUT.test(w.task)) w.locOut=true; else { const rq=locRoomQ(w.task); if(rq&&(rq.g.length||SITE.layout)) w.roomQ=rq; } } if(w.act==='rtrowel'){ if(i>0) w.act='ptrowel'; else { w.speed=0.55; w.task=(w.task||'')+'（騎乘式粉光機）'; } }   /* one ride-on per crew; the rest walk small machines or finish edges */ if(w.act==='ptrowel'&&i%3===2){ w.act='float'; if(w.task&&!/收邊/.test(w.task)) w.task='收邊（'+w.task+'）'; }   /* 粉光分工: two in three walk a 粉光機, the third hand-finishes the edges the machine cannot reach */
+      w.act=tAct||actFrom(ACT_TRADE,trade)||KIND_ACT[kind]||'hammer'; w.actOwn=!!tAct; { /* a crew whose work that day names the outside works outside as a whole: its other items (管尾、整平…) are part of the same job */
+        const crewOut=!!(r&&(r.tasks||[]).some(t=>t.status!=='next'&&t.trade===trade&&LOC_OUT.test(t.text||'')));
+        if(LOC_OUT.test(w.task||'')) w.locOut=true; else { const rq=w.task?locRoomQ(w.task):null; if(rq&&rq.g.length) w.roomQ=rq; else if(crewOut) w.locOut=true; else if(rq&&SITE.layout) w.roomQ=rq; } } if(w.act==='rtrowel'){ if(i>0) w.act='ptrowel'; else { w.speed=0.55; w.task=(w.task||'')+'（騎乘式粉光機）'; } }   /* one ride-on per crew; the rest walk small machines or finish edges */ if(w.act==='ptrowel'&&i%3===2){ w.act='float'; if(w.task&&!/收邊/.test(w.task)) w.task='收邊（'+w.task+'）'; }   /* 粉光分工: two in three walk a 粉光機, the third hand-finishes the edges the machine cannot reach */
       if(kind==='eng'&&w.act==='survey'&&src==='own'&&i%2===1) w.act='staff';   // levelling takes two: one at the instrument, one holding the staff
       if(kind==='eng'&&!(src==='own'&&tAct)) w.role='roam';   // an engineer with a hands-on work item of his own (測量高程, 放樣…) does it where it is; otherwise he walks the site
       else if(kind==='conc' && pumpV && !pumpV.parked){ w.role='pour'; w.pv=pumpV; w.zone=pumpV.zone||w.zone; const c=(pumpV.crew=(pumpV.crew||0)+1), tx=task&&src!=='any'?task.text:'';
@@ -4680,7 +4690,9 @@ function randIn(z,rng){
   if(z.pts){ for(let i=0;i<40;i++){ const p={x:z.x+0.3+rng()*(z.w-0.6), y:z.y+0.3+rng()*(z.h-0.6)}; if(inZone(z,p.x,p.y)&&inZone(z,p.x+0.35,p.y)&&inZone(z,p.x-0.35,p.y)&&inZone(z,p.x,p.y+0.35)&&inZone(z,p.x,p.y-0.35)) return p; } return {x:z.cx,y:z.cy}; } const m=Math.min(0.45,z.w/4,z.h/4); return {x:z.x+m+rng()*(z.w-2*m), y:z.y+m+rng()*(z.h-2*m)}; }
 function matSpot(w,z,rng){ const m=z&&SIM.st&&SIM.st.matPts&&SIM.st.matPts[z.id]; if(!m) return false; const L=m.laid.length&&(w.hauler||!m.grid.length||rng()<0.7)?m.laid:m.grid; if(!L.length) return false; const c=L[Math.floor(rng()*L.length)]; w.tx=c.x+(rng()-.5)*c.w*0.7; w.ty=c.y+(rng()-.5)*c.h*0.7; w.onMat=true; return true; }
 function pickTarget(w,zones,anyZones,rng,stacks){
-  if(w.role==='pour'){ const q=w.pv.cur||w.pv.targets[0]; const a=rng()*Math.PI*2, d=0.45+rng()*0.6; w.tx=q.x+Math.cos(a)*d; w.ty=q.y+Math.sin(a)*d; return; }
+  if(w.role==='pour'){ const q=w.pv.cur||w.pv.targets[0]; let a=rng()*Math.PI*2, d=0.45+rng()*0.6; w.tx=q.x+Math.cos(a)*d; w.ty=q.y+Math.sin(a)*d;
+    if(w.pv.outside){ const wz=(zones||[]).filter(z=>!z.isYard&&!z.isGate); for(let k=0;k<10&&wz.some(z=>inZone(z,w.tx,w.ty));k++){ a=rng()*Math.PI*2; d=0.3+rng()*0.5; w.tx=q.x+Math.cos(a)*d; w.ty=q.y+Math.sin(a)*d; } if(wz.some(z=>inZone(z,w.tx,w.ty))){ w.tx=q.x; w.ty=q.y; } }   /* an outside pour keeps its crew outside the building */
+    return; }
   if(w.role==='signal'){ w.tx=w.sig.x+(rng()-.5)*0.4; w.ty=w.sig.y+(rng()-.5)*0.4; return; }
   if(w.role==='work'&&w.outPts&&w.outPts.length&&!w.fencePts&&rng()<0.92){ const c=w.outPts[Math.floor(rng()*w.outPts.length)]; w.tx=c.x+(rng()-.5)*0.3; w.ty=c.y+(rng()-.5)*0.3; return; }   /* 外圍: outside the building */
   if(w.role==='work'&&w.roomQ&&!w.fencePts&&SIM.st){ if(!w.room||w.room.st!==SIM.st){ const r=locRoomPts(SIM.st,w); if(r) w.room=Object.assign(r,{st:SIM.st}); } if(w.room&&rng()<0.92){ const c=w.room.pts[Math.floor(rng()*w.room.pts.length)]; w.tx=c.x+(rng()-.5)*0.7; w.ty=c.y+(rng()-.5)*0.7; w.roomAt=c; return; } }   /* in the room the task names */
@@ -5424,7 +5436,11 @@ function simUpdate(dt){
       if(w.sub==='vib'||w.sub==='place'){ w.vt-=dt; if(w.vt<=0){ w.vt=w.sub==='vib'?4:5+st.rng()*4; const a=w.offA+(st.rng()-0.5)*(w.sub==='vib'?1.1:0.5), rr=w.offR+(st.rng()-0.5)*(w.sub==='vib'?0.3:0.25); w.off={x:Math.cos(a)*rr,y:Math.sin(a)*rr}; } }
       // 管尾 stays with the hose; 搗築 and 震動 work a patch, and only move on when the hose has gone a few steps ahead (work, walk, work — not gliding after the boom)
       let c0=st.pumpV.cur; if(w.sub==='place'||w.sub==='vib'){ if(!w.anc||Math.hypot(c0.x-w.anc.x,c0.y-w.anc.y)>(w.sub==='vib'?2.4:3.0)) w.anc={x:c0.x,y:c0.y}; c0=w.anc; }
-      const tx=c0.x+w.off.x, ty=c0.y+w.off.y, dx=tx-w.x, dy=ty-w.y, d=Math.hypot(dx,dy);
+      let tx=c0.x+w.off.x, ty=c0.y+w.off.y;
+      if(st.pumpV.outside){ /* outside pour: nobody stands or starts inside the building */ const inB=(x,y)=>st.zones.some(z=>!z.isYard&&!z.isGate&&inZone(z,x,y));
+        if(inB(tx,ty)){ tx=c0.x-w.off.x*0.4; ty=c0.y-w.off.y*0.4; if(inB(tx,ty)){ tx=c0.x; ty=c0.y; } }
+        if(!w.outInit){ w.outInit=true; w.x=tx; w.y=ty; } }
+      const dx=tx-w.x, dy=ty-w.y, d=Math.hypot(dx,dy);
       if(d>0.12){ const v=Math.min(d,(d>0.6?1.6:0.9)*dt); w.x+=dx/d*v; w.y+=dy/d*v; w.state=d>0.35?'walk':'hold'; } else w.state='hold'; return; }
     if(w.state==='walk'){
       const dx=w.tx-w.x, dy=w.ty-w.y, d=Math.hypot(dx,dy);

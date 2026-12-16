@@ -202,3 +202,5 @@ No network on Claude's side is guaranteed, so test with a fake Firebase: serve t
 - 填日報 photo upload (2026-12-16): `#fPhotoMsg` shows 「上傳中 已上傳 n／N 張」 plus a bar (`.upbar`), thumbnails appear one by one, the file input is disabled while uploading, and the end message says how many failed.
 
 - 填日報 search bars (2026-12-16): 出工與工作 has `#fCrewQ` (filters `#fCrew` only) and 機具／吊車 has its own `#fMachQ` (filters `#fMach`, by machine name or any vendor it has had; no hit offers 「＋ 加入機具」 through `#fMachNew`/`#fMachAdd`).
+
+- 外圍 pour (Danny 2026-12-16: 「我有提到外圍，動畫請只施工外圍」): when a non-next task that day is concrete work and matches `LOC_OUT` (外圍水溝基底澆置…), the pump's `targets` run round the outside of the building zones (`pumpV.outside`, `zone:null`, job 「泵送混凝土至外圍」) and the pour crew starts and stays outside. A crew with any `LOC_OUT` item works outside as a whole (`crewOut`): its other items (管尾、整平) are the same job. Workers may still cut a corner while walking; they never stop inside.
