@@ -2054,6 +2054,7 @@ function renderToday(){
     const who = r.by? (NAMES[r.by]||'同事') : (MODE==='local'?'範例':'');
     const at = r.at? new Date(r.at) : null;
     html+=`<div class="card headline"><div class="hl-top"><div class="k">${isToday?'今日重點':'當日重點'}</div>${CAN_WRITE?`<button type="button" class="btn small hl-edit" id="editRep" aria-label="編輯${isToday?'今天':'這天'}的日報"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>編輯</button>`:''}</div>${parts.length?`<div class="hl">${parts.join('')}</div>`:'<p>沒有填寫工作項目。</p>'}${who||at?histHTML(r,who,at):''}</div>`;
+    html+='<!--BP-PHOTOS-->';   /* 施工照片 sit right under 當日重點 (Danny 2026-12-16) */
   }
   if(isToday){ const ob=offBarHTML(); if(ob) html+=ob; }
   // tiles
@@ -2077,11 +2078,10 @@ function renderToday(){
   const planCard = `<div class="card"><h2>平面圖${SITE.drawing&&SITE.drawing.name?`<span class="k">${esc(SITE.drawing.name)}</span>`:''}</h2>${planHTML(zs,false)}
      ${SITE.drawing?`<div class="legend"><span><i style="border-color:var(--doing);background:color-mix(in srgb,var(--doing) 25%,transparent)"></i>進行中</span><span><i style="border-color:var(--done);background:color-mix(in srgb,var(--done) 20%,transparent)"></i>完成</span><span><i style="border-color:var(--next);border-style:dashed"></i>明日預定</span><button class="btn small" id="planBig" style="margin-left:auto">放大看圖</button></div>
      <div class="zcap" id="zcap">${zoneSel?zoneCaption(r):'<span class="muted">點平面圖上的區域，看該區今天的工作。</span>'}</div>`:''}</div>`;
-  const photoCard = r&&r.photos&&r.photos.length ? `<div class="card"><h2>現場照片<span class="k">${r.photos.length} 張</span></h2><div class="photos">${r.photos.map((p,i)=>`<button data-ph="${i}" aria-label="檢視照片 ${i+1}"><img src="${esc(imgSrc(p))}" alt="現場照片 ${i+1}" loading="lazy"></button>`).join('')}</div></div>` : '';
+  const photoCard = r&&r.photos&&r.photos.length ? `<div class="card" id="tdPhotos"><h2>施工照片<span class="k">${r.photos.length} 張</span></h2><div class="photos">${r.photos.map((p,i)=>`<button data-ph="${i}" aria-label="檢視照片 ${i+1}"><img src="${esc(imgSrc(p))}" alt="現場照片 ${i+1}" loading="lazy"></button>`).join('')}</div></div>` : '';
   html+=`<div class="cols"><div class="col">
       <div class="card"><h2>${isToday?'今日工作':'當日工作'}<span class="k">${todays.length} 項</span></h2>${todays.length?`<ul class="tasks">${todays.map(taskLi).join('')}</ul>`:'<div class="empty">沒有資料</div>'}</div>
       ${planCard}
-      ${photoCard}
     </div><div class="col">
       <div class="card"><h2>出工明細<span class="k">${r?n+' 人':''}</span></h2>${crewHTML(r)}</div>
       <div class="card"><h2>明日預定工項</h2>${nexts.length||fpTomorrow().length?`<ul class="tasks">${nexts.map(taskLi).join('')}${fpTomorrow().map(fpLi).join('')}</ul>`:'<div class="empty">沒有資料</div>'}</div>
@@ -2090,6 +2090,7 @@ function renderToday(){
       <div class="card"><h2>近期出工</h2>${chartHTML()}</div>
       ${CAN_WRITE&&r?`<button class="btn" id="editThis">修改這天的日報</button>`:''}
     </div></div>`;
+  html=html.replace('<!--BP-PHOTOS-->',photoCard);
   el.innerHTML=html; wireOffBar();
   { const hb=$('#histBtn'); if(hb) hb.onclick=()=>{ HIST_OPEN=!HIST_OPEN; hb.setAttribute('aria-expanded',HIST_OPEN); $('#histList').hidden=!HIST_OPEN; }; }
   { const eb=$('#editRep'); if(eb) eb.onclick=()=>{ draft=null; draftDirty=false; reportDate=selDate; go('report'); }; }
