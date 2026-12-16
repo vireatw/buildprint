@@ -4479,13 +4479,15 @@ function simBuild(r){
     /* 外圍 pour (Danny 2026-12-16: 「我有提到外圍，動畫請只施工外圍」): when the day's concrete work names the outside (外圍水溝…), the hose works round the outside of the building and nothing is placed inside it */
     let pOut=false;
     if(r&&(r.tasks||[]).some(t=>t.status!=='next'&&LOC_OUT.test(t.text||'')&&(tradeKind(t.trade||'')==='conc'||/灌漿|澆置|澆築|打設|澆灌|混凝土|混泥土/.test(t.text||'')))){
-      const wz=zones.filter(z=>!z.isYard&&!z.isGate), Q=[];
-      if(wz.length){ const off=0.8, x0=Math.min(...wz.map(z=>z.x))-off, x1=Math.max(...wz.map(z=>z.x+z.w))+off, y0=Math.min(...wz.map(z=>z.y))-off, y1=Math.max(...wz.map(z=>z.y+z.h))+off, st2=0.5;
-        const ok=(x,y)=>inSite(x,y)&&!wz.some(z=>inZone(z,x,y))&&Math.hypot(x-p.x,y-p.y)>1.6;
-        for(let x=x0;x<=x1;x+=st2) if(ok(x,y0)) Q.push({x,y:y0}); for(let y=y0;y<=y1;y+=st2) if(ok(x1,y)) Q.push({x:x1,y}); for(let x=x1;x>=x0;x-=st2) if(ok(x,y1)) Q.push({x,y:y1}); for(let y=y1;y>=y0;y-=st2) if(ok(x0,y)) Q.push({x:x0,y}); }
+      /* 外圍 = 四周圍 (Danny 2026-12-16): the strip just inside the fence, all the way round the site, whatever the zones cover */
+      let Q=[]; BND.forEach((a,k)=>{ const b=BND[(k+1)%BND.length], L=Math.hypot(b.x-a.x,b.y-a.y)||1, ux=(b.x-a.x)/L, uy=(b.y-a.y)/L;
+        const sg=inSite(a.x+ux*L/2-uy*0.75,a.y+uy*L/2+ux*0.75)?1:-1;   /* which side of this fence run is inside the site */
+        for(let d=0.6;d<L-0.3;d+=0.5){ let c=null; for(let k=0;k<8&&!c;k++){ const o=0.75+k*0.6, t={x:a.x+ux*d-uy*o*sg,y:a.y+uy*d+ux*o*sg}; if(inSite(t.x,t.y)&&ofFree(t,0.35,0.35)&&dProp(t.x,t.y)>0.35) c=t; }   /* step in past the 工務所 or a stack standing by the fence, so the path goes round it */
+          if(c&&Math.hypot(c.x-p.x,c.y-p.y)>1.6) Q.push(c); } });
+      if(Q.length>2){ let m=0, md=1e9; Q.forEach((c,k)=>{ const d=Math.hypot(c.x-p.x,c.y-p.y); if(d<md){ md=d; m=k; } }); Q=Q.slice(m).concat(Q.slice(0,m)); }   /* the hose starts at the stretch nearest the truck and goes right round */
       if(Q.length>=2){ pts=Q; pOut=true; } }
     if(pts.length<2) pts=[{x:GW/2-1,y:GH/2},{x:GW/2+1,y:GH/2}];
-    { let acc=0; pts.forEach((q,i)=>{ if(i) acc+=Math.hypot(q.x-pts[i-1].x,q.y-pts[i-1].y); q.s=acc; }); }
+    { let acc=0; pts.forEach((q,i)=>{ if(i) acc+=Math.hypot(q.x-pts[i-1].x,q.y-pts[i-1].y)*(pOut?0.7:1); q.s=acc; }); }   /* a perimeter run is long: the hose moves along it a little faster, but never faster than the crew can walk */
     pumpV={type:'pump',x:p.x,y:p.y,dir:Math.atan2(u.y,u.x),u,targets:pts,cur:null,ph:0,zone:pOut?null:pz,outside:pOut};
     vehicles.push(pumpV);
     // one mixer at a time backs up to the pump, unloads ~30 s, drives out; the next one comes in
@@ -4676,13 +4678,12 @@ function simBuild(r){
   props.forEach(o=>{ if(o.bars||o.pipes||o.pile) o.stk=true; });
   const stk=[]; if(st_barPt&&props.some(o=>o.bars)) stk.push({k:'bar',x:st_barPt.x,y:st_barPt.y,r:1.25,n:'鋼筋'}); if(st_plyPt&&plyN) stk.push({k:'ply',x:st_plyPt.x,y:st_plyPt.y,r:0.85,n:'模板'}); if(st_pipePt&&props.some(o=>o.pipes)) stk.push({k:'pipe',x:st_pipePt.x,y:st_pipePt.y,r:0.8,n:'管材'}); if(drop&&drop.ystack) stk.push({k:'strip',x:drop.x+drop.w/2,y:drop.y+drop.d/2,r:0.8,n:'拆下的模板'});
   /* 外圍 work: spots outside the building (the work zones' own area), close to its edge, clear of the yard stacks, the 工務所 and the gate lane */
-  if(workers.some(w=>w.locOut)){ const wz=zones.filter(z=>!z.isYard&&!z.isGate); const R=rngOf('out'+(SITE.name||'')+dayV0), xs=BND.map(p=>p.x), ys=BND.map(p=>p.y), x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys), P=[];
-    const edge=(x,y)=>{ let m=1e9; wz.forEach(z=>{ const Q=z.pts||[{x:z.x,y:z.y},{x:z.x+z.w,y:z.y},{x:z.x+z.w,y:z.y+z.h},{x:z.x,y:z.y+z.h}]; Q.forEach((p,i)=>{ const q=Q[(i+1)%Q.length]; m=Math.min(m,segDist(x,y,p.x,p.y,q.x,q.y)); }); }); return m; };
-    for(let k=0;k<1500&&P.length<60;k++){ const c={x:x0+R()*(x1-x0),y:y0+R()*(y1-y0)}; if(!inSite(c.x,c.y)||wz.some(z=>inZone(z,c.x,c.y))) continue; const e=edge(c.x,c.y); if(e<0.35||e>1.9||dProp(c.x,c.y)<0.45||!ofFree(c,0.3,0.3)||!offLane(c)) continue; P.push(c); }
+  if(workers.some(w=>w.locOut)){ const P=[];   /* 外圍 = 四周圍: spots all the way round the site, just inside the fence */
+    BND.forEach((p,i)=>{ const q=BND[(i+1)%BND.length], L=Math.hypot(q.x-p.x,q.y-p.y)||1, ux=(q.x-p.x)/L, uy=(q.y-p.y)/L; const sg=inSite(p.x+ux*L/2-uy*0.7,p.y+uy*L/2+ux*0.7)?1:-1; for(let d=0.7;d<L-0.4;d+=1.1){ let c=null; for(let k=0;k<8&&!c;k++){ const o=0.7+k*0.6, t={x:p.x+ux*d-uy*o*sg,y:p.y+uy*d+ux*o*sg}; if(inSite(t.x,t.y)&&ofFree(t,0.3,0.3)&&dProp(t.x,t.y)>0.35) c=t; } if(c&&offLane(c)) P.push(c); } });
     if(P.length<4) BND.forEach((p,i)=>{ const q=BND[(i+1)%BND.length], L=Math.hypot(q.x-p.x,q.y-p.y)||1, ux=(q.x-p.x)/L, uy=(q.y-p.y)/L; for(let d=0.8;d<L-0.4;d+=1.4){ const c={x:p.x+ux*d-uy*0.6,y:p.y+uy*d+ux*0.6}; if(inSite(c.x,c.y)) P.push(c); } });
     if(P.length) workers.forEach(w=>{ if(w.locOut) w.outPts=P; }); }
   const fencePts0=[]; if(fenceRm0){ BND.forEach((p,i)=>{ const q=BND[(i+1)%BND.length], L=Math.hypot(q.x-p.x,q.y-p.y)||1, ux=(q.x-p.x)/L, uy=(q.y-p.y)/L; for(let d=0.8;d<L-0.4;d+=1.4){ const c={x:p.x+ux*d-uy*0.55,y:p.y+uy*d+ux*0.55}; if(inSite(c.x,c.y)) fencePts0.push(c); } }); workers.forEach(w=>{ if(w.role==='work'&&P_FRM.test(w.task||'')){ w.fencePts=fencePts0; w.act='wrench'; } }); }
-  const stOut={stk,fenceRm:fenceRm0?{live:!!live}:null,noFence:noFence0,noGate:noGate0,pitAt,bldg,snapped:!!beamTL,machCount:MM,drop,pile,dog,deco,fx:[],toG,toN,date:(r?r.date:selDate),gateClosed:offNow,isToday:isTodayR,weather:(()=>{ const a0=!r||!(r.weather||r.wx)?wxAuto(r?r.date:selDate):null; if(a0) r=Object.assign({},r||{},{wx:{am:a0.am,pm:a0.pm},weather:''}); if(!r) return ''; const h=isTodayR?(SIM.todayHalf||nowHalf()):(SIM.half||'all'); return h==='am'?wxHalf(r,'am'):(h==='pm'||h==='ng')?wxHalf(r,'pm'):wxLabel(r); })(),pumpV,decor,zones,props,vehicles,sprays,workers,stacks,gatePt,exitPt,GT,BND,yard,rng,anyZones,loadPt:z_loadPt,total:Object.values(W).reduce((s,v)=>s+(+v||0),0),drawn:workers.length,machN}; pitAt.st=stOut; soilProps(stOut); fillsBuild(stOut); stOut.slabs=zones.filter(z=>z.slab&&z.pit&&z.pitPts).map(z=>({poly:z.pitPts,pit:z.pit,fresh:z.slab==='fresh'})); return stOut;
+  const stOut={stk,fenceRm:fenceRm0?{live:!!live}:null,noFence:noFence0,noGate:noGate0,pitAt,bldg,snapped:!!beamTL,machCount:MM,drop,pile,dog,deco,fx:[],toG,toN,date:(r?r.date:selDate),gateClosed:offNow,isToday:isTodayR,weather:(()=>{ const a0=!r||!(r.weather||r.wx)?wxAuto(r?r.date:selDate):null; if(a0) r=Object.assign({},r||{},{wx:{am:a0.am,pm:a0.pm},weather:''}); if(!r) return ''; const h=isTodayR?(SIM.todayHalf||nowHalf()):(SIM.half||'all'); return h==='am'?wxHalf(r,'am'):(h==='pm'||h==='ng')?wxHalf(r,'pm'):wxLabel(r); })(),pumpV,inSite,decor,zones,props,vehicles,sprays,workers,stacks,gatePt,exitPt,GT,BND,yard,rng,anyZones,loadPt:z_loadPt,total:Object.values(W).reduce((s,v)=>s+(+v||0),0),drawn:workers.length,machN}; pitAt.st=stOut; soilProps(stOut); fillsBuild(stOut); stOut.slabs=zones.filter(z=>z.slab&&z.pit&&z.pitPts).map(z=>({poly:z.pitPts,pit:z.pit,fresh:z.slab==='fresh'})); return stOut;
 }
 let z_loadPt=null, st_pipePt=null, st_barPt=null, st_plyPt=null;
 function inZone(z,x,y){ if(z.pts) return inPolyS([x,y],z.pts.map(p=>[p.x,p.y])); return x>=z.x-0.05&&x<=z.x+z.w+0.05&&y>=z.y-0.05&&y<=z.y+z.h+0.05; }
@@ -4691,7 +4692,7 @@ function randIn(z,rng){
 function matSpot(w,z,rng){ const m=z&&SIM.st&&SIM.st.matPts&&SIM.st.matPts[z.id]; if(!m) return false; const L=m.laid.length&&(w.hauler||!m.grid.length||rng()<0.7)?m.laid:m.grid; if(!L.length) return false; const c=L[Math.floor(rng()*L.length)]; w.tx=c.x+(rng()-.5)*c.w*0.7; w.ty=c.y+(rng()-.5)*c.h*0.7; w.onMat=true; return true; }
 function pickTarget(w,zones,anyZones,rng,stacks){
   if(w.role==='pour'){ const q=w.pv.cur||w.pv.targets[0]; let a=rng()*Math.PI*2, d=0.45+rng()*0.6; w.tx=q.x+Math.cos(a)*d; w.ty=q.y+Math.sin(a)*d;
-    if(w.pv.outside){ const wz=(zones||[]).filter(z=>!z.isYard&&!z.isGate); for(let k=0;k<10&&wz.some(z=>inZone(z,w.tx,w.ty));k++){ a=rng()*Math.PI*2; d=0.3+rng()*0.5; w.tx=q.x+Math.cos(a)*d; w.ty=q.y+Math.sin(a)*d; } if(wz.some(z=>inZone(z,w.tx,w.ty))){ w.tx=q.x; w.ty=q.y; } }   /* an outside pour keeps its crew outside the building */
+    if(w.pv.outside){ d=0.25+rng()*0.4; w.tx=q.x+Math.cos(a)*d; w.ty=q.y+Math.sin(a)*d; if(typeof SIM!=='undefined'&&SIM.st&&SIM.st.inSite&&!SIM.st.inSite(w.tx,w.ty)){ w.tx=q.x; w.ty=q.y; } }   /* an outside pour keeps its crew outside the building */
     return; }
   if(w.role==='signal'){ w.tx=w.sig.x+(rng()-.5)*0.4; w.ty=w.sig.y+(rng()-.5)*0.4; return; }
   if(w.role==='work'&&w.outPts&&w.outPts.length&&!w.fencePts&&rng()<0.92){ const c=w.outPts[Math.floor(rng()*w.outPts.length)]; w.tx=c.x+(rng()-.5)*0.3; w.ty=c.y+(rng()-.5)*0.3; return; }   /* 外圍: outside the building */
@@ -5437,8 +5438,12 @@ function simUpdate(dt){
       // 管尾 stays with the hose; 搗築 and 震動 work a patch, and only move on when the hose has gone a few steps ahead (work, walk, work — not gliding after the boom)
       let c0=st.pumpV.cur; if(w.sub==='place'||w.sub==='vib'){ if(!w.anc||Math.hypot(c0.x-w.anc.x,c0.y-w.anc.y)>(w.sub==='vib'?2.4:3.0)) w.anc={x:c0.x,y:c0.y}; c0=w.anc; }
       let tx=c0.x+w.off.x, ty=c0.y+w.off.y;
-      if(st.pumpV.outside){ /* outside pour: nobody stands or starts inside the building */ const inB=(x,y)=>st.zones.some(z=>!z.isYard&&!z.isGate&&inZone(z,x,y));
-        if(inB(tx,ty)){ tx=c0.x-w.off.x*0.4; ty=c0.y-w.off.y*0.4; if(inB(tx,ty)){ tx=c0.x; ty=c0.y; } }
+      if(st.pumpV.outside){ /* 外圍 pour: the crew keeps to the strip by the fence, close to the hose */
+        { /* everyone follows the hose ALONG the strip (a few steps behind it), never straight across the site */
+          const P=st.pumpV.targets, cu=st.pumpV.cur; let ci=0, md=1e9; for(let i=0;i<P.length;i++){ const dd=(P[i].x-cu.x)*(P[i].x-cu.x)+(P[i].y-cu.y)*(P[i].y-cu.y); if(dd<md){ md=dd; ci=i; } }
+          const lag=w.sub==='hose'?1:w.sub==='vib'?4:7; if(w.pi==null) w.pi=ci; w.pacc=(w.pacc||0)+dt*3.4; while(w.pacc>=1){ w.pacc-=1; if(w.pi<ci-lag) w.pi++; else if(w.pi>ci+lag) w.pi--; }
+          c0=P[Math.max(0,Math.min(P.length-1,w.pi))]; }
+        { const m=Math.hypot(w.off.x,w.off.y)||1, k=Math.min(1,0.55/m); tx=c0.x+w.off.x*k; ty=c0.y+w.off.y*k; if(st.inSite&&!st.inSite(tx,ty)){ tx=c0.x-w.off.x*k; ty=c0.y-w.off.y*k; if(!st.inSite(tx,ty)){ tx=c0.x; ty=c0.y; } } }
         if(!w.outInit){ w.outInit=true; w.x=tx; w.y=ty; } }
       const dx=tx-w.x, dy=ty-w.y, d=Math.hypot(dx,dy);
       if(d>0.12){ const v=Math.min(d,(d>0.6?1.6:0.9)*dt); w.x+=dx/d*v; w.y+=dy/d*v; w.state=d>0.35?'walk':'hold'; } else w.state='hold'; return; }
