@@ -1339,6 +1339,15 @@ body.isl-land:not(.isl-tl) .isl-full:not(.editing) .isl-legend.mini{min-height:4
 .mixrow .mixin{display:flex;align-items:center;gap:6px;min-width:0}
 .mixrow input{flex:1;min-width:0;width:100%;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
 .mixrow i{font-style:normal;color:var(--muted);flex:none}
+
+/* snappier touch (2026-12-16): no double-tap wait, quicker press and page arrival */
+html{touch-action:manipulation}
+button,a,summary,label,select,[role=tab],[role=button]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{transition:transform .07s ease-out,opacity .07s ease-out,background-color .1s ease}
+.page.pg-in{animation-duration:.12s}
+.btabs button:active:not(:disabled){transform:scale(.92)}
+.btabs button,.tabs button{transition:transform .07s ease-out,color .05s linear}
+@media (prefers-reduced-motion:reduce){ .btabs button:active:not(:disabled){transform:none} }
 </style>
 </head>
 <body>
@@ -1871,7 +1880,14 @@ function go(p){
   try{ history.replaceState(null,'','#'+p); }catch(e){}
   window.scrollTo(0,0);
 }
-$$('[data-p]').forEach(b=>b.onclick=()=>{ if(b.dataset.p==='report' && !draftDirty){ reportDate=TODAY; draft=null; } go(b.dataset.p); });
+/* tabs answer the finger, not the lift (Danny 2026-12-16: 「more of an iPhone feel」): the pill moves on touch-down, the page is drawn right after that frame is on screen, and quick taps in a row only draw the last one */
+{ let tabJob=0;
+  const tabGo=b=>{ const p=b.dataset.p; $$('[data-p]').forEach(x=>x.setAttribute('aria-selected',x.dataset.p===p));
+    const job=++tabJob; requestAnimationFrame(()=>setTimeout(()=>{ if(job!==tabJob) return; if(p==='report' && !draftDirty){ reportDate=TODAY; draft=null; } go(p); },0)); };
+  $$('[data-p]').forEach(b=>{ let down=0;
+    b.addEventListener('pointerdown',e=>{ if(e.pointerType==='mouse'&&e.button!==0) return; down=Date.now(); tabGo(b); });
+    b.onclick=()=>{ if(Date.now()-down<800) return; tabGo(b); };   /* keyboard and assistive taps still arrive as a click */ });
+  document.addEventListener('touchstart',()=>{},{passive:true});   /* lets :active press states show at once on iOS */ }
 // the app may stay open past midnight: move 「今天」 forward when the day changes
 function rollDay(){ const k=keyOf(new Date()); if(k===TODAY) return; const wasToday=selDate===TODAY; TODAY=k; if(wasToday) selDate=k; if(reportDate<k&&!draftDirty) reportDate=k; renderAll(true); }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) rollDay(); });
