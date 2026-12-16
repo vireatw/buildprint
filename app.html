@@ -1348,6 +1348,9 @@ button{transition:transform .07s ease-out,opacity .07s ease-out,background-color
 .btabs button:active:not(:disabled){transform:scale(.92)}
 .btabs button,.tabs button{transition:transform .07s ease-out,color .05s linear}
 @media (prefers-reduced-motion:reduce){ .btabs button:active:not(:disabled){transform:none} }
+
+/* tab bar keeps one place on every page (see fixBar) */
+@media (max-width:760px){ .btabs{bottom:calc(0px - var(--vvGap,0px))} #p-island{bottom:calc(var(--btabsH,64px) - var(--vvGap,0px))} }
 </style>
 </head>
 <body>
@@ -1362,8 +1365,8 @@ button{transition:transform .07s ease-out,opacity .07s ease-out,background-color
       <div class="addr" id="siteAddr"></div>
     </div>
     <nav class="tabs" role="tablist" aria-label="頁面">
-      <button role="tab" data-p="island" aria-selected="true">工地</button>
-      <button role="tab" data-p="today" aria-selected="false">今日進度</button>
+      <button role="tab" data-p="today" aria-selected="true">今日進度</button>
+      <button role="tab" data-p="island" aria-selected="false">3D</button>
       <button role="tab" data-p="report" aria-selected="false">填寫日報</button>
       <button role="tab" data-p="history" aria-selected="false">歷史紀錄</button>
       <button role="tab" data-p="tools" aria-selected="false">功能</button>
@@ -1381,8 +1384,8 @@ button{transition:transform .07s ease-out,opacity .07s ease-out,background-color
   <section class="page" id="p-settings" hidden></section>
 </main>
 <nav class="btabs" role="tablist" aria-label="頁面">
-  <button role="tab" data-p="island" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5-8 4.5-8-4.5z"/><path d="M4 7.5v5L12 17l8-4.5v-5"/><path d="M3 16.5l9 4.5 9-4.5"/></svg>工地</button>
-  <button role="tab" data-p="today" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>今日</button>
+  <button role="tab" data-p="today" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>今日</button>
+  <button role="tab" data-p="island" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5-8 4.5-8-4.5z"/><path d="M4 7.5v5L12 17l8-4.5v-5"/><path d="M3 16.5l9 4.5 9-4.5"/></svg>3D</button>
   <button role="tab" data-p="report" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h6M12 9v6"/></svg>填日報</button>
   <button role="tab" data-p="history" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>紀錄</button>
   <button role="tab" data-p="tools" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>功能</button>
@@ -1879,6 +1882,7 @@ function go(p){
   if(p==='island') renderIsland();
   try{ history.replaceState(null,'','#'+p); }catch(e){}
   window.scrollTo(0,0);
+  if(typeof fixBarSoon==='function') fixBarSoon();
 }
 /* tabs answer the finger, not the lift (Danny 2026-12-16: 「more of an iPhone feel」): the pill moves on touch-down, the page is drawn right after that frame is on screen, and quick taps in a row only draw the last one */
 { let tabJob=0;
@@ -6352,6 +6356,14 @@ $$('[data-p]').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===page));
 ['today','island','report','history','tools','settings'].forEach(x=>$('#p-'+x).hidden=x!==page);
 document.body.classList.toggle('island-mode',page==='island');
 const setBt=()=>{ const b=document.querySelector('.btabs'); if(b) document.documentElement.style.setProperty('--btabsH',b.offsetHeight+'px'); }; setBt(); addEventListener('resize',setBt);
+/* the tab bar must not jump between pages (Danny 2026-12-16): on the phone the 3D page cannot scroll, and the browser then ends `bottom:0` higher than on the scrolling pages. Measure where the bar really is against the visible bottom of the screen and move it (and the 3D page) down by the difference. */
+let vvGap=0;
+const fixBar=()=>{ const b=document.querySelector('.btabs'), vv=window.visualViewport; if(!b||!vv||getComputedStyle(b).display==='none') return;
+  if(vv.scale&&Math.abs(vv.scale-1)>0.01) return;   /* pinched in: leave it */
+  const g=(vv.offsetTop+vv.height)-b.getBoundingClientRect().bottom; if(Math.abs(g)<1) return;
+  vvGap=Math.max(0,Math.min(140,Math.round(vvGap+g))); document.documentElement.style.setProperty('--vvGap',vvGap+'px'); };
+const fixBarSoon=()=>{ fixBar(); requestAnimationFrame(fixBar); [120,400,900].forEach(t=>setTimeout(fixBar,t)); };
+if(window.visualViewport){ visualViewport.addEventListener('resize',fixBarSoon); visualViewport.addEventListener('scroll',fixBar); } addEventListener('resize',fixBarSoon); addEventListener('orientationchange',fixBarSoon); fixBarSoon();
 /*XT-BEGIN*/
 /* ============ XT: 預算工項與進度（S 曲線）、材料進場、巡檢、週報／月報、行政表單 ============
    Data: SITE.budget=[{id,no,name,unit,qty,price,w,ps,pe}] · SITE.forms=[{id,type,date,f}]
