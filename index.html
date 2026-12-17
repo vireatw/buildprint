@@ -105,7 +105,9 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
 .ln{display:block;overflow:hidden;padding-bottom:.06em}
 .ln>span{display:block}
 .hero .sub{color:var(--muted);font-size:clamp(16px,1.35vw,18px);max-width:29em;margin-top:24px}
-.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:36px}
+.cta{display:flex;gap:12px 28px;flex-wrap:wrap;align-items:center;margin-top:36px}
+.cta .tlink.in{font-size:16px;font-weight:600;color:var(--ink);padding:10px 0;text-decoration:underline;text-underline-offset:5px;text-decoration-color:rgba(255,255,255,.3)}
+.cta .tlink.in:hover{text-decoration-color:var(--ink)}
 .pts{list-style:none;padding:0;margin:32px 0 0;display:flex;flex-wrap:wrap;gap:12px 28px;color:#C9D3DD;font-size:14px;font-weight:700}
 .pts li{display:flex;align-items:center;gap:8px}
 .pts .ic{width:20px;height:20px;color:var(--muted)}
@@ -180,11 +182,10 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
 .pin{position:sticky;top:0;height:100svh;min-height:680px;padding:calc(68px + 40px) 0 40px;display:flex;align-items:center}
 .pin .wrap{display:grid;grid-template-columns:1fr 300px;gap:96px;align-items:center}
 .rows{margin-top:40px;display:grid}
-.row{padding:18px 0 18px 24px;border-left:2px solid var(--line);transition:border-color .25s ease}
+.row{padding:18px 24px;max-width:520px}
 .row h3{display:flex;align-items:center;gap:12px;color:#AEBBC8;transition:color .25s ease}
 .row.on .ic{color:var(--accent)}
 .row p{color:var(--dim);margin:2px 0 0 36px;transition:color .25s ease}
-.row.on{border-left-color:var(--accent)}
 .row.on h3{color:var(--ink)}
 .row.on p{color:#C9D3DD}
 .row img{display:none}
@@ -229,8 +230,8 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
 /* close + footer */
 .closing{background:var(--alt);padding:144px 0 calc(40px + env(safe-area-inset-bottom))}
 .flow{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:48px;margin-top:56px}
-.flow li{position:relative;border-top:1px solid var(--line);padding-top:28px}
-.flow li::after{content:"";position:absolute;top:-1px;left:0;width:40px;height:2px;background:var(--accent)}
+.flow{border-top:1px solid var(--line);padding-top:32px}   /* one hairline across the row, no accent stubs: yellow is for the main action only */
+.flow li{position:relative}
 .flow b{display:block;font-weight:700;font-size:19px;margin-top:16px}
 .flow span{display:block;color:var(--muted);margin-top:2px}
 #contactList{display:flex;gap:16px;flex-wrap:wrap;margin-top:56px}
@@ -313,8 +314,8 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 .faq details:active{transform:scale(.99)}
 .phone{border:1px solid transparent;background:linear-gradient(#05090F,#05090F) padding-box,var(--rim) border-box;box-shadow:var(--gedge),var(--gdrop),0 40px 80px -40px rgba(30,80,180,.5)}
 .dshot{border:1px solid transparent;background:linear-gradient(#0B1220,#0B1220) padding-box,var(--rim) border-box}
-.row{border-radius:0 16px 16px 0;transition:border-color .25s ease,background-color .3s ease}
-.row.on{background:linear-gradient(90deg,rgba(255,255,255,.07),rgba(255,255,255,0) 85%)}
+.row{border-radius:16px;transition:background-color .3s ease,box-shadow .3s ease}
+.row.on{background:var(--sheen),var(--card);box-shadow:var(--gedge)}
 #contactList .btn{border-radius:22px}
 @media (hover:hover) and (pointer:fine){
   .btn:hover{transform:translateY(-2px)}
@@ -388,7 +389,8 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   .fine{margin-top:12px}
   .who{grid-template-columns:1fr;gap:56px;margin-top:48px}
   .flow{grid-template-columns:1fr;gap:28px}
-  .flow li{display:grid;grid-template-columns:40px 1fr;column-gap:16px;padding-top:24px}
+  .flow{border-top:0;padding-top:0}
+  .flow li{display:grid;grid-template-columns:40px 1fr;column-gap:16px;padding-top:24px;border-top:1px solid var(--line)}
   .flow li .ic{grid-row:span 2}
   .flow b{margin-top:0}
   .legal{margin-top:72px}
@@ -396,7 +398,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   .faq summary{padding:16px 0}
   .faq details{padding:0 18px}
   .faq p{padding-right:0}
-  .row,.row.on{background:none;border-radius:0}
+  .row,.row.on{background:none;border-radius:0;box-shadow:none}
   .cell{border-radius:20px}
 }
 @media (max-width:520px){
@@ -406,6 +408,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   .nav .wrap{padding:0 7px 0 16px}
   .nav .btn.sm{padding:0 14px}
   .cta .btn{flex:1 1 100%}
+  .cta .tlink.in{flex:1 1 100%;text-align:center;padding:2px 0}
   .pts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .pts li{justify-content:center;height:40px}
   #contactList .btn{height:64px;font-size:19px}
@@ -443,7 +446,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
       <p class="sub">在手機上三分鐘填完今天的工班、工項和材料，週報、月報、進度儀表板和 3D 工地動畫全部自動更新。<span class="nb">不用再用 LINE 回報，</span><span class="nb">也不用回辦公室整理 Excel。</span></p>
       <div class="cta">
         <a class="btn pri" href="#start" data-cta>申請開通</a>
-        <a class="btn ghost" href="app.html">已有帳號，登入</a>
+        <a class="tlink in" href="app.html">已有帳號？登入</a>
       </div>
       <ul class="pts">
         <li><svg class="ic" aria-hidden="true"><use href="#i-smartphone"/></svg>手機填寫</li>
