@@ -95,8 +95,10 @@ async function migrateHome() {
   const flag = F.doc(db, 'orgs/' + HOME);
   try { const f = await F.getDoc(flag); if (f.exists()) return; } catch (e) { /* rules from before orgs: carry on with the moves they allow */ }
   for (const col of ['sites', 'punch', 'visits', 'members', 'joinCodes']) {
-    const qs = await F.getDocs(F.collection(db, col));
-    for (const d of qs.docs) if (!d.data().org) await F.updateDoc(d.ref, { org: HOME });
+    try {   // with the new rules some collections can no longer be listed whole: those were tagged before the rules went live
+      const qs = await F.getDocs(F.collection(db, col));
+      for (const d of qs.docs) if (!d.data().org) await F.updateDoc(d.ref, { org: HOME });
+    } catch (e) { /* skip */ }
   }
   try {
     const old = await F.getDoc(F.doc(db, 'settings/codes'));
@@ -425,26 +427,29 @@ const canManage = () => me && (me.role === 'admin' || me.role === 'owner');
 W.membersCard = () => {
   if (!me) return '';
   const o = W.org();
-  const mine = `<p class="note">你是 <b>${esc(me.name)}</b>（${esc(me.email)}）· ${ROLE_T[me.role] || ''}${o.name ? ' · ' + esc(o.name) : ''}</p>`;
-  const out = '<div class="actions"><button class="btn" id="bpSignOut" type="button">登出</button></div>';
   const plan = (!o.home && o.paidUntil) ? `<div class="card" id="bpPlan"><h2>方案</h2>
     <p class="note">${esc(o.name)}${o.siteLimit ? ` · 最多 ${o.siteLimit} 個工地` : ''}</p>
     <p>${o.active ? `使用到 <b>${esc(o.paidUntil)}</b>${o.daysLeft != null && o.daysLeft <= 30 ? `（還有 ${o.daysLeft} 天）` : ''}` : `已在 <b>${esc(o.paidUntil)}</b> 到期，目前只能查看`}</p>
     <p class="note">續約、加工地數或開發票，請聯絡築跡（綠建築建設股份有限公司，統一編號 27262511）。</p></div>` : '';
-  if (!canManage()) return `${plan}<div class="card"><h2>帳號</h2>${mine}${out}</div>`;
+  if (!canManage()) return plan;
   return `${me.role === 'admin' ? W.orgsCard() : ''}${plan}<div class="card" id="bpMembers"><h2>成員與邀請碼${me.role === 'admin' && !o.home ? `<span class="k">${esc(o.name)}</span>` : ''}</h2>
     <p class="note">把邀請碼傳給同事（LINE 就可以），對方在 buildprint.tw 註冊時輸入就會加入${o.home ? '' : `「${esc(o.name)}」`}。老闆、主管給「只能看」；工地主任、工程師要填日報，給「可編輯」。</p>
     <div class="bp-codes" id="bpCodes"><span class="note">讀取中…</span></div>
     <div class="actions"><button class="btn" id="bpNewCodes" type="button">換新邀請碼</button></div>
     <p class="note">換新之後舊的邀請碼就不能用了；已經加入的人不受影響。</p>
     <h2 style="margin-top:18px">成員</h2><div class="bp-mem" id="bpMem"><span class="note">讀取中…</span></div>
-    ${mine}${out}
   </div>
   ${me.role === 'admin' ? `<div class="card"><h2>從舊版匯入</h2><p class="note">在舊版（Claude 裡的築跡）設定頁按「匯出全部資料」，再到這裡選那個檔案。同一個工地重複匯入，會用檔案裡的內容覆蓋。</p>
     <div class="actions"><label class="btn"><input type="file" id="bpImport" accept="application/json,.json" hidden>選擇搬家檔案</label></div></div>` : ''}`;
 };
+// who is signed in, with 登出: the first card on 工地設定 so it is easy to find
+W.accountCard = () => {
+  if (!me) return '';
+  const o = W.org();
+  return `<div class="card bp-acct" id="bpAcct"><div class="who"><b>${esc(me.name)}</b><span class="note">${esc(me.email)} · ${ROLE_T[me.role] || ''}${o.name ? ' · ' + esc(o.name) : ''}</span></div><button class="btn" id="bpSignOut" type="button">登出</button></div>`;
+};
+W.wireAccount = () => { const so = $('#bpSignOut'); if (so) so.onclick = async () => { if (!confirm('要登出嗎？')) return; await A.signOut(auth); location.reload(); }; };
 W.wireMembers = () => {
-  const so = $('#bpSignOut'); if (so) so.onclick = async () => { await A.signOut(auth); location.reload(); };
   if (me && me.role === 'admin') wireOrgs();
   if (!canManage() || !$('#bpMembers')) return;
   showCodes(); showMembers();

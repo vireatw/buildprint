@@ -1356,6 +1356,9 @@ button{transition:transform .07s ease-out,opacity .07s ease-out,background-color
 .rep-del{display:flex;justify-content:center;margin:18px 0 6px}
 .rep-del .btn{min-width:160px;opacity:.9}
 .sticky-save[hidden]{display:none!important}
+.bp-acct{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.bp-acct .who{display:flex;flex-direction:column;gap:2px;min-width:0}
+.bp-acct .who .note{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -3049,7 +3052,7 @@ function fpWire(){
 /* ============ SETTINGS ============ */
 let zoneDrawMode=false;
 const LEGAL=`<div class="legal">築跡 Buildprint<br>© ${new Date().getFullYear()} 綠建築建設股份有限公司（統一編號 27262511）　版權所有<br>本軟體僅供授權使用者使用。未經綠建築建設股份有限公司書面同意，不得複製、修改、散布、轉售或進行逆向工程。</div>`;
-function renderSettings(){ _renderSettings(); const el=$('#p-settings'); if(el&&!el.querySelector('.legal')) el.insertAdjacentHTML('beforeend',LEGAL); }
+function renderSettings(){ _renderSettings(); const el=$('#p-settings'); if(!el) return; if(!el.querySelector('.legal')) el.insertAdjacentHTML('beforeend',LEGAL); if(WEB&&WEB.accountCard&&!el.querySelector('#bpAcct')){ el.insertAdjacentHTML('afterbegin',WEB.accountCard()); WEB.wireAccount(); } }
 function _renderSettings(){
   const el=$('#p-settings');
   if(MODE==='loading') return;
@@ -6825,6 +6828,6 @@ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closes
 init();
 })();
 </script>
-<script type="module" src="backend.js?v=6"></script>
+<script type="module" src="backend.js?v=7"></script>
 </body>
 </html>
