@@ -21,11 +21,11 @@ service cloud.firestore {
     // the org is paid up (the home org never expires)
     function active(o)   { return o == 'greenbuild' || request.time < get(/databases/$(database)/documents/orgs/$(o)).data.paidUntil; }
     // can see an org's data: admins, and members of that org
-    function inOrg(o)    { return isAdmin() || (isMember() && myOrg() == o); }
+    function inOrg(o)    { return (isAdmin() && o == 'greenbuild') || (isMember() && myOrg() == o); }
     // can change an org's data: admins, and its owner/edit members while it is paid up
-    function writerIn(o) { return isAdmin() || (isMember() && myOrg() == o && myRole() in ['owner', 'edit'] && active(o)); }
+    function writerIn(o) { return (isAdmin() && o == 'greenbuild') || (isMember() && myOrg() == o && myRole() in ['owner', 'edit'] && active(o)); }
     // can manage an org's people and invite codes: admins, and the org's owner (負責人)
-    function ownerOf(o)  { return isAdmin() || (isMember() && myOrg() == o && myRole() == 'owner'); }
+    function ownerOf(o)  { return (isAdmin() && o == 'greenbuild') || (isMember() && myOrg() == o && myRole() == 'owner'); }
 
     // admins are added by hand in the Firebase console (Firestore → admins → document ID = the person's UID)
     match /admins/{uid} { allow get: if self(uid); }
@@ -33,10 +33,10 @@ service cloud.firestore {
 
     // customer companies: members read their own; only admins create them or change plan and paid-until
     match /orgs/{oid} {
-      allow read: if inOrg(oid);
+      allow read: if isAdmin() || inOrg(oid);   /* name, plan and limits only: 築跡 manages these */
       allow write: if isAdmin();
       // the org's current invite codes: owner and admins only
-      match /private/{doc} { allow read, write: if ownerOf(oid); }
+      match /private/{doc} { allow read: if ownerOf(oid); allow write: if ownerOf(oid) || isAdmin(); }
     }
 
     // invite codes: anyone signed in may look up one code they were given.
@@ -97,18 +97,18 @@ service cloud.firestore {
     // 打卡: owner/edit members punch only for themselves (只能看 members do not punch, Danny 2026-12-14)
     match /punch/{uid} {
       allow read: if inOrg(resource.data.org);
-      allow write: if isAdmin() || (self(uid) && request.resource.data.org == myOrg() && writerIn(myOrg()));
+      allow write: if (isAdmin() && self(uid) && request.resource.data.org == 'greenbuild') || (self(uid) && request.resource.data.org == myOrg() && writerIn(myOrg()));
     }
     // 使用紀錄: you write your own; admins and your org's owner see them
     match /visits/{uid} {
-      allow read: if isAdmin() || self(uid) || ownerOf(resource.data.org);
-      allow write: if isAdmin() || (self(uid) && isMember() && request.resource.data.org == myOrg());
+      allow read: if self(uid) || ownerOf(resource.data.org);
+      allow write: if (isAdmin() && self(uid)) || (self(uid) && isMember() && request.resource.data.org == myOrg());
     }
 
     // photos and drawings (stored in pieces); files are never edited, only added. Older files without org are the home org's
     match /blobs/{id} {
       allow read: if inOrg(resource.data.get('org', 'greenbuild'));
-      allow update, delete: if isAdmin();
+      allow update, delete: if isAdmin() && resource.data.get('org', 'greenbuild') == 'greenbuild';
       allow create: if writerIn(request.resource.data.org)
         && shortText(request.resource.data.get('type', ''), 100) && request.resource.data.get('n', 1) is int;
       // pieces are written before the file record, so they are checked against the writer, then read through the record's org
@@ -116,7 +116,7 @@ service cloud.firestore {
         allow read: if inOrg(get(/databases/$(database)/documents/blobs/$(id)).data.get('org', 'greenbuild'));
         allow create: if (isAdmin() || (isMember() && myRole() in ['owner', 'edit'] && active(myOrg())))
           && request.resource.data.keys().hasOnly(['d']) && request.resource.data.d is string;
-        allow update, delete: if isAdmin();
+        allow update, delete: if isAdmin() && get(/databases/$(database)/documents/blobs/$(id)).data.get('org', 'greenbuild') == 'greenbuild';
       }
     }
   }

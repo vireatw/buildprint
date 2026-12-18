@@ -61,7 +61,8 @@ async function resolveMember(u) {
   if (ad && ad.exists()) me.role = 'admin';
   else if (mb && mb.exists()) { const r = mb.data().role; me.role = (r === 'owner' || r === 'edit') ? r : 'view'; }
   // which company's data to show: a member's own org; an admin picks one (default 綠建築建設)
-  if (me.role === 'admin') { let o = null; try { o = localStorage.getItem('bp.org'); } catch (e) {} ORG = o || HOME; }
+  // an admin (築跡 itself) only ever sees 綠建築建設's own data; customer companies' sites, reports and photos stay theirs
+  if (me.role === 'admin') { ORG = HOME; try { localStorage.removeItem('bp.org'); } catch (e) {} }
   else if (mb && mb.exists()) ORG = mb.data().org || HOME;
   if (me.role === 'admin' && ORG === HOME) await migrateHome().catch(e => console.warn('migrate', e));
   if (me.role) await loadOrg(look);
@@ -77,7 +78,6 @@ async function loadOrg(look) {
   ORGINFO = null;
   const s = await look('orgs/' + ORG);
   if (s && s.exists()) { const v = s.data(); ORGINFO = Object.assign({ id: ORG }, v, { paidUntil: v.paidUntil && v.paidUntil.toDate ? v.paidUntil.toDate() : (v.paidUntil ? new Date(v.paidUntil) : null) }); }
-  else if (me.role === 'admin' && ORG !== HOME) { try { localStorage.removeItem('bp.org'); } catch (e) {} ORG = HOME; }   // that company was removed
 }
 const orgActive = () => ORG === HOME || !ORGINFO || !ORGINFO.paidUntil || ORGINFO.paidUntil > new Date();
 const ymd = d => d ? d.getFullYear() + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getDate()).padStart(2, '0') : '';
@@ -494,7 +494,7 @@ const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); r
 const addMonths = (d, n) => { const x = new Date(d); x.setMonth(x.getMonth() + n); return x; };
 const endOfDay = d => { const x = new Date(d); x.setHours(23, 59, 59, 0); return x; };
 W.orgsCard = () => `<div class="card" id="bpOrgs"><h2>客戶公司<span class="k">只有管理員看得到</span></h2>
-  <p class="note">每家公司只看得到自己的工地和資料。開一家公司後，把「負責人邀請碼」給對方的負責人，他註冊加入後就能自己發邀請碼給同事。到期後那家公司只能查看、不能新增。</p>
+  <p class="note">每家公司只看得到自己的工地和資料。開一家公司後，把「負責人邀請碼」給對方的負責人，他註冊加入後就能自己發邀請碼給同事。到期後那家公司只能查看、不能新增。<br>你在這裡只能管方案、工地上限和邀請碼，看不到客戶的工地、日報和照片。</p>
   <div id="bpOrgList"><span class="note">讀取中…</span></div>
   <details class="bp-neworg"><summary>＋ 新增客戶公司</summary>
     <div class="field"><label for="bpOName">公司名稱</label><input type="text" id="bpOName" maxlength="60" placeholder="例如：○○營造股份有限公司"></div>
@@ -524,11 +524,10 @@ async function showOrgs() {
       const st = home ? '自家公司・不會到期' : !o.until ? '沒有設定到期日' : left < 0 ? `已在 ${ymd(o.until)} 到期` : `到 ${ymd(o.until)}（還有 ${left} 天）`;
       return `<li data-o="${esc(o.id)}"><div class="who"><b>${esc(o.name || o.id)}</b>${o.id === ORG ? '<span class="me">目前</span>' : ''}
         <div class="note">${o.taxId ? '統編 ' + esc(o.taxId) + ' · ' : ''}${!home && o.siteLimit ? '工地上限 ' + (+o.siteLimit) + ' · ' : ''}${esc(st)}</div></div>
-        <div class="actions">${o.id === ORG ? '' : `<button class="btn small" type="button" data-osw="${esc(o.id)}">切換過去</button>`}
+        <div class="actions">
         ${home ? '' : `<button class="btn small" type="button" data-oext="${esc(o.id)}" data-m="1">＋1 個月</button><button class="btn small" type="button" data-oext="${esc(o.id)}" data-m="12">＋1 年</button>
         <button class="btn small" type="button" data-olim="${esc(o.id)}" data-v="${+o.siteLimit || 0}">工地上限</button>
         <button class="btn small" type="button" data-oown="${esc(o.id)}" data-n="${esc(o.name || '')}">負責人邀請碼</button>`}</div></li>`; }).join('')}</ul>`;
-    box.querySelectorAll('[data-osw]').forEach(b => b.onclick = () => { try { localStorage.setItem('bp.org', b.dataset.osw); localStorage.removeItem('gongdi.site'); } catch (e) {} location.reload(); });
     box.querySelectorAll('[data-oext]').forEach(b => b.onclick = async () => {
       const o = rows.find(r => r.id === b.dataset.oext), from = o.until && o.until > new Date() ? o.until : new Date();
       const to = endOfDay(addMonths(from, +b.dataset.m));
