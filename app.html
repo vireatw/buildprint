@@ -3038,7 +3038,7 @@ function fpWire(){
 
 /* ============ SETTINGS ============ */
 let zoneDrawMode=false;
-const LEGAL=`<div class="legal">築跡 Buildprint<br>© ${new Date().getFullYear()} 綠建築建設股份有限公司　版權所有<br>本軟體僅供授權使用者使用。未經綠建築建設股份有限公司書面同意，不得複製、修改、散布、轉售或進行逆向工程。</div>`;
+const LEGAL=`<div class="legal">築跡 Buildprint<br>© ${new Date().getFullYear()} 綠建築建設股份有限公司（統一編號 27262511）　版權所有<br>本軟體僅供授權使用者使用。未經綠建築建設股份有限公司書面同意，不得複製、修改、散布、轉售或進行逆向工程。</div>`;
 function renderSettings(){ _renderSettings(); const el=$('#p-settings'); if(el&&!el.querySelector('.legal')) el.insertAdjacentHTML('beforeend',LEGAL); }
 function _renderSettings(){
   const el=$('#p-settings');
