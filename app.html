@@ -1831,6 +1831,8 @@ function dayHighlights(r){
   if(wl) info.push(li(`<b>天氣</b>　${esc(wl.trim())}`)); else if(wxLabel(r)) info.push(li(`<b>天氣</b>　上午：${esc(wxHalf(r,'am')||'—')}，下午：${esc(wxHalf(r,'pm')||'—')}`));
   { const f=engFill(r), et=Object.keys(f.workers||{}).find(k=>/工程師|監工|主任/.test(k)), nm=et&&((f.vendors||{})[et]||'').split(/[,，、]+/).map(x=>x.trim()).filter(Boolean);
     if(nm&&nm.length){ const ns=(r.nshift&&r.nshift[et])||{}; info.push(li(`<b>出席人員</b>　${esc(nm.map(n=>n+(ns[n]?'（'+({am:'上午',pm:'下午',ng:'晚上'})[ns[n]]+'）':'')).join('、'))}`)); } }
+  { const ms=(r.mats||[]).filter(m=>m&&m.name);   /* 材料進場 from 填日報, like the LINE report's 進料 line */
+    if(ms.length) info.push(li(`<b>材料進場</b>　${ms.map(m=>esc(m.name)+(m.qty?' '+fmtN(m.qty)+(m.unit?' '+esc(m.unit):''):'')+(m.vendor?'（'+esc(m.vendor)+'）':'')).join('、')}`)); }
   const tasks=(r.tasks||[]).filter(t=>t.status!=='next'), V=r.vendors||{}, used=new Set();
   const txt=t=>esc(taskLabel(t))+(t.status==='doing'?'<span class="hl-st">進行中</span>':'');
   const cnt=(k,isM)=>{ const x=splitOf(r,k,isM), u=isM?'台':'人';
