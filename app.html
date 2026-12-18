@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="bp-build" content="20261218171215">
+<meta name="bp-build" content="20261218173010">
 <title>築跡 Buildprint</title>
 <meta name="theme-color" content="#F2F4F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#080B12" media="(prefers-color-scheme: dark)">
@@ -281,7 +281,8 @@ main{max-width:1120px;margin:0 auto;padding:16px 16px 40px}
 /* date bar */
 .datebar{display:flex;align-items:center;gap:8px}
 .datebar .dsel{flex:1;text-align:center;min-width:0}
-.datebar .dsel b{display:block;font-size:20px;line-height:1.2}
+.datebar .dsel b{display:block;font-size:clamp(15px,5.2vw,20px);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.datebar .dsel b .wd{font-size:.86em;letter-spacing:-.04em}   /* 星期 stays beside the date (Danny 2026-12-18) */
 .datebar .dsel small{color:var(--muted);font-size:13px}
 .round{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;font-size:20px;flex:none}
 .round:disabled{opacity:.35}
@@ -2124,7 +2125,7 @@ function renderToday(){
 
   let html=`<div class="datebar">
     <button class="round" id="dPrev" aria-label="前一天">‹</button>
-    <div class="dsel"><b>${fmtK(selDate)}</b><small>${isToday?'今天':selDate>TODAY?'未來':'過去'}${r&&wxLabel(r)?' · '+esc(wxLabel(r)):''}</small></div>
+    <div class="dsel"><b>${esc(fmtK(selDate)).replace(/（(.)）$/,'<span class="wd">（$1）</span>')}</b><small>${isToday?'今天':selDate>TODAY?'未來':'過去'}${r&&wxLabel(r)?' · '+esc(wxLabel(r)):''}</small></div>
     <button class="round" id="dNext" aria-label="後一天" ${selDate>=TODAY?'disabled':''}>›</button>
   </div>`;
   if(!isToday) html+=`<div style="text-align:center"><button class="btn small" id="dToday">回到今天</button></div>`;
