@@ -6,7 +6,10 @@
  * difference. It also owns the sign-in screen and the 成員與邀請碼 card in 設定.
  *
  *   db        → Firestore (same paths as before: site/info, sites/{id}, reports/{date}, punch/{uid}, …)
- *   user      → Firebase Auth + members/{uid} (role 'edit' | 'view') + admins/{uid}
+ *   user      → Firebase Auth + members/{uid} (role 'owner' | 'edit' | 'view', org) + admins/{uid}
+ *   orgs      → one per customer company (orgs/{orgId}: name, taxId, siteLimit, paidUntil). Everything a
+ *               member reads or writes is kept to their org here and in firestore.rules. 綠建築建設 is the
+ *               home org 'greenbuild'; the original site/info + reports/* belong to it.
  *   assets    → photos and drawings stored in Firestore (blobs/{id} + blobs/{id}/parts/{n}),
  *               so the free Spark plan is enough; no Firebase Storage needed
  *   downloads → a normal browser download
@@ -19,7 +22,9 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 let A, F, app, auth, db;                       // firebase-auth / firebase-firestore modules
-let me = null;                                 // { uid, email, name, role: 'admin'|'edit'|'view' }
+let me = null;                                 // { uid, email, name, role: 'admin'|'owner'|'edit'|'view' }
+const HOME = 'greenbuild';                     // 綠建築建設股份有限公司, the company that runs 築跡
+let ORG = HOME, ORGINFO = null;                // the org being shown, and its orgs/{id} record
 
 /* ---------------- start ---------------- */
 async function boot() {
@@ -54,12 +59,50 @@ async function resolveMember(u) {
   const look = path => { const r = F.doc(db, path); return Promise.race([F.getDoc(r), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 8000))]).catch(() => F.getDocFromCache(r)).catch(() => null); };
   const [ad, mb] = await Promise.all([look('admins/' + u.uid), look('members/' + u.uid)]);
   if (ad && ad.exists()) me.role = 'admin';
-  else if (mb && mb.exists()) me.role = (mb.data().role === 'edit') ? 'edit' : 'view';
+  else if (mb && mb.exists()) { const r = mb.data().role; me.role = (r === 'owner' || r === 'edit') ? r : 'view'; }
+  // which company's data to show: a member's own org; an admin picks one (default 綠建築建設)
+  if (me.role === 'admin') { let o = null; try { o = localStorage.getItem('bp.org'); } catch (e) {} ORG = o || HOME; }
+  else if (mb && mb.exists()) ORG = mb.data().org || HOME;
+  if (me.role === 'admin' && ORG === HOME) await migrateHome().catch(e => console.warn('migrate', e));
+  if (me.role) await loadOrg(look);
   if (!me.name && mb && mb.exists()) me.name = mb.data().name || '';
   if (!me.name) me.name = (me.email || '').split('@')[0];
   if (me.role) {   // keep the public name card up to date (used for 「誰填的」 and 打卡 names)
     F.setDoc(F.doc(db, 'profiles/' + u.uid), { name: me.name }, { merge: true }).catch(() => {});
   }
+}
+
+/* the org record: name, plan, paid-until. A missing or unreadable record never blocks reading; the rules have the last word on writing */
+async function loadOrg(look) {
+  ORGINFO = null;
+  const s = await look('orgs/' + ORG);
+  if (s && s.exists()) { const v = s.data(); ORGINFO = Object.assign({ id: ORG }, v, { paidUntil: v.paidUntil && v.paidUntil.toDate ? v.paidUntil.toDate() : (v.paidUntil ? new Date(v.paidUntil) : null) }); }
+  else if (me.role === 'admin' && ORG !== HOME) { try { localStorage.removeItem('bp.org'); } catch (e) {} ORG = HOME; }   // that company was removed
+}
+const orgActive = () => ORG === HOME || !ORGINFO || !ORGINFO.paidUntil || ORGINFO.paidUntil > new Date();
+const ymd = d => d ? d.getFullYear() + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getDate()).padStart(2, '0') : '';
+// what index.html needs to know about the company: banners, read-only state, the site limit
+W.org = () => {
+  const days = ORGINFO && ORGINFO.paidUntil ? Math.ceil((ORGINFO.paidUntil - new Date()) / 864e5) : null;
+  return { id: ORG, home: ORG === HOME, name: (ORGINFO && ORGINFO.name) || (ORG === HOME ? '綠建築建設股份有限公司' : ''), role: me ? me.role : null,
+    siteLimit: ORG === HOME ? 0 : ((ORGINFO && +ORGINFO.siteLimit) || 0), paidUntil: ORGINFO && ORGINFO.paidUntil ? ymd(ORGINFO.paidUntil) : '', daysLeft: ORG === HOME ? null : days, active: orgActive() };
+};
+W.readonlyReason = () => orgActive() ? '' : `「${W.org().name || '你的公司'}」的方案已在 ${W.org().paidUntil} 到期，目前只能查看資料，不能新增或修改。續約請聯絡築跡（綠建築建設股份有限公司）。`;
+
+/* one-time move of the data from before companies were separated: everything so far is 綠建築建設's.
+   Runs when an admin opens the app; each step is skipped once done, and nothing is deleted. */
+async function migrateHome() {
+  const flag = F.doc(db, 'orgs/' + HOME);
+  try { const f = await F.getDoc(flag); if (f.exists()) return; } catch (e) { /* rules from before orgs: carry on with the moves they allow */ }
+  for (const col of ['sites', 'punch', 'visits', 'members', 'joinCodes']) {
+    const qs = await F.getDocs(F.collection(db, col));
+    for (const d of qs.docs) if (!d.data().org) await F.updateDoc(d.ref, { org: HOME });
+  }
+  try {
+    const old = await F.getDoc(F.doc(db, 'settings/codes'));
+    if (old.exists()) await F.setDoc(F.doc(db, `orgs/${HOME}/private/codes`), old.data());
+    await F.setDoc(flag, { name: '綠建築建設股份有限公司', taxId: '27262511', home: true, created: new Date().toISOString() });
+  } catch (e) { console.warn('orgs not writable yet (publish the new firestore.rules)', e.code || e); }
 }
 
 let entered = null, handled = null;
@@ -75,18 +118,29 @@ function enter() {
 const docSnap = s => ({ id: s.id, exists: s.exists(), data: () => s.data(), metadata: { fromCache: !!(s.metadata && s.metadata.fromCache) } });
 const qSnap = q => ({ size: q.size, docs: q.docs.map(d => ({ id: d.id, exists: true, data: () => d.data() })), metadata: { fromCache: !!(q.metadata && q.metadata.fromCache) } });
 const fsErr = e => { if (e && !e.code) e.code = 'unknown'; return e; };
+/* keep every read and write to the current org: the original site (site/info, reports/*) is the home org's,
+   and sites, punches and visits carry `org` */
+const homeOnly = path => path === 'site/info' || path === 'reports' || path.startsWith('reports/');
+const orgScoped = path => path === 'sites' || path === 'punch' || path === 'visits';
+const orgTagged = path => /^(sites|punch|visits)\/[^/]+$/.test(path);
+const denied = () => { const e = new Error('permission-denied'); e.code = 'permission-denied'; return Promise.reject(e); };
+const noDoc = { id: '', exists: false, data: () => undefined, metadata: { fromCache: false } };
+const noCol = { size: 0, docs: [], metadata: { fromCache: false } };
 function docApi(path) {
+  if (ORG !== HOME && homeOnly(path)) return { get: async () => noDoc, set: denied, update: denied, delete: denied, onSnapshot: ok => { setTimeout(() => ok(noDoc), 0); return () => {}; } };
+  const tag = v => (orgTagged(path) && v && typeof v === 'object') ? Object.assign({}, v, { org: ORG }) : v;
   const r = F.doc(db, path);
   return {
     get: async () => docSnap(await F.getDoc(r)),
-    set: (v, o) => F.setDoc(r, v, o || {}).catch(e => { throw fsErr(e); }),
+    set: (v, o) => F.setDoc(r, tag(v), o || {}).catch(e => { throw fsErr(e); }),
     update: v => F.updateDoc(r, v).catch(e => { throw fsErr(e); }),
     delete: () => F.deleteDoc(r).catch(e => { throw fsErr(e); }),
     onSnapshot: (ok, err) => F.onSnapshot(r, { includeMetadataChanges: true }, s => ok(docSnap(s)), e => err && err(fsErr(e))),
   };
 }
 function colApi(path, cons) {
-  cons = cons || [];
+  if (ORG !== HOME && homeOnly(path)) { const empty = { orderBy: () => empty, limit: () => empty, where: () => empty, get: async () => noCol, onSnapshot: ok => { setTimeout(() => ok(noCol), 0); return () => {}; } }; return empty; }
+  cons = cons || (orgScoped(path) ? [F.where('org', '==', ORG)] : []);
   const q = () => F.query(F.collection(db, path), ...cons);
   return {
     orderBy: (f, d) => colApi(path, cons.concat(F.orderBy(f, d || 'asc'))),
@@ -101,7 +155,7 @@ const DBAPI = { doc: docApi, collection: path => colApi(path) };
 /* ---------------- user ---------------- */
 const USERAPI = {
   id: async () => me && me.uid,
-  can: async what => what === 'data.write' ? !!(me && (me.role === 'admin' || me.role === 'edit')) : !!me,
+  can: async what => what === 'data.write' ? !!(me && (me.role === 'admin' || ((me.role === 'owner' || me.role === 'edit') && orgActive()))) : !!me,
   profiles: async ids => {
     const out = {};
     await Promise.all((ids || []).map(async id => {
@@ -136,7 +190,7 @@ async function fitImage(blob) {   // big drawings: keep them sharp but under ~2 
 async function putBlob(id, type, b64) {
   const n = Math.max(1, Math.ceil(b64.length / PART));
   for (let i = 0; i < n; i++) await F.setDoc(F.doc(db, `blobs/${id}/parts/${String(i).padStart(3, '0')}`), { d: b64.slice(i * PART, (i + 1) * PART) });
-  await F.setDoc(F.doc(db, 'blobs/' + id), { type, n, at: new Date().toISOString(), by: me ? me.uid : '' });   // written last: readers never see half a file
+  await F.setDoc(F.doc(db, 'blobs/' + id), { type, n, at: new Date().toISOString(), by: me ? me.uid : '', org: ORG });   // written last: readers never see half a file
 }
 const ASSETAPI = {
   upload: async (blob, opts) => {
@@ -243,6 +297,16 @@ const CSS = `
 .bp-mem .seg button{padding:6px 10px}
 .bp-mem .mini{flex:none}
 .bp-mem ul{list-style:none;margin:0;padding:0}
+.bp-orgs{list-style:none;margin:8px 0 0;padding:0}
+.bp-orgs li{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
+.bp-orgs li:first-child{border-top:0}
+.bp-orgs .who b{font-size:16px}
+.bp-orgs .me{margin-left:8px;font-size:12px;color:var(--accent);font-weight:500}
+.bp-orgs .actions{gap:8px}
+.bp-neworg{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.bp-neworg summary{cursor:pointer;font-weight:600;padding:6px 0}
+.bp-neworg .field{margin-top:10px}
+#bpOMsg{margin-top:12px}
 #bpStatus{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 90px);z-index:9000;background:#15232E;color:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.35);display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:15px;line-height:1.5}
 #bpStatus[hidden]{display:none}
 #bpStatus .btn{flex:none}
@@ -343,10 +407,12 @@ async function joinWith(code) {
   let jc;
   try { jc = await F.getDoc(F.doc(db, 'joinCodes/' + code)); } catch (e) { throw new Error('邀請碼不對，請跟管理員確認'); }
   if (!jc.exists()) throw new Error('邀請碼不對，請跟管理員確認');
-  const role = jc.data().role === 'edit' ? 'edit' : 'view';
-  await F.setDoc(F.doc(db, 'members/' + me.uid), { role, code, name: me.name || '', email: me.email || '', at: new Date().toISOString() });
+  const r0 = jc.data().role, role = (r0 === 'owner' || r0 === 'edit') ? r0 : 'view', org = jc.data().org || HOME;
+  await F.setDoc(F.doc(db, 'members/' + me.uid), { role, code, org, name: me.name || '', email: me.email || '', at: new Date().toISOString() });
   await F.setDoc(F.doc(db, 'profiles/' + me.uid), { name: me.name || '' }, { merge: true }).catch(() => {});
-  me.role = role;
+  if (role === 'owner') await F.deleteDoc(F.doc(db, 'joinCodes/' + code)).catch(() => {});   // a 負責人 code works once
+  me.role = role; ORG = org;
+  await loadOrg(path => F.getDoc(F.doc(db, path)).catch(() => null));
 }
 async function copy(text, btn) {
   try { await navigator.clipboard.writeText(text); if (btn) { const t = btn.textContent; btn.textContent = '已複製'; setTimeout(() => btn.textContent = t, 1500); } }
@@ -354,61 +420,143 @@ async function copy(text, btn) {
 }
 
 /* ---------------- 設定 → 成員與邀請碼（and 登出、從舊版匯入） ---------------- */
-const ROLE_T = { admin: '管理員', edit: '可編輯', view: '只能看' };
+const ROLE_T = { admin: '管理員', owner: '負責人', edit: '可編輯', view: '只能看' };
+const canManage = () => me && (me.role === 'admin' || me.role === 'owner');
 W.membersCard = () => {
   if (!me) return '';
-  const mine = `<p class="note">你是 <b>${esc(me.name)}</b>（${esc(me.email)}）· ${ROLE_T[me.role] || ''}</p>`;
+  const o = W.org();
+  const mine = `<p class="note">你是 <b>${esc(me.name)}</b>（${esc(me.email)}）· ${ROLE_T[me.role] || ''}${o.name ? ' · ' + esc(o.name) : ''}</p>`;
   const out = '<div class="actions"><button class="btn" id="bpSignOut" type="button">登出</button></div>';
-  if (me.role !== 'admin') return `<div class="card"><h2>帳號</h2>${mine}${out}</div>`;
-  return `<div class="card" id="bpMembers"><h2>成員與邀請碼</h2>
-    <p class="note">把邀請碼傳給同事（LINE 就可以），對方在 buildprint.tw 註冊時輸入就會加入。老闆、主管給「只能看」；工地主任、工程師要填日報，給「可編輯」。</p>
+  const plan = (!o.home && o.paidUntil) ? `<div class="card" id="bpPlan"><h2>方案</h2>
+    <p class="note">${esc(o.name)}${o.siteLimit ? ` · 最多 ${o.siteLimit} 個工地` : ''}</p>
+    <p>${o.active ? `使用到 <b>${esc(o.paidUntil)}</b>${o.daysLeft != null && o.daysLeft <= 30 ? `（還有 ${o.daysLeft} 天）` : ''}` : `已在 <b>${esc(o.paidUntil)}</b> 到期，目前只能查看`}</p>
+    <p class="note">續約、加工地數或開發票，請聯絡築跡（綠建築建設股份有限公司，統一編號 27262511）。</p></div>` : '';
+  if (!canManage()) return `${plan}<div class="card"><h2>帳號</h2>${mine}${out}</div>`;
+  return `${me.role === 'admin' ? W.orgsCard() : ''}${plan}<div class="card" id="bpMembers"><h2>成員與邀請碼${me.role === 'admin' && !o.home ? `<span class="k">${esc(o.name)}</span>` : ''}</h2>
+    <p class="note">把邀請碼傳給同事（LINE 就可以），對方在 buildprint.tw 註冊時輸入就會加入${o.home ? '' : `「${esc(o.name)}」`}。老闆、主管給「只能看」；工地主任、工程師要填日報，給「可編輯」。</p>
     <div class="bp-codes" id="bpCodes"><span class="note">讀取中…</span></div>
     <div class="actions"><button class="btn" id="bpNewCodes" type="button">換新邀請碼</button></div>
     <p class="note">換新之後舊的邀請碼就不能用了；已經加入的人不受影響。</p>
     <h2 style="margin-top:18px">成員</h2><div class="bp-mem" id="bpMem"><span class="note">讀取中…</span></div>
     ${mine}${out}
   </div>
-  <div class="card"><h2>從舊版匯入</h2><p class="note">在舊版（Claude 裡的築跡）設定頁按「匯出全部資料」，再到這裡選那個檔案。同一個工地重複匯入，會用檔案裡的內容覆蓋。</p>
-    <div class="actions"><label class="btn"><input type="file" id="bpImport" accept="application/json,.json" hidden>選擇搬家檔案</label></div></div>`;
+  ${me.role === 'admin' ? `<div class="card"><h2>從舊版匯入</h2><p class="note">在舊版（Claude 裡的築跡）設定頁按「匯出全部資料」，再到這裡選那個檔案。同一個工地重複匯入，會用檔案裡的內容覆蓋。</p>
+    <div class="actions"><label class="btn"><input type="file" id="bpImport" accept="application/json,.json" hidden>選擇搬家檔案</label></div></div>` : ''}`;
 };
 W.wireMembers = () => {
   const so = $('#bpSignOut'); if (so) so.onclick = async () => { await A.signOut(auth); location.reload(); };
-  if (!me || me.role !== 'admin' || !$('#bpMembers')) return;
+  if (me && me.role === 'admin') wireOrgs();
+  if (!canManage() || !$('#bpMembers')) return;
   showCodes(); showMembers();
   $('#bpNewCodes').onclick = async () => { if (!confirm('換新邀請碼？舊的邀請碼會失效。')) return; await makeCodes(true); showCodes(); };
   const imp = $('#bpImport'); if (imp) imp.onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importFile(f); };
 };
 const newCode = () => { const A_ = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint8Array(8)); let s = ''; r.forEach(x => s += A_[x % A_.length]); return s.slice(0, 4) + '-' + s.slice(4); };
+// the current edit/view codes of the org on screen live in orgs/{org}/private/codes
 async function makeCodes(replace) {
-  const ref = F.doc(db, 'settings/codes'), cur = await F.getDoc(ref);
-  if (cur.exists() && !replace) return cur.data();
+  const ref = F.doc(db, `orgs/${ORG}/private/codes`), cur = await F.getDoc(ref);
+  if (cur.exists() && cur.data().edit && !replace) return cur.data();
   if (cur.exists()) { const o = cur.data(); for (const c of [o.edit, o.view]) if (c) await F.deleteDoc(F.doc(db, 'joinCodes/' + c)).catch(() => {}); }
   const v = { edit: newCode(), view: newCode(), at: new Date().toISOString() };
-  await F.setDoc(F.doc(db, 'joinCodes/' + v.edit), { role: 'edit' });
-  await F.setDoc(F.doc(db, 'joinCodes/' + v.view), { role: 'view' });
-  await F.setDoc(ref, v);
+  await F.setDoc(F.doc(db, 'joinCodes/' + v.edit), { role: 'edit', org: ORG });
+  await F.setDoc(F.doc(db, 'joinCodes/' + v.view), { role: 'view', org: ORG });
+  await F.setDoc(ref, v, { merge: true });
   return v;
 }
+const inviteText = (code, t, org) => `邀請你加入「築跡」工地日報${org ? '・' + org : ''}（${t}）\n1. 打開 https://buildprint.tw\n2. 按「註冊」，邀請碼輸入：${code}`;
 async function showCodes() {
   const box = $('#bpCodes'); if (!box) return;
   try {
-    const v = await makeCodes(false);
+    const v = await makeCodes(false), on = W.org().home ? '' : W.org().name;
     box.innerHTML = [['edit', '可編輯'], ['view', '只能看']].map(([k, t]) => `<div class="bp-code"><span class="k">${t}</span><b>${esc(v[k])}</b><button class="btn" type="button" data-cp="${esc(v[k])}" data-t="${t}">複製邀請訊息</button></div>`).join('');
-    box.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => copy(`邀請你加入「築跡」工地日報（${b.dataset.t}）\n1. 打開 https://buildprint.tw\n2. 按「註冊」，邀請碼輸入：${b.dataset.cp}`, b));
+    box.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => copy(inviteText(b.dataset.cp, b.dataset.t, on), b));
   } catch (e) { box.innerHTML = `<span class="note">讀取邀請碼失敗（${esc(e.code || e.message)}）</span>`; }
 }
 async function showMembers() {
   const box = $('#bpMem'); if (!box) return;
   try {
-    const qs = await F.getDocs(F.collection(db, 'members'));
-    const rows = qs.docs.map(d => Object.assign({ uid: d.id }, d.data())).sort((a, b) => String(a.at || '').localeCompare(String(b.at || '')));
+    const qs = await F.getDocs(F.query(F.collection(db, 'members'), F.where('org', '==', ORG)));
+    const rows = qs.docs.map(d => Object.assign({ uid: d.id }, d.data())).sort((a, b) => (b.role === 'owner') - (a.role === 'owner') || String(a.at || '').localeCompare(String(b.at || '')));
     if (!rows.length) { box.innerHTML = '<p class="muted">還沒有成員。把上面的邀請碼傳給同事吧。</p>'; return; }
-    box.innerHTML = `<ul>${rows.map(m => `<li><div class="who"><b>${esc(m.name || '未具名')}</b><div class="note">${esc(m.email || '')}</div></div>
-      <div class="seg">${[['edit', '可編輯'], ['view', '只能看']].map(([k, t]) => `<button type="button" data-mr="${m.uid}" data-v="${k}" aria-pressed="${m.role === k}">${t}</button>`).join('')}</div>
-      <button class="mini" type="button" data-mx="${m.uid}" data-n="${esc(m.name || m.email || '')}" aria-label="移除">✕</button></li>`).join('')}</ul>`;
-    box.querySelectorAll('[data-mr]').forEach(b => b.onclick = async () => { await F.updateDoc(F.doc(db, 'members/' + b.dataset.mr), { role: b.dataset.v }); showMembers(); });
-    box.querySelectorAll('[data-mx]').forEach(b => b.onclick = async () => { if (!confirm(`把「${b.dataset.n}」移出？對方之後就看不到這個 app 了。`)) return; await F.deleteDoc(F.doc(db, 'members/' + b.dataset.mx)); showMembers(); });
+    const opts = me.role === 'admin' ? [['owner', '負責人'], ['edit', '可編輯'], ['view', '只能看']] : [['edit', '可編輯'], ['view', '只能看']];
+    box.innerHTML = `<ul>${rows.map(m => {
+      const fixed = m.role === 'owner' && me.role !== 'admin';   // a 負責人 can only be changed by 築跡
+      return `<li><div class="who"><b>${esc(m.name || '未具名')}</b><div class="note">${esc(m.email || '')}</div></div>
+      ${fixed ? '<span class="note">負責人</span>' : `<div class="seg">${opts.map(([k, t]) => `<button type="button" data-mr="${m.uid}" data-v="${k}" aria-pressed="${m.role === k}">${t}</button>`).join('')}</div>
+      ${m.uid === me.uid ? '' : `<button class="mini" type="button" data-mx="${m.uid}" data-n="${esc(m.name || m.email || '')}" aria-label="移除">✕</button>`}`}</li>`; }).join('')}</ul>`;
+    box.querySelectorAll('[data-mr]').forEach(b => b.onclick = async () => { try { await F.updateDoc(F.doc(db, 'members/' + b.dataset.mr), { role: b.dataset.v }); } catch (e) { alert('改不了（' + (e.code || e.message) + '）'); } showMembers(); });
+    box.querySelectorAll('[data-mx]').forEach(b => b.onclick = async () => { if (!confirm(`把「${b.dataset.n}」移出？對方之後就看不到這個 app 了。`)) return; try { await F.deleteDoc(F.doc(db, 'members/' + b.dataset.mx)); } catch (e) { alert('移除不了（' + (e.code || e.message) + '）'); } showMembers(); });
   } catch (e) { box.innerHTML = `<span class="note">讀取成員失敗（${esc(e.code || e.message)}）</span>`; }
+}
+
+/* ---------------- 設定 → 客戶公司（admins only）: open a company, extend its plan, hand its 負責人 a one-time code ---------------- */
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const addMonths = (d, n) => { const x = new Date(d); x.setMonth(x.getMonth() + n); return x; };
+const endOfDay = d => { const x = new Date(d); x.setHours(23, 59, 59, 0); return x; };
+W.orgsCard = () => `<div class="card" id="bpOrgs"><h2>客戶公司<span class="k">只有管理員看得到</span></h2>
+  <p class="note">每家公司只看得到自己的工地和資料。開一家公司後，把「負責人邀請碼」給對方的負責人，他註冊加入後就能自己發邀請碼給同事。到期後那家公司只能查看、不能新增。</p>
+  <div id="bpOrgList"><span class="note">讀取中…</span></div>
+  <details class="bp-neworg"><summary>＋ 新增客戶公司</summary>
+    <div class="field"><label for="bpOName">公司名稱</label><input type="text" id="bpOName" maxlength="60" placeholder="例如：○○營造股份有限公司"></div>
+    <div class="field"><label for="bpOTax">統一編號（開發票用，可以之後再填）</label><input type="text" id="bpOTax" inputmode="numeric" maxlength="8" placeholder="8 碼"></div>
+    <div class="field"><label for="bpOLimit">工地數上限</label><input type="number" id="bpOLimit" min="1" step="1" value="3"></div>
+    <div class="field"><label for="bpOTrial">免費試用天數</label><input type="number" id="bpOTrial" min="0" step="1" value="30"></div>
+    <div class="actions"><button class="btn primary" type="button" id="bpOAdd">建立並產生負責人邀請碼</button></div>
+  </details>
+  <div id="bpOMsg" role="status"></div></div>`;
+async function ownerCode(oid, name) {
+  const code = newCode();
+  await F.setDoc(F.doc(db, 'joinCodes/' + code), { role: 'owner', org: oid });
+  await F.setDoc(F.doc(db, `orgs/${oid}/private/codes`), { owner: code, ownerAt: new Date().toISOString() }, { merge: true });
+  const box = $('#bpOMsg'); if (!box) return;
+  box.innerHTML = `<div class="bp-code"><span class="k">${esc(name)} 負責人</span><b>${esc(code)}</b><button class="btn" type="button" id="bpOCp">複製邀請訊息</button></div><p class="note">只能用一次。對方加入後，這組碼就失效。</p>`;
+  $('#bpOCp').onclick = e => copy(inviteText(code, '負責人', name), e.currentTarget);
+}
+async function showOrgs() {
+  const box = $('#bpOrgList'); if (!box) return;
+  try {
+    const qs = await F.getDocs(F.collection(db, 'orgs'));
+    const rows = qs.docs.map(d => { const v = d.data(); return Object.assign({ id: d.id }, v, { until: v.paidUntil && v.paidUntil.toDate ? v.paidUntil.toDate() : null }); })
+      .sort((a, b) => (b.id === HOME) - (a.id === HOME) || String(a.name || '').localeCompare(String(b.name || '')));
+    if (!rows.some(r => r.id === HOME)) rows.unshift({ id: HOME, name: '綠建築建設股份有限公司' });
+    box.innerHTML = `<ul class="bp-orgs">${rows.map(o => {
+      const home = o.id === HOME, now = new Date(), left = o.until ? Math.ceil((o.until - now) / 864e5) : null;
+      const st = home ? '自家公司・不會到期' : !o.until ? '沒有設定到期日' : left < 0 ? `已在 ${ymd(o.until)} 到期` : `到 ${ymd(o.until)}（還有 ${left} 天）`;
+      return `<li data-o="${esc(o.id)}"><div class="who"><b>${esc(o.name || o.id)}</b>${o.id === ORG ? '<span class="me">目前</span>' : ''}
+        <div class="note">${o.taxId ? '統編 ' + esc(o.taxId) + ' · ' : ''}${!home && o.siteLimit ? '工地上限 ' + (+o.siteLimit) + ' · ' : ''}${esc(st)}</div></div>
+        <div class="actions">${o.id === ORG ? '' : `<button class="btn small" type="button" data-osw="${esc(o.id)}">切換過去</button>`}
+        ${home ? '' : `<button class="btn small" type="button" data-oext="${esc(o.id)}" data-m="1">＋1 個月</button><button class="btn small" type="button" data-oext="${esc(o.id)}" data-m="12">＋1 年</button>
+        <button class="btn small" type="button" data-olim="${esc(o.id)}" data-v="${+o.siteLimit || 0}">工地上限</button>
+        <button class="btn small" type="button" data-oown="${esc(o.id)}" data-n="${esc(o.name || '')}">負責人邀請碼</button>`}</div></li>`; }).join('')}</ul>`;
+    box.querySelectorAll('[data-osw]').forEach(b => b.onclick = () => { try { localStorage.setItem('bp.org', b.dataset.osw); localStorage.removeItem('gongdi.site'); } catch (e) {} location.reload(); });
+    box.querySelectorAll('[data-oext]').forEach(b => b.onclick = async () => {
+      const o = rows.find(r => r.id === b.dataset.oext), from = o.until && o.until > new Date() ? o.until : new Date();
+      const to = endOfDay(addMonths(from, +b.dataset.m));
+      if (!confirm(`把「${o.name}」延長到 ${ymd(to)}？`)) return;
+      try { await F.updateDoc(F.doc(db, 'orgs/' + o.id), { paidUntil: to, extended: new Date().toISOString() }); } catch (e) { alert('延長失敗（' + (e.code || e.message) + '）'); }
+      showOrgs(); });
+    box.querySelectorAll('[data-olim]').forEach(b => b.onclick = async () => {
+      const v = prompt('這家公司最多可以有幾個工地？', b.dataset.v || '3'); if (v == null) return; const n = Math.max(1, Math.round(+v || 0));
+      try { await F.updateDoc(F.doc(db, 'orgs/' + b.dataset.olim), { siteLimit: n }); } catch (e) { alert('改不了（' + (e.code || e.message) + '）'); } showOrgs(); });
+    box.querySelectorAll('[data-oown]').forEach(b => b.onclick = async () => { try { await ownerCode(b.dataset.oown, b.dataset.n); } catch (e) { alert('產生失敗（' + (e.code || e.message) + '）'); } });
+  } catch (e) { box.innerHTML = `<span class="note">讀取客戶公司失敗（${esc(e.code || e.message)}）。新的資料庫規則發布了嗎？</span>`; }
+}
+function wireOrgs() {
+  if (!$('#bpOrgs')) return;
+  showOrgs();
+  const add = $('#bpOAdd'); if (add) add.onclick = async () => {
+    const name = $('#bpOName').value.trim(), tax = $('#bpOTax').value.replace(/\D/g, ''), lim = Math.max(1, Math.round(+$('#bpOLimit').value || 3)), trial = Math.max(0, Math.round(+$('#bpOTrial').value || 0));
+    if (!name) { alert('請填公司名稱'); return; }
+    if (tax && tax.length !== 8) { alert('統一編號是 8 碼數字'); return; }
+    add.disabled = true;
+    try {
+      const id = 'o' + rid().slice(0, 10);
+      await F.setDoc(F.doc(db, 'orgs/' + id), { name, taxId: tax, siteLimit: lim, paidUntil: endOfDay(addDays(new Date(), trial)), created: new Date().toISOString(), by: me.uid });
+      $('#bpOName').value = ''; $('#bpOTax').value = '';
+      await showOrgs(); await ownerCode(id, name);
+    } catch (e) { alert('建立失敗（' + (e.code || e.message) + '）'); }
+    add.disabled = false;
+  };
 }
 
 /* ---------------- 從舊版匯入：the file made by 「匯出全部資料」 in the Claude version ---------------- */
@@ -429,7 +577,7 @@ async function importFile(file) {
     }
     say('<span class="spin"></span> 寫入工地和日報…');
     for (const [sid, site] of Object.entries(j.sites || {})) {
-      await F.setDoc(F.doc(db, sid === 'main' ? 'site/info' : 'sites/' + sid), swap(site));
+      await F.setDoc(F.doc(db, sid === 'main' ? 'site/info' : 'sites/' + sid), sid === 'main' ? swap(site) : Object.assign(swap(site), { org: ORG }));
       for (const [date, r] of Object.entries((j.reports || {})[sid] || {}))
         await F.setDoc(F.doc(db, (sid === 'main' ? 'reports/' : `sites/${sid}/reports/`) + date), swap(r));
     }
@@ -437,6 +585,7 @@ async function importFile(file) {
       const v = swap(p); const id = pid === j.me ? me.uid : pid; v.id = id;
       Object.values(v.sites || {}).forEach(days => Object.values(days || {}).forEach(d => { if (d && Array.isArray(d.log)) d.log = d.log.map(x => Array.isArray(x) ? { k: x[0], at: x[1] } : x); }));
       if (id === me.uid && v.name == null) v.name = me.name;
+      v.org = ORG;
       await F.setDoc(F.doc(db, 'punch/' + id), v);
     }
     for (const [pid, name] of Object.entries(j.names || {})) if (pid !== j.me && name) await F.setDoc(F.doc(db, 'profiles/' + pid), { name, legacy: true }, { merge: true });

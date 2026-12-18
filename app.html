@@ -1652,7 +1652,7 @@ async function init(){
   USER=await useCap('user');
   if(USER){
     try{ ME=await USER.id(); }catch(e){ ME=null; }
-    try{ const c=await USER.can('data.write'); if(c===false){ CAN_WRITE=false; READONLY_REASON=WEB?'你目前是「只能看」的成員，可以看進度，但不能填寫日報或修改設定。要填日報，請管理員把你改成「可編輯」。':'你目前是「可以檢視」權限，可以看進度，但不能填寫日報或修改設定。要填日報，請分享給你的人把權限改成「可以編輯」。'; } }catch(e){}
+    try{ const c=await USER.can('data.write'); if(c===false){ CAN_WRITE=false; READONLY_REASON=(WEB&&WEB.readonlyReason&&WEB.readonlyReason())?WEB.readonlyReason():WEB?'你目前是「只能看」的成員，可以看進度，但不能填寫日報或修改設定。要填日報，請管理員把你改成「可編輯」。':'你目前是「可以檢視」權限，可以看進度，但不能填寫日報或修改設定。要填日報，請分享給你的人把權限改成「可以編輯」。'; } }catch(e){}
   }
   ASSETS=await useCap('assets');
   loadTimer=setTimeout(()=>{ showBanner('資料讀取比預期久，畫面可能不是最新的。'); },10000);
@@ -1668,7 +1668,16 @@ async function init(){
     sitesArrived.others=true; if(!s.metadata.fromCache) sitesArrived.othersLive=true; pickSite();
   }, e=>{ sitesArrived.others=true; sitesArrived.othersLive=true; pickSite(); });
   if(!CAN_WRITE) showBanner(READONLY_REASON,true);
+  else orgReminder();
 }
+/* the company's plan ends soon: remind the people who fill in reports (2 weeks ahead), so renewal is never a surprise */
+function orgReminder(){
+  if(!WEB||!WEB.org) return; const o=WEB.org();
+  if(o.home||o.daysLeft==null||o.daysLeft>14||o.daysLeft<0) return;
+  showBanner(`「${o.name}」的方案到 ${o.paidUntil} 為止（還有 ${o.daysLeft} 天）。${o.role==='owner'?'請聯絡築跡續約，到期後只能查看、不能新增。':'到期後只能查看，請提醒公司負責人續約。'}`,true);
+}
+/* how many sites this company may have (0 = no limit); deleted sites don't count */
+function siteRoom(){ if(!WEB||!WEB.org) return {limit:0,used:0,ok:true}; const o=WEB.org(), used=Object.values(SITES).filter(x=>x&&!x.deleted).length; return {limit:o.siteLimit,used,ok:!o.siteLimit||used<o.siteLimit}; }
 function startLocal(msg){
   MODE='local'; const d=demoData(); SITES={main:Object.assign(normalizeSite(d.site),{id:'main'})}; LOCAL_REPORTS={main:d.reports}; CAN_WRITE=true;
   showBanner(msg,true); let want=null; try{ want=localStorage.getItem('gongdi.site'); }catch(e){}
@@ -1991,6 +2000,7 @@ function renderSiteSheet(){
     cb.disabled=true; await createSite(nm,$('#nsStart').value||TODAY); $('#siteSheet').hidden=true; };
 }
 async function createSite(name,start){
+  { const r=siteRoom(); if(!r.ok){ toast(`你的方案最多 ${r.limit} 個工地，目前已有 ${r.used} 個。要加工地請聯絡築跡，或先把用不到的工地刪除。`); return; } }
   const id='s'+Date.now().toString(36)+uid().slice(0,4), base=SITE||{};
   const s={id,name,company:base.company||'',addr:'',start:start||TODAY,end:'',created:new Date().toISOString(),trades:(base.trades&&base.trades.length?base.trades:TRADES_DEFAULT).slice(),
     drawing:null,zones:[],beams:[],stages:STAGE_DEFAULT.map((n,i)=>({id:'s'+i,name:n,status:'upcoming'}))};
@@ -6815,6 +6825,6 @@ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closes
 init();
 })();
 </script>
-<script type="module" src="backend.js?v=4"></script>
+<script type="module" src="backend.js?v=5"></script>
 </body>
 </html>

@@ -1,64 +1,123 @@
 rules_version = '2';
 // 築跡 Buildprint — who can read and write what.
 // Paste this whole file into Firebase → Firestore Database → 規則 (Rules) → 發布 (Publish) every time it changes.
+//
+// Each customer company is an org (orgs/{orgId}). Every site, punch record, visit, photo, member and
+// invite code carries `org`, and people only see their own org. 綠建築建設 is the home org 'greenbuild':
+// the original single site (site/info + reports/*) belongs to it, and older records without `org` count as its.
+// An org can write only while it is paid up (orgs/{org}.paidUntil in the future); after that it is read-only.
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function isAdmin()  { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
     function isMember() { return signedIn() && exists(/databases/$(database)/documents/members/$(request.auth.uid)); }
-    function role()     { return get(/databases/$(database)/documents/members/$(request.auth.uid)).data.role; }
-    function canRead()  { return isAdmin() || isMember(); }
-    function canWrite() { return isAdmin() || (isMember() && role() == 'edit'); }
+    function mine()     { return get(/databases/$(database)/documents/members/$(request.auth.uid)).data; }
+    function myOrg()    { return mine().get('org', 'greenbuild'); }
+    function myRole()   { return mine().role; }
     function self(uid)  { return signedIn() && request.auth.uid == uid; }
     // short text only: stops someone stuffing huge or odd values into the fields anyone can write
     function shortText(v, n) { return v is string && v.size() <= n; }
 
+    // the org is paid up (the home org never expires)
+    function active(o)   { return o == 'greenbuild' || request.time < get(/databases/$(database)/documents/orgs/$(o)).data.paidUntil; }
+    // can see an org's data: admins, and members of that org
+    function inOrg(o)    { return isAdmin() || (isMember() && myOrg() == o); }
+    // can change an org's data: admins, and its owner/edit members while it is paid up
+    function writerIn(o) { return isAdmin() || (isMember() && myOrg() == o && myRole() in ['owner', 'edit'] && active(o)); }
+    // can manage an org's people and invite codes: admins, and the org's owner (負責人)
+    function ownerOf(o)  { return isAdmin() || (isMember() && myOrg() == o && myRole() == 'owner'); }
+
     // admins are added by hand in the Firebase console (Firestore → admins → document ID = the person's UID)
     match /admins/{uid} { allow get: if self(uid); }
+    match /settings/{doc} { allow read, write: if isAdmin(); }
 
-    // invite codes: anyone signed in may look up one code they were given, only admins can list or change them
-    match /joinCodes/{code} { allow get: if signedIn(); allow list, write: if isAdmin(); }
-    match /settings/{doc}   { allow read, write: if isAdmin(); }
+    // customer companies: members read their own; only admins create them or change plan and paid-until
+    match /orgs/{oid} {
+      allow read: if inOrg(oid);
+      allow write: if isAdmin();
+      // the org's current invite codes: owner and admins only
+      match /private/{doc} { allow read, write: if ownerOf(oid); }
+    }
 
-    // joining: you may add only yourself, only with a real invite code, and only with that code's role
+    // invite codes: anyone signed in may look up one code they were given.
+    // admins make any code; an owner makes edit/view codes for their own org and may delete their org's codes
+    match /joinCodes/{code} {
+      allow get: if signedIn();
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        || (ownerOf(request.resource.data.org) && request.resource.data.keys().hasOnly(['role', 'org'])
+            && request.resource.data.role in ['edit', 'view']);
+      allow update: if isAdmin();
+      allow delete: if ownerOf(resource.data.get('org', 'greenbuild'));
+    }
+
+    // joining: you may add only yourself, only with a real invite code, and only with that code's role and org
     match /members/{uid} {
-      allow read: if self(uid) || isAdmin();
+      allow get: if self(uid) || isAdmin() || ownerOf(resource.data.get('org', 'greenbuild'));
+      allow list: if isAdmin() || (isMember() && myRole() == 'owner' && resource.data.org == myOrg());
       allow create: if self(uid)
-        && request.resource.data.keys().hasOnly(['role', 'code', 'name', 'email', 'at'])
-        && request.resource.data.role in ['edit', 'view']
+        && request.resource.data.keys().hasOnly(['role', 'code', 'name', 'email', 'at', 'org'])
+        && request.resource.data.role in ['owner', 'edit', 'view']
         && shortText(request.resource.data.code, 20)
         && shortText(request.resource.data.get('name', ''), 80)
         && shortText(request.resource.data.get('email', ''), 200)
         && shortText(request.resource.data.get('at', ''), 40)
         && exists(/databases/$(database)/documents/joinCodes/$(request.resource.data.code))
-        && request.resource.data.role == get(/databases/$(database)/documents/joinCodes/$(request.resource.data.code)).data.role;
-      allow update, delete: if isAdmin();
+        && request.resource.data.role == get(/databases/$(database)/documents/joinCodes/$(request.resource.data.code)).data.role
+        && request.resource.data.get('org', 'greenbuild') == get(/databases/$(database)/documents/joinCodes/$(request.resource.data.code)).data.get('org', 'greenbuild');
+      // an owner may switch their own people between edit and view, or remove them; owners themselves only change through an admin
+      allow update: if isAdmin()
+        || (ownerOf(resource.data.get('org', 'greenbuild')) && resource.data.role != 'owner'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
+            && request.resource.data.role in ['edit', 'view']);
+      allow delete: if isAdmin() || (ownerOf(resource.data.get('org', 'greenbuild')) && resource.data.role != 'owner');
     }
     // your own profile is just your display name (admins may also write the names carried over from the old version)
     match /profiles/{uid} {
-      allow read: if canRead() || self(uid);
+      allow read: if isAdmin() || isMember() || self(uid);
       allow delete: if isAdmin();
       allow create, update: if isAdmin()
         || (self(uid) && request.resource.data.keys().hasOnly(['name', 'legacy']) && shortText(request.resource.data.get('name', ''), 80));
     }
 
-    // site data
-    match /site/{doc}       { allow read: if canRead(); allow write: if canWrite(); }
-    match /reports/{date}   { allow read: if canRead(); allow write: if canWrite(); }
+    // the original single site belongs to the home org
+    match /site/{doc}     { allow read: if inOrg('greenbuild'); allow write: if writerIn('greenbuild'); }
+    match /reports/{date} { allow read: if inOrg('greenbuild'); allow write: if writerIn('greenbuild'); }
+    // every other site carries its org, and its reports follow the site
     match /sites/{sid} {
-      allow read: if canRead(); allow write: if canWrite();
-      match /reports/{date} { allow read: if canRead(); allow write: if canWrite(); }
+      allow read: if inOrg(resource.data.org);
+      allow create: if writerIn(request.resource.data.org);
+      allow update: if writerIn(resource.data.get('org', 'greenbuild')) && request.resource.data.org == resource.data.get('org', 'greenbuild');
+      allow delete: if writerIn(resource.data.get('org', 'greenbuild'));
+      match /reports/{date} {
+        allow read: if inOrg(get(/databases/$(database)/documents/sites/$(sid)).data.org);
+        allow write: if writerIn(get(/databases/$(database)/documents/sites/$(sid)).data.org);
+      }
     }
-    // 打卡: 可編輯 members punch only for themselves; 只能看 members do not punch (Danny, 2026-12-14)
-    match /punch/{uid}  { allow read: if canRead(); allow write: if (canWrite() && self(uid)) || isAdmin(); }
-    // 使用紀錄: you write your own, only admins see everyone's
-    match /visits/{uid} { allow read: if isAdmin() || self(uid); allow write: if (canRead() && self(uid)) || isAdmin(); }
+    // 打卡: owner/edit members punch only for themselves (只能看 members do not punch, Danny 2026-12-14)
+    match /punch/{uid} {
+      allow read: if inOrg(resource.data.org);
+      allow write: if isAdmin() || (self(uid) && request.resource.data.org == myOrg() && writerIn(myOrg()));
+    }
+    // 使用紀錄: you write your own; admins and your org's owner see them
+    match /visits/{uid} {
+      allow read: if isAdmin() || self(uid) || ownerOf(resource.data.org);
+      allow write: if isAdmin() || (self(uid) && isMember() && request.resource.data.org == myOrg());
+    }
 
-    // photos and drawings (stored in pieces); files are never edited, only added
+    // photos and drawings (stored in pieces); files are never edited, only added. Older files without org are the home org's
     match /blobs/{id} {
-      allow read: if canRead(); allow update, delete: if isAdmin();
-      allow create: if canWrite() && shortText(request.resource.data.get('type', ''), 100) && request.resource.data.get('n', 1) is int;
-      match /parts/{p} { allow read: if canRead(); allow create: if canWrite() && request.resource.data.keys().hasOnly(['d']) && request.resource.data.d is string; allow update, delete: if isAdmin(); }
+      allow read: if inOrg(resource.data.get('org', 'greenbuild'));
+      allow update, delete: if isAdmin();
+      allow create: if writerIn(request.resource.data.org)
+        && shortText(request.resource.data.get('type', ''), 100) && request.resource.data.get('n', 1) is int;
+      // pieces are written before the file record, so they are checked against the writer, then read through the record's org
+      match /parts/{p} {
+        allow read: if inOrg(get(/databases/$(database)/documents/blobs/$(id)).data.get('org', 'greenbuild'));
+        allow create: if (isAdmin() || (isMember() && myRole() in ['owner', 'edit'] && active(myOrg())))
+          && request.resource.data.keys().hasOnly(['d']) && request.resource.data.d is string;
+        allow update, delete: if isAdmin();
+      }
     }
   }
 }
