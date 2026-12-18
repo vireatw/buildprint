@@ -1826,13 +1826,13 @@ function zoneFromText(v){ if(/^全區/.test(v)) return {id:ZONE_ALL,name:'全區
   return ids.length?{id:ids.join(','),name:used}:null; }
 // 當日重點, laid out like the site's LINE report: weather, who attended, then one line per crew — 「宗展 ×5 人：地樑模板組立」
 function dayHighlights(r){
-  const info=[], work=[], next=[], li=(h,cls)=>`<li${cls?` class="${cls}"`:''}>${h}</li>`;
+  const info=[], work=[], next=[], mats=[], li=(h,cls)=>`<li${cls?` class="${cls}"`:''}>${h}</li>`;
   const wl=String(r.issues||'').split('\n').find(l=>/上午\s*[：:].*下午\s*[：:]/.test(l));
   if(wl) info.push(li(`<b>天氣</b>　${esc(wl.trim())}`)); else if(wxLabel(r)) info.push(li(`<b>天氣</b>　上午：${esc(wxHalf(r,'am')||'—')}，下午：${esc(wxHalf(r,'pm')||'—')}`));
   { const f=engFill(r), et=Object.keys(f.workers||{}).find(k=>/工程師|監工|主任/.test(k)), nm=et&&((f.vendors||{})[et]||'').split(/[,，、]+/).map(x=>x.trim()).filter(Boolean);
     if(nm&&nm.length){ const ns=(r.nshift&&r.nshift[et])||{}; info.push(li(`<b>出席人員</b>　${esc(nm.map(n=>n+(ns[n]?'（'+({am:'上午',pm:'下午',ng:'晚上'})[ns[n]]+'）':'')).join('、'))}`)); } }
   { const ms=(r.mats||[]).filter(m=>m&&m.name);   /* 材料進場 from 填日報, like the LINE report's 進料 line */
-    if(ms.length) info.push(li(`<b>材料進場</b>　${ms.map(m=>esc(m.name)+(m.qty?' '+fmtN(m.qty)+(m.unit?' '+esc(m.unit):''):'')+(m.vendor?'（'+esc(m.vendor)+'）':'')).join('、')}`)); }
+    ms.forEach(m=>mats.push(li(esc(m.name)+(m.qty?' '+fmtN(m.qty)+(m.unit?' '+esc(m.unit):''):'')+(m.vendor?'（'+esc(m.vendor)+'）':'')))); }   /* shown under 工作事項 (Danny 2026-12-18) */
   const tasks=(r.tasks||[]).filter(t=>t.status!=='next'), V=r.vendors||{}, used=new Set();
   const txt=t=>esc(taskLabel(t))+(t.status==='doing'?'<span class="hl-st">進行中</span>':'');
   const cnt=(k,isM)=>{ const x=splitOf(r,k,isM), u=isM?'台':'人';
@@ -1850,7 +1850,7 @@ function dayHighlights(r){
   { const eg=tasks.filter(t=>!used.has(t)&&t.trade&&/工程師|監工|主任/.test(t.trade)); if(eg.length){ eg.forEach(t=>used.add(t)); work.unshift(li(`<b>${esc(eg[0].trade.split(/[／\/]/)[0])}</b>：${eg.map(txt).join('、')}`,eg.some(t=>t.status==='doing')?'doing':'')); } }   // the engineers' own work items, first in the list
   const rest=tasks.filter(t=>!used.has(t)); if(rest.length) work.push(li(rest.map(txt).join('、'),rest.some(t=>t.status==='doing')?'doing':''));
   (r.tasks||[]).filter(t=>t.status==='next').forEach(t=>next.push(li(`${esc(taskLabel(t))}${t.trade?`（${esc(V[t.trade]||t.trade)}）`:''}`)));
-  return {info,work,next};
+  return {info,work,next,mats};
 }
 // 上午／下午／晚上 of one work item: the picker in 填日報 (t.half), or （上午） typed into the text
 const HALF_TX={am:'上午',pm:'下午',ng:'晚上'};
@@ -2117,6 +2117,7 @@ function renderToday(){
     const parts=[], hl=dayHighlights(r);
     if(hl.info.length) parts.push(`<ul class="hl-l info">${hl.info.join('')}</ul>`);
     if(hl.work.length) parts.push(`<div class="hl-g"><div class="hl-t">${isToday?'今日':'本日'}工作事項</div><ul class="hl-l">${hl.work.join('')}</ul></div>`);
+    if(hl.mats.length) parts.push(`<div class="hl-g"><div class="hl-t">材料進場</div><ul class="hl-l">${hl.mats.join('')}</ul></div>`);
     if(hl.next.length) parts.push(`<div class="hl-g"><div class="hl-t">明日預定</div><ul class="hl-l next">${hl.next.join('')}</ul></div>`);
     const who = r.by? (NAMES[r.by]||'同事') : (MODE==='local'?'範例':'');
     const at = r.at? new Date(r.at) : null;
