@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="bp-build" content="20261218171215">
 <title>築跡 Buildprint</title>
 <meta name="theme-color" content="#F2F4F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#080B12" media="(prefers-color-scheme: dark)">
@@ -1914,6 +1915,24 @@ function go(p){
 // the app may stay open past midnight: move 「今天」 forward when the day changes
 function rollDay(){ const k=keyOf(new Date()); if(k===TODAY) return; const wasToday=selDate===TODAY; TODAY=k; if(wasToday) selDate=k; if(reportDate<k&&!draftDirty) reportDate=k; renderAll(true); }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) rollDay(); });
+/* 自動更新 (Danny 2026-12-18): a home-screen app wakes up with the old page in memory, so after a new version is
+   published it would stay old until a manual refresh. On wake (and every 10 min) look at the live app.html's build
+   stamp; if it changed, reload now, or as soon as nothing unsaved is open (填日報 changes, the plan editor, typing). */
+const BUILD_ME=(document.querySelector('meta[name="bp-build"]')||{}).content||'';
+let buildNew=false, buildAt=0;
+const busyNow=()=>!!(draftDirty || (PE&&PE.dirty) || (document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)));
+function reloadIfNew(){ if(buildNew&&!busyNow()) location.reload(); }
+async function checkBuild(){
+  if(!BUILD_ME||location.protocol==='file:'||Date.now()-buildAt<60000) { reloadIfNew(); return; }
+  buildAt=Date.now();
+  try{ const t=await (await fetch('app.html?b='+Date.now(),{cache:'no-store'})).text(); const m=t.match(/<meta name="bp-build" content="([^"]+)"/);
+    if(m&&m[1]!==BUILD_ME) buildNew=true; }catch(e){}
+  reloadIfNew();
+}
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checkBuild(); });
+window.addEventListener('pageshow',e=>{ if(e.persisted) checkBuild(); });
+setInterval(()=>{ if(!document.hidden) checkBuild(); },10*60*1000);
+setInterval(reloadIfNew,15000);
 let lastOff=null; setInterval(()=>{ rollDay(); const o=gateState(); if(lastOff!==null&&o!==lastOff) renderAll(true); lastOff=o; },60000);
 $('#sitePickBtn').onclick=()=>{ if(MODE!=='loading') openSites(); };
 addEventListener('hashchange',()=>{ const h=location.hash.slice(1); if(['today','island','report','history','tools','settings'].includes(h)&&h!==page) go(h); });
