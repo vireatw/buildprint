@@ -18,7 +18,7 @@ export async function start(urls){
   { const g=HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext=function(t,o){ return g.call(this,t,/webgl/.test(t)?Object.assign({},o,{preserveDrawingBuffer:true}):o) } }
   AcDbDatabaseConverterManager.instance.register(AcDbFileType.DWG,new AcDbLibreDwgConverter({convertByEntityType:false,useWorker:true,parserWorkerUrl:urls.dwg}))
   AcApDocManager.createInstance({container:host,autoResize:true,baseUrl:urls.base,simpleUi:false,notificationCenter:false,builtinOpenFileDialog:false,openFileProgressShowBrand:false,entityHoverEnabled:false,webworkerFileUrls:{dwgParser:urls.dwg,mtextRender:urls.mtext}})
-  try{ const s=AcApSettingManager.instance; s.osnapModes=acdbOsnapModesToMask([AcDbOsnapMode.EndPoint,AcDbOsnapMode.MidPoint,AcDbOsnapMode.Center,AcDbOsnapMode.Intersection,AcDbOsnapMode.Quadrant,AcDbOsnapMode.Nearest]); s.isShowCommandLine=false; s.isShowToolbar=false; s.isShowEntityInfo=false }catch(e){}
+  try{ const s=AcApSettingManager.instance; s.osnapModes=acdbOsnapModesToMask([AcDbOsnapMode.EndPoint,AcDbOsnapMode.MidPoint,AcDbOsnapMode.Center,AcDbOsnapMode.Intersection,AcDbOsnapMode.Quadrant,AcDbOsnapMode.Nearest]); s.isShowCommandLine=false; s.isShowToolbar=false; s.isShowEntityInfo=false; s.isShowViewCubeCompass=false }catch(e){}
   acdbHostApplicationServices().layoutManager.events.layoutSwitched.addEventListener(()=>{ [0,300,1500].forEach(t=>setTimeout(paint,t)); sheetName(); pts=[]; draw(); tell() })
   requestAnimationFrame(tick)
 }
@@ -52,6 +52,9 @@ function onSheet(p){ const c=curBtr(), L=sheets().filter(s=>!/^model$/i.test(s.n
 function fit(last){ const v=V(); if(!v) return; try{ if(!isModel()){ const lay=[...DB().objects.layout.newIterator()].find(l=>l.blockTableRecordId===curBtr()); let B=null; const b=DB().tables.blockTable.getIdAt(curBtr()), P=vports().sort((a,c)=>c.a-a.a)[0]; const cx=P?(P.x0+P.x1)/2:0, cy=P?(P.y0+P.y1)/2:0
       for(const e of b.newIterator()){ if(e.viewHeight!=null) continue; let x; try{ x=e.geometricExtents }catch(err){ continue } if(!x||!isFinite(x.min.x)) continue; const w=x.max.x-x.min.x, h=x.max.y-x.min.y; if(P&&(x.min.x>cx||x.max.x<cx||x.min.y>cy||x.max.y<cy)) continue; if(P&&w*h<P.a) continue; if(!B||w*h<B.s) B={s:w*h,b:x} }
       if(B){ show(B.b); return } if(P){ show({min:{x:P.x0,y:P.y0},max:{x:P.x1,y:P.y1}}); return } }
+    /* the model: everything drawn, leaving out the few things that lie far away from the rest */
+    const L=[]; for(const e of DB().tables.blockTable.modelSpace.newIterator()){ let x; try{ x=e.geometricExtents }catch(err){ continue } if(x&&isFinite(x.min.x)&&isFinite(x.max.y)&&x.max.x>=x.min.x) L.push(x) }
+    if(L.length){ const q=(f,p)=>{ const a=L.map(f).sort((m,n)=>m-n); return a[Math.min(a.length-1,Math.floor(a.length*p))] }, box=c=>({min:{x:q(x=>x.min.x,c),y:q(x=>x.min.y,c)},max:{x:q(x=>x.max.x,.99999-c),y:q(x=>x.max.y,.99999-c)}}), all=box(0), most=L.length>50?box(.02):all, wide=(a,m)=>a.max.x-a.min.x>4*(m.max.x-m.min.x)||a.max.y-a.min.y>4*(m.max.y-m.min.y), b=wide(all,most)?most:all; if(b.max.x-b.min.x>0||b.max.y-b.min.y>0){ show(b); return } }
     v.zoomToFitDrawing(1500) }catch(e){ try{ v.zoomToFitDrawing(1500) }catch(_){} } }
 
 /* ---------- units ---------- */
