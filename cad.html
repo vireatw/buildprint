@@ -1,4 +1,7 @@
 <!DOCTYPE html>
+<!-- 築跡 CAD 圖. Copyright (C) 2026 綠建築建設股份有限公司
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License, version 3, as published by the Free Software Foundation. It comes WITHOUT ANY WARRANTY. See cad/LICENSE and cad/LICENSES.txt.
+Source: https://github.com/vireatw/buildprint (cad.html and cad/). The rest of 築跡, and its names and logos, are not covered. -->
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
@@ -56,7 +59,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 .ly{display:flex;align-items:center;gap:10px;min-height:46px;padding-left:20px}.ly i{width:16px;height:16px;border-radius:5px;border:1px solid var(--hair);flex:none}.ly span{flex:1;min-width:0;overflow-wrap:anywhere;font-size:15px}
 .sw{width:48px;height:29px;border-radius:99px;background:#4A545F;position:relative;flex:none;transition:background .15s}.sw::after{content:"";position:absolute;width:23px;height:23px;left:3px;top:3px;border-radius:50%;background:#fff;transition:left .15s}.sw[aria-checked=true]{background:#3FA96F}.sw[aria-checked=true]::after{left:22px}
 .sec{font-weight:700;margin:4px 0 12px}.seg{display:flex;gap:6px;margin:8px 0}.seg button{flex:1;min-height:44px;border-radius:12px;background:var(--raise);font-weight:600;font-size:14.5px}.seg button[aria-pressed=true]{background:var(--acc)}
-.nt{color:var(--mut);font-size:14px;font-weight:400;margin:8px 0}.nt a{color:var(--link)}
+.nt{color:var(--mut);font-size:14px;font-weight:400;margin:8px 0}.nt a{color:var(--link)}.lic{margin-top:32px}.lic span{display:flex;gap:24px}.lic a{display:flex;align-items:center;min-height:44px}
 #home{position:absolute;inset:0;z-index:10;background:var(--bg);overflow:auto;padding:calc(8px + var(--st)) 16px calc(24px + var(--sb))}
 #home .in{max-width:520px;margin:0 auto}
 #home h1{font-size:26px;margin:14px 0 4px}
@@ -86,7 +89,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 <main id="home"><div class="in"><button class="pill back" id="app" aria-label="回到築跡">‹</button>
 <h1>CAD 圖</h1><p class="nt">打開 DWG 或 DXF，換圖紙、開關圖層、找字、量距離和面積。</p>
 <label class="big"><input type="file" id="fi" style="position:absolute;opacity:0;width:1px;height:1px"><svg viewBox="0 0 24 24"><path d="M4 20V5a1 1 0 0 1 1-1h5l2 3h7a1 1 0 0 1 1 1v12z"/><path d="M12 11v6M9 14h6"/></svg>選一個檔案<small>.dwg 或 .dxf</small></label>
-<p class="nt">檔案只在這台裝置上打開，不會上傳。</p><p id="herr" role="alert" style="color:#FF9B9E;font-weight:600"></p><div id="rec"></div></div></main>
+<p class="nt">檔案只在這台裝置上打開，不會上傳。</p><p id="herr" role="alert" style="color:#FF9B9E;font-weight:600"></p><div id="rec"></div><p class="nt lic">© 2026 綠建築建設股份有限公司。CAD 圖是自由軟體，可以依 GNU GPL 第 3 版使用、修改和散布，不附任何擔保。<span><a href="cad/LICENSES.txt" target="_blank" rel="noopener">授權內容</a><a href="https://github.com/vireatw/buildprint/tree/main/cad" target="_blank" rel="noopener">原始碼</a></span></p></div></main>
 <div id="wait" hidden><b id="wt"></b><div class="pb" id="pb"><i></i></div><span class="nt" id="wn"></span></div>
 <script type="module">
 const $=s=>document.querySelector(s), BUILD='2', esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));

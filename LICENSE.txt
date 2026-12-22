@@ -1,0 +1,13 @@
+築跡 Buildprint — 授權範圍 / What each licence covers
+
+1. CAD 圖（cad.html 和 cad/ 資料夾）
+   Copyright (C) 2026 綠建築建設股份有限公司
+   自由軟體，依 GNU General Public License 第 3 版授權，全文見 cad/LICENSE；使用到的其他軟體與授權見 cad/LICENSES.txt。
+   The CAD viewer (cad.html and the cad/ folder) is free software under the GNU GPL, version 3. See cad/LICENSE and cad/LICENSES.txt.
+
+2. three.module.min.js 和 vendor/ 是第三方軟體，各依其原本的授權。
+   three.module.min.js and vendor/ are third-party software under their own licences.
+
+3. 其他所有檔案（app.html、index.html、sim3d.js、backend.js、product/ 等），以及「築跡」「Buildprint」名稱與標誌
+   Copyright (C) 2026 綠建築建設股份有限公司。版權所有，未經書面同意，不得複製、修改、散布或轉售。這些檔案不是開放原始碼。
+   All other files, and the names and logos 築跡 and Buildprint: all rights reserved. They are not open source.

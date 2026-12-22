@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="bp-build" content="20261222224538">
+<meta name="bp-build" content="20261222233440">
 <title>築跡 Buildprint</title>
 <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0C0E12" media="(prefers-color-scheme: dark)">
@@ -1708,7 +1708,7 @@ body{background:var(--us-page)}
 </div>
 
 <script>
-/*! 築跡 Buildprint © 綠建築建設股份有限公司. All rights reserved. 未經書面同意，不得複製、修改、散布、轉售或進行逆向工程。 */
+/*! 築跡 Buildprint © 綠建築建設股份有限公司. All rights reserved. 未經書面同意，不得複製、修改、散布、轉售或進行逆向工程。CAD 圖（cad.html 和 cad/）除外，另依 GNU GPL 第 3 版授權。 */
 (function(){
 "use strict";
 /* ============ constants & helpers ============ */
@@ -3443,7 +3443,7 @@ function fpWire(){
 
 /* ============ SETTINGS ============ */
 let zoneDrawMode=false;
-const LEGAL=`<div class="legal">築跡 Buildprint<br>© ${new Date().getFullYear()} 綠建築建設股份有限公司（統一編號 27262511）　版權所有<br>本軟體僅供授權使用者使用。未經綠建築建設股份有限公司書面同意，不得複製、修改、散布、轉售或進行逆向工程。</div>`;
+const LEGAL=`<div class="legal">築跡 Buildprint<br>© ${new Date().getFullYear()} 綠建築建設股份有限公司（統一編號 27262511）　版權所有<br>本軟體僅供授權使用者使用。未經綠建築建設股份有限公司書面同意，不得複製、修改、散布、轉售或進行逆向工程。<br>「CAD 圖」除外：它是自由軟體，依 <a href="cad/LICENSES.txt" target="_blank" rel="noopener">GNU GPL 第 3 版</a>授權。</div>`;
 function renderSettings(){ _renderSettings(); const el=$('#p-settings'); if(!el) return; if(!el.querySelector('#thSeg')&&el.firstElementChild){ let v=''; try{ v=localStorage.getItem('bp-theme')||''; }catch(e){}
   (el.querySelector('.card.form')||el.lastElementChild).insertAdjacentHTML('afterend',`<div class="card form" id="thCard"><h2>外觀</h2><div class="seg" id="thSeg">${[['','自動'],['light','淺色'],['dark','深色']].map(([k,t])=>`<button type="button" data-th="${k}" aria-pressed="${k===v}">${t}</button>`).join('')}</div><p class="note">太陽下看不清楚時選「淺色」。自動會跟著手機設定。只改這台裝置。</p></div>`);
   el.querySelectorAll('#thSeg button').forEach(b=>b.onclick=()=>MO.theme(b.dataset.th,b)); } if(!el.querySelector('.legal')) el.insertAdjacentHTML('beforeend',LEGAL); if(WEB&&WEB.accountCard&&!el.querySelector('#bpAcct')){ el.insertAdjacentHTML('afterbegin',WEB.accountCard()); WEB.wireAccount(); } }
