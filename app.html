@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="bp-build" content="20261218173010">
+<meta name="bp-build" content="20261222105019">
 <title>築跡 Buildprint</title>
-<meta name="theme-color" content="#F2F4F8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#080B12" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0C0E12" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=5">
@@ -456,13 +456,11 @@ textarea{min-height:84px;resize:vertical}
 .ctasks .ctadd .btn{flex:none;padding:8px 14px;font-weight:600;text-align:center}
 .ctasks .trow.tin{grid-template-columns:104px minmax(0,1fr) 36px;grid-template-areas:"s s x" "t t t" "h z z";padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
 .ctasks .trow.tin .seg{grid-area:s}.ctasks .trow.tin .ti{grid-area:t}.ctasks .trow.tin .tz{grid-area:z}.ctasks .trow.tin .x{grid-area:x}.ctasks .trow.tin .th{grid-area:h;width:100%;padding:8px 8px;border-radius:10px;font-size:16px}
-@media (min-width:761px){ .ctasks .trow.tin{grid-template-columns:auto minmax(0,1fr) 96px 130px 36px;grid-template-areas:"s t h z x"} }
 .ctasks .trow.tin.hasn{grid-template-areas:"s s x" "t t t" "n n n" "h z z"}
 .ctasks .trow .tn{grid-area:n;justify-self:start;display:flex;align-items:center;gap:6px}
 .ctasks .trow .tn::before{content:"人數";font-size:13px;opacity:.75;margin-right:4px}
 .ctasks .trow .tn button{width:32px;height:32px;padding:0;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:17px;font-weight:600;text-align:center;line-height:1}
 .ctasks .trow .tn .nv{min-width:52px;text-align:center;font-size:14px;font-weight:600;white-space:nowrap}
-@media (min-width:761px){ .ctasks .trow.tin.hasn{grid-template-columns:auto minmax(0,1fr) 96px 130px auto 36px;grid-template-areas:"s t h z n x"} .ctasks .trow .tn::before{display:none} }
 .ctadd{display:flex;gap:6px;margin-top:6px}
 .ctadd input{flex:1;min-width:0}
 .othertasks{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
@@ -1361,6 +1359,209 @@ button{transition:transform .07s ease-out,opacity .07s ease-out,background-color
 .bp-acct{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .bp-acct .who{display:flex;flex-direction:column;gap:2px;min-width:0}
 .bp-acct .who .note{overflow-wrap:anywhere}
+
+/* ============ One look for every page (Danny 2026-12-22: 「Make all the visuals look better」). 俐落、實在、有工地味: neutral surfaces, blueprint blue as the only accent
+   in light and dark, one hairline instead of shadows, 4px spacing. Glass only on the bottom tab bar and the 3D page buttons. Overrides only: remove this block to go back. ============ */
+:root{ --us-acc:#1F4FBF; --us-acc-ink:#FFFFFF; --us-bad:#C92A2A; --us-ok:#15803D; --us-warn:#A85507; --us-link:#1F4FBF;
+  --us-page:#F5F6F8; --us-card:#FFFFFF; --us-raise:#F0F2F5; --us-ink:#15181E; --us-ink2:#4C525E; --us-ink3:#666C78; --us-hair:rgba(21,24,30,.1);
+  --paper:var(--us-page); --panel:var(--us-card); --ink:var(--us-ink); --muted:var(--us-ink2); --line:var(--us-hair); --pri:var(--us-acc); --pri-ink:#fff; --focus:var(--us-acc); --shadow:none; }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --us-acc:#3D6BE0; --us-bad:#F0686C; --us-ok:#4CC38A; --us-warn:#E2B340; --us-link:#9DB8FF; --us-page:#0C0E12; --us-card:#15181E; --us-raise:#1E222A; --us-ink:#EDEFF3; --us-ink2:#A9AFBA; --us-ink3:#8D94A1; --us-hair:rgba(225,232,245,.1); --paper:var(--us-page); --panel:var(--us-card); --ink:var(--us-ink); --muted:var(--us-ink2); --line:var(--us-hair); --pri:var(--us-acc); --pri-ink:#fff; --focus:#7FA0FF; --shadow:none; } }
+:root[data-theme="dark"]{ --us-acc:#3D6BE0; --us-bad:#F0686C; --us-ok:#4CC38A; --us-warn:#E2B340; --us-link:#9DB8FF; --us-page:#0C0E12; --us-card:#15181E; --us-raise:#1E222A; --us-ink:#EDEFF3; --us-ink2:#A9AFBA; --us-ink3:#8D94A1; --us-hair:rgba(225,232,245,.1); --paper:var(--us-page); --panel:var(--us-card); --ink:var(--us-ink); --muted:var(--us-ink2); --line:var(--us-hair); --pri:var(--us-acc); --pri-ink:#fff; --focus:#7FA0FF; --shadow:none; }
+
+/* shared parts */
+main > .page:not(#p-island),.sheet-in{--accent:var(--us-acc);--accent-ink:#fff;--fill:var(--us-raise)}
+.site h1{letter-spacing:-.01em}
+.site .k{font-weight:500}
+.tabs button[aria-selected="true"]{color:var(--us-ink);border-color:var(--us-acc)}
+.banner{background:color-mix(in srgb,#F5B700 14%,var(--us-card));border-color:color-mix(in srgb,#F5B700 40%,transparent)}
+main > .page:not(#p-island) .card:not(.headline),main > .page:not(#p-island) .tile{border:1px solid var(--us-hair);box-shadow:none;border-radius:16px}
+main > .page:not(#p-island) .card > h2{font-size:18px;line-height:24px;font-weight:700;letter-spacing:0;margin:0 0 12px}
+main > .page:not(#p-island) .card > h2 .k,main > .page:not(#p-island) .card > h2 small{font-size:13px;font-weight:400;color:var(--us-ink3);letter-spacing:0}
+main > .page:not(#p-island) .note{font-size:14px;line-height:1.55;color:var(--us-ink2)}
+main > .page:not(#p-island) .field > label,main > .page:not(#p-island) .lbl{font-size:14px;font-weight:500;color:var(--us-ink2)}
+main > .page:not(#p-island) .btn{border-radius:10px;font-weight:600;letter-spacing:0;box-shadow:none}
+main > .page:not(#p-island) .btn:not(.primary):not(.danger):not(.hl-edit){background:var(--us-raise);border:1px solid var(--us-hair);color:var(--us-ink)}
+.btn.primary,main > .page:not(#p-island) .btn.primary{background:var(--us-acc);color:#fff;border:0;box-shadow:none}
+@media (hover:hover){ .btn.primary:hover{background:color-mix(in srgb,var(--us-acc) 88%,#000)} main > .page:not(#p-island) .btn:not(.primary):not(.danger):not(.hl-edit):hover{border-color:var(--us-ink3)} }
+main > .page:not(#p-island) .btn.danger{background:none;border:1px solid color-mix(in srgb,var(--us-bad) 45%,transparent);color:var(--us-bad)}
+main > .page:not(#p-island) :is(input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]),select,textarea){border-radius:10px}
+main > .page:not(#p-island) .field :is(input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea){background:var(--us-raise);border:1px solid var(--us-hair)}
+main > .page:not(#p-island) .seg button{border:1px solid var(--us-hair);background:none;border-radius:10px;font-weight:500;color:var(--us-ink2)}
+main > .page:not(#p-island) .seg button[aria-pressed="true"]{background:color-mix(in srgb,var(--us-acc) 14%,var(--us-card));border-color:var(--us-acc);color:var(--us-link);font-weight:600}
+main > .page:not(#p-island) .tile .k{font-size:13px;font-weight:500;color:var(--us-ink3);letter-spacing:0}
+
+main > .page:not(#p-island) .headline{--accent:#F5B700}
+main > .page:not(#p-island) .tasks .st{border:0}
+main > .page:not(#p-island) .tile .v small{font-size:13px;font-weight:500;color:var(--us-ink3)}
+main > .page:not(#p-island) .card.form > h2{margin-bottom:-2px}
+main > .page:not(#p-island) .empty{padding:4px 0;text-align:left;font-size:14px;color:var(--us-ink3)}
+main > .page:not(#p-island) .card .tiles:not(#p-today *) .tile{border:0;border-radius:0;background:none;padding:0}
+main > .page:not(#p-island) .card .tiles:not(#p-today *) .tile .k{white-space:nowrap}
+
+/* 填日報: status is quiet text with a dot, so the section names lead */
+#p-report .card.fold{padding:0}
+#p-report .fold-h{min-height:60px;padding:12px 16px}
+#p-report .fold-h .ft{font-weight:700;letter-spacing:0}
+#p-report .fold-h .fchip{background:none;border:0;padding:0;margin-left:auto;font-size:14px;font-weight:500;color:var(--us-ink3)}
+#p-report .fold-h .fchip.ok,#p-report .fold-h .fchip.on,#p-report .fold-h .fchip.done{color:var(--us-ok)}
+.sticky-save{border-radius:16px}
+
+/* 紀錄 */
+.hist li button{border-bottom:1px solid var(--us-hair);min-height:64px}
+.hist .d b{font-size:15px;font-weight:700;white-space:nowrap}
+.hist .d small{font-size:13px}
+.hist .sum{font-size:15px;line-height:1.45}
+.hist .w{display:flex;align-items:baseline;justify-content:flex-end;gap:2px}
+.hist .w .num{font-size:20px;font-weight:700}
+.hist .w small{display:inline;font-size:13px}
+.hqdd mark{color:var(--us-link)} .hqt{background:var(--us-raise);color:var(--us-link)}
+@media (max-width:760px){ .hist li button{grid-template-columns:92px minmax(0,1fr) auto;gap:12px} }
+main > .page:not(#p-island) .xt-t:has(> .tile:nth-child(3):last-child) .tile{border:0;padding:4px 0}
+
+main input[type=number]{-moz-appearance:textfield;appearance:textfield}
+main input[type=number]::-webkit-inner-spin-button,main input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+
+/* sign-in: the same dark sheet with the drawing grid, blue button */
+#bpGate{background-color:#0C0E12!important;background-image:linear-gradient(rgba(120,160,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(120,160,255,.06) 1px,transparent 1px),radial-gradient(90% 55% at 0 0,#173F86 0,transparent 100%)!important;background-size:32px 32px,32px 32px,auto!important}
+#bpGate .btn.primary,#bpGate button[type=submit]{background:#3D6BE0!important;color:#fff!important}
+
+@media (max-width:760px){ .isl-hint{display:none!important} }   /* the mouse tip never covers the 工種 list on a narrow screen */
+/* wide screens: forms sit in a readable column, short cards pair up */
+@media (min-width:1000px){
+  #p-settings{max-width:860px;margin-inline:auto}
+  main > .page:not(#p-island) .card:not(.headline):not(.fold){padding:20px}
+}
+
+/* ---- 今日 ---- */
+/* the page itself */
+body{background:var(--us-page)}
+#p-today{color:var(--us-ink);--panel:var(--us-card);--ink:var(--us-ink);--muted:var(--us-ink2);--line:var(--us-hair);--accent:var(--us-acc);--accent-ink:var(--us-acc-ink);--fill:var(--us-raise);
+  display:flex;flex-direction:column;gap:12px;font-variant-numeric:tabular-nums}
+#p-today > *{margin:0!important}
+#p-today .num,#p-today .v{font-variant-numeric:tabular-nums}
+
+/* date row */
+#p-today .datebar{align-items:center;padding:4px 0}
+#p-today .datebar .dsel b{font-size:20px;font-weight:700;letter-spacing:0}
+#p-today .datebar .dsel small{font-size:13px;color:var(--us-ink2)}
+#p-today .round{width:40px;height:40px;border-radius:12px;background:var(--us-card);border:1px solid var(--us-hair);color:var(--us-ink);box-shadow:none}
+
+/* cards: one surface, one hairline, no shadow, one padding */
+#p-today .card:not(.headline),#p-today .offbar,#p-today .tiles:not(.xt-t) > .tile{background:var(--us-card);border:1px solid var(--us-hair);box-shadow:none;border-radius:16px;padding:16px}
+#p-today .card > h2{font-size:17px;font-weight:700;line-height:24px;margin:0 0 12px;display:flex;align-items:baseline;gap:8px;letter-spacing:0}
+#p-today .card > h2 .k,#p-today .card > h2 small{font-size:13px;font-weight:400;color:var(--us-ink3);margin-left:auto;background:none;padding:0;border-radius:0}
+#p-today .xt-prog > h2 small{margin-left:0}
+
+/* 進度儀表板: numbers in a ruled grid, not eight boxes */
+#p-today .tiles.xt-t{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;margin:0 0 16px}
+#p-today .tiles.xt-t .tile{background:none;border:0;border-top:1px solid var(--us-hair);border-radius:0;box-shadow:none;padding:12px 0;min-height:0;display:flex;flex-direction:column;gap:4px}
+#p-today .tiles.xt-t .tile:nth-child(-n+2){border-top:0;padding-top:0}
+#p-today .tile .k{font-size:12px;font-weight:500;color:var(--us-ink3);letter-spacing:0}
+#p-today .tiles.xt-t .tile .v{font-size:20px;font-weight:700;line-height:24px;color:var(--us-ink)}
+#p-today .tiles.xt-t .tile:nth-child(-n+2) .v{font-size:28px;line-height:32px}
+#p-today .tiles.xt-t .tile.xt-bad .v{color:var(--us-bad)}
+#p-today .tile .v small{font-size:12px;font-weight:500;color:var(--us-ink3);margin-left:2px}
+#p-today .xt-prog svg text{font-family:var(--body);font-size:12px;fill:var(--us-ink2)}
+@media (max-width:760px){ #p-today .xt-prog svg text{font-size:19px} #p-today .xt-prog svg{overflow:visible} }
+#p-today .xt-lg{font-size:12px;color:var(--us-ink2);display:flex;gap:16px;margin-top:8px}
+#p-today .xt-h3{font-size:13px;font-weight:500;color:var(--us-ink3);margin:20px 0 4px}
+#p-today .xt-lag li{padding:8px 0;border-top:1px solid var(--us-hair);font-size:14px}
+#p-today .xt-lag li:first-child{border-top:0}
+#p-today .xt-lag li .v{font-size:12px;color:var(--us-ink3)}
+#p-today .xt-lag li .b{background:var(--us-raise)}
+#p-today .xt-lag li .b i{background:var(--us-bad)}
+#p-today .xt-lag li .b u{background:var(--us-ink2)}
+
+/* 今日重點: the one rich card (blueprint paper). Type calmer, status as quiet text */
+#p-today .card.headline{border:0;padding:20px 16px 16px;border-radius:16px;box-shadow:none;color:#F2F6FC}
+#p-today .headline .hl-top .k{font-size:20px;font-weight:700;letter-spacing:0}
+#p-today .headline .hl-edit{border-radius:10px;font-weight:500;font-size:14px;min-height:36px;padding:0 12px;box-shadow:none}
+#p-today .headline .hl-l li{font-size:15px;font-weight:400;line-height:24px;padding-top:2px;padding-bottom:2px}
+#p-today .headline .hl-l li b{font-weight:700}
+#p-today .headline .hl-t{font-size:13px;font-weight:500;letter-spacing:0;opacity:.72;margin-top:16px}
+#p-today .headline .hl-st{background:none;padding:0;border-radius:0;font-size:12px;font-weight:500;color:#FFD466;margin:0 2px 0 6px}
+#p-today .headline .hl-st::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:4px;vertical-align:1px}
+#p-today .headline .by{font-size:12px;opacity:.72}
+
+/* photos */
+#p-today .photos{gap:8px}
+#p-today .photos button{border-radius:8px}
+
+/* 打卡 */
+#p-today .offbar{gap:12px}
+#p-today .offbar .ic{border-radius:10px;background:var(--us-raise);color:var(--us-ink)}
+#p-today .offbar .tx b{font-size:15px;font-weight:700}
+#p-today .offbar .tx small{font-size:13px;color:var(--us-ink2)}
+#p-today .btn{border-radius:10px;font-weight:500;box-shadow:none;min-height:44px;letter-spacing:0}
+#p-today .btn.small{min-height:36px;padding:0 12px;font-size:14px}
+#p-today .btn:not(.primary):not(.danger):not(.hl-edit){background:var(--us-raise);border:1px solid var(--us-hair);color:var(--us-ink)}
+#p-today .btn.primary{background:var(--us-acc);color:var(--us-acc-ink);border:0}
+#p-today .btn:disabled{opacity:.45}
+
+/* four figures */
+#p-today .tiles:not(.xt-t){display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#p-today .tiles:not(.xt-t) > .tile{display:flex;flex-direction:column;gap:4px;min-height:112px}
+#p-today .tiles:not(.xt-t) .tile .v{font-size:28px;font-weight:700;line-height:32px}
+#p-today .tiles:not(.xt-t) .tile .v small{font-size:13px}
+#p-today .tile .stage-name{font-size:17px;font-weight:700;line-height:24px}
+#p-today .tile .s{font-size:12px;color:var(--us-ink3);line-height:16px}
+#p-today .tile .delta.down{color:var(--us-bad)} #p-today .tile .delta.up{color:var(--us-ok)}
+#p-today .tile .meter{background:var(--us-raise);height:4px;border-radius:2px;margin-top:auto}
+#p-today .tile .meter i{background:var(--us-acc);border-radius:2px}
+
+/* 工程階段: done is quiet, the current one carries the accent */
+#p-today .stg .nm{font-size:13px;color:var(--us-ink2)}
+#p-today .stg.doing .dot{background:var(--us-acc);border-color:var(--us-acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--us-acc) 22%,transparent)}
+#p-today .stg.doing .nm{color:var(--us-ink);font-weight:700}
+#p-today .stg .now{color:var(--us-acc);font-weight:500}
+#p-today .stg.upcoming .dot{background:var(--us-card);border-color:var(--us-hair)}
+
+/* lists */
+#p-today ul.tasks li{min-height:44px;padding:8px 0;border-top:1px solid var(--us-hair);align-items:center;gap:8px;font-size:15px}
+#p-today ul.tasks li:first-child{border-top:0}
+#p-today .tasks .st{background:none;padding:0;border-radius:0;font-size:12px;font-weight:500;min-width:48px;color:var(--us-ink3)}
+#p-today .tasks .st::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:6px;vertical-align:1px}
+#p-today .tasks .st.doing{color:var(--us-warn)} #p-today .tasks .st.done{color:var(--us-ok)}
+#p-today .zchip{background:var(--us-raise);border:0;border-radius:6px;font-size:12px;font-weight:500;color:var(--us-ink2);padding:2px 8px}
+#p-today .crow{min-height:32px;font-size:14px;gap:12px}
+#p-today .crow .bar{background:var(--us-raise);height:4px;border-radius:2px}
+#p-today .crow .bar i{background:var(--us-ink3);border-radius:2px}
+#p-today .crow b{font-weight:700}
+#p-today .crew-total{border-top:1px solid var(--us-hair);padding-top:12px;margin-top:8px;font-weight:500}
+#p-today .crew-total .num{font-size:17px!important;font-weight:700}
+#p-today .mach .k{font-size:12px;font-weight:500;color:var(--us-ink3)}
+#p-today .machchip{background:var(--us-raise);border:0;border-radius:8px;font-size:13px;padding:4px 8px}
+#p-today .plan{border-radius:8px;border:1px solid var(--us-hair)}
+#p-today .legend{font-size:12px;color:var(--us-ink2);gap:12px;margin-top:12px}
+#p-today .zcap{font-size:13px;margin-top:8px}
+#p-today .cols{gap:12px} #p-today .cols .col{gap:12px;display:flex;flex-direction:column}
+#p-today .cols .col > *{margin:0}
+
+/* wide screens: the app uses the width — dashboard on the left, the day on the right */
+@media (min-width:1000px){
+  body:not(.island-mode) main{max-width:1240px;padding:24px 32px 56px}
+  body:not(.island-mode) .top-in,.banner{max-width:1240px}
+  body:not(.island-mode) .top-in{padding-left:32px;padding-right:32px}
+  #p-today{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+  #p-today > *{grid-column:1/-1}
+  #p-today:has(> .xt-prog):has(> .headline){grid-template-rows:auto auto auto auto 1fr}
+  #p-today:has(> .xt-prog):has(> .headline) > .xt-prog{grid-column:1;grid-row:2 / span 4}
+  #p-today:has(> .xt-prog):has(> .headline) > .headline{grid-column:2;grid-row:2}
+  #p-today:has(> .xt-prog):has(> .headline) > #tdPhotos{grid-column:2;grid-row:3}
+  #p-today:has(> .xt-prog):has(> .headline) > .offbar{grid-column:2;grid-row:4}
+  #p-today:has(> .xt-prog):has(> .headline):not(:has(> #tdPhotos)) > .offbar{grid-row:3}
+  #p-today:not(:has(> .xt-prog)):has(> .headline) > .headline{grid-column:1}
+  #p-today:not(:has(> .xt-prog)):has(> .headline){grid-template-rows:auto auto 1fr}
+  #p-today:not(:has(> .xt-prog)):has(> .headline) > .headline{grid-row:2 / span 2}
+  #p-today:not(:has(> .xt-prog)):has(> .headline) > .offbar{grid-column:2;grid-row:2}
+  #p-today:not(:has(> .xt-prog)):has(> .headline) > .xt-card{grid-column:2;grid-row:3}
+  #p-today > .tiles:not(.xt-t){grid-template-columns:repeat(4,1fr);gap:16px}
+  #p-today .tiles.xt-t{grid-template-columns:repeat(4,1fr);gap:0 24px}
+  #p-today .tiles.xt-t .tile:nth-child(-n+4){border-top:0;padding-top:0}
+  #p-today .card:not(.headline),#p-today .offbar{padding:20px}
+  #p-today .card.headline{padding:24px 20px 20px}
+}
+@media (prefers-reduced-motion:reduce){ #p-today .stg.doing .dot{animation:none} }
 </style>
 </head>
 <body>
@@ -1845,7 +2046,7 @@ function dayHighlights(r){
   const vset=new Set(Object.values(V).filter(Boolean)), groups=new Map(), add=(key,o)=>{ if(!groups.has(key)) groups.set(key,{crews:[],tasks:[]}); const g=groups.get(key); if(o.crew) g.crews.push(o.crew); if(o.task) g.tasks.push(o.task); };
   Object.entries(r.workers||{}).forEach(([k,v])=>{ if(!(+v>0)||isMachTrade(k)||/工程師|監工|主任/.test(k)) return; const vd=V[k]||'';
     add(vd||k,{crew:(vd?'':'')+cnt(k,false)}); tasks.filter(t=>t.trade===k).forEach(t=>{ add(vd||k,{task:t}); used.add(t); }); });
-  Object.entries(machinesOf(r)).forEach(([k])=>{ const vd=V[k]||''; add(vd||k,{crew:`${esc(k)} ${cntM(k)}`}); });
+  Object.entries(machinesOf(r)).forEach(([k,v])=>{ const vd=V[k]||'', c=(r.machines&&k in r.machines)?cntM(k):`×${fmtN(+v)} 台`; add(vd||k,{crew:(vd?esc(k)+' ':'')+c}); });   /* the name once: it is already the bold label when there is no vendor */
   tasks.filter(t=>!used.has(t)&&t.trade&&!/工程師|監工|主任/.test(t.trade)).forEach(t=>{ add(V[t.trade]||t.trade,{task:t}); used.add(t); });
   groups.forEach((g,key)=>{ const doing=g.tasks.some(t=>t.status==='doing');
     work.push(li(`<b>${vset.has(key)?'（'+esc(key)+'）':esc(key)}</b>${g.crews.length?' '+g.crews.join('・'):''}${g.tasks.length?'：'+g.tasks.map(txt).join('、'):''}`, doing?'doing':'')); });
@@ -2518,7 +2719,7 @@ function planHTML(zs,edit){
   if(!SITE.drawing) return `<div class="plan-empty">還沒有平面圖。${CAN_WRITE?'到「工地設定」上傳一張建築圖（JPG、PNG 或 PDF）。':''}</div>`;
   return `<div class="plan${edit?' editing':''}" id="${edit?'planEdit':'planView'}"><img src="${esc(imgSrc(SITE.drawing))}" alt="${esc(SITE.drawing.name||'平面圖')}" draggable="false">
     <svg class="zl" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${SITE.zones.map(z=>`<polygon class="zp st-${zs[z.id]||'none'}${zoneSel===z.id?' sel':''}" data-z="${z.id}" points="${zonePts(z).map(p=>(p.x*100).toFixed(2)+','+(p.y*100).toFixed(2)).join(' ')}"/>`).join('')}</svg>
-    ${SITE.zones.map(z=>{ const lp=zoneLabelPt(z); return `<button class="zlab${z.pts&&z.pts.length>2?' c':''}" data-z="${z.id}" style="left:${(lp.x*100).toFixed(2)}%;top:${(lp.y*100).toFixed(2)}%" aria-label="${esc(z.name)}">${esc(z.name)}</button>`; }).join('')}</div>`;
+    ${SITE.zones.map(z=>{ const lp=zoneLabelPt(z); return `<button class="zlab${z.pts&&z.pts.length>2?' c':''}" data-z="${z.id}" style="left:${z.pts&&z.pts.length>2?(lp.x*100).toFixed(2)+'%':`min(${(lp.x*100).toFixed(2)}%,calc(100% - ${z.name.length*12+18}px))`};top:${(lp.y*100).toFixed(2)}%" aria-label="${esc(z.name)}">${esc(z.name)}</button>`; }).join('')}</div>`;
 }
 function machIcon(k){ const p=/吊卡/.test(k)?'<path d="M2 16h13v-5H2zM15 16h5l2-3v-2h-7"/><path d="M4 11l6-6 2 2"/><path d="M12 7v3"/><circle cx="6" cy="17.5" r="1.5"/><circle cx="18" cy="17.5" r="1.5"/>'
   : /吊車|起重/.test(k)?'<path d="M3 17h12v-4H3zM15 17h4v-3l-2-2h-2"/><path d="M6 13L19 3"/><path d="M19 3v7"/><circle cx="6" cy="18.5" r="1.5"/><circle cx="15" cy="18.5" r="1.5"/>'
