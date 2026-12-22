@@ -1,0 +1,18 @@
+{
+  "name": "buildprint-cad-viewer",
+  "version": "1.0.0",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "dependencies": {
+    "@mlightcad/cad-simple-viewer": "1.8.8",
+    "@mlightcad/data-model": "1.16.21",
+    "@mlightcad/libredwg-converter": "3.16.21",
+    "@mlightcad/mtext-parser": "1.5.8",
+    "@mlightcad/mtext-renderer": "0.13.17",
+    "@mlightcad/three-renderer": "1.8.8",
+    "@velipso/polybool": "2.0.11",
+    "esbuild": "0.28.2",
+    "lodash-es": "4.17.21",
+    "three": "0.186.1"
+  }
+}

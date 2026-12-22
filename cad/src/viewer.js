@@ -1,4 +1,5 @@
 /* 築跡 CAD 圖 — opens DWG / DXF in the browser. Nothing is uploaded: the file is read on this device.
+   Copyright (C) 2026 綠建築建設股份有限公司. Free software under the GNU General Public License, version 3; WITHOUT ANY WARRANTY. See cad/LICENSE.
    Built with cad/src/build.sh into cad/viewer.js.gz. Drawing engine: mlightcad cad-simple-viewer (MIT); DWG reader: LibreDWG (GPL-3.0). See cad/LICENSES.txt */
 import { AcApDocManager, AcApSettingManager, acapFindText, acapListFindLayouts, acapNavigateToFindHit } from '@mlightcad/cad-simple-viewer'
 import { AcDbDatabaseConverterManager, AcDbFileType, AcDbOsnapMode, acdbHostApplicationServices, acdbOsnapModesToMask, AcGeBox2d } from '@mlightcad/data-model'
