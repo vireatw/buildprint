@@ -251,6 +251,10 @@ const LOGO = '<img class="bplogo" src="logo-icon.png?v=1" alt="" aria-hidden="tr
 const CSS = `
 #bpGate{position:fixed;inset:0;z-index:9999;background:#15232E;color:#fff;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:calc(env(safe-area-inset-top) + 48px) 20px 40px;font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif}
 #bpGate[hidden]{display:none}
+#bpGate .pwr{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:14px;color:#9fb0bf;transition:color .15s}
+#bpGate .pwr i{width:18px;height:18px;border-radius:50%;border:2px solid #5c7080;box-sizing:border-box;display:grid;place-items:center;flex:none;transition:background .15s,border-color .15s}
+#bpGate .pwr.ok{color:#7FE0A8}#bpGate .pwr.ok i{background:#4CB97C;border-color:#4CB97C}
+#bpGate .pwr.ok i::after{content:"";width:8px;height:4px;border:2px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
 #bpGate .bx{width:100%;max-width:380px}
 #bpGate .hd{display:flex;align-items:center;gap:14px;margin-bottom:26px}
 #bpGate .hd .bplogo{width:56px;height:56px;flex:none;display:block}
@@ -359,7 +363,8 @@ function overlay(state, msg) {
     <form id="bpForm" novalidate>
       ${tab === 'up' ? '<label for="bpName">名字（同事會看到）</label><input id="bpName" autocomplete="name" placeholder="例如 王小明">' : ''}
       <label for="bpEmail">Email</label><input id="bpEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="off">
-      <label for="bpPw">密碼${tab === 'up' ? '（至少 8 個字）' : ''}</label><input id="bpPw" type="password" autocomplete="${tab === 'up' ? 'new-password' : 'current-password'}">
+      <label for="bpPw">密碼</label><input id="bpPw" type="password" autocomplete="${tab === 'up' ? 'new-password' : 'current-password'}">
+      ${tab === 'up' ? '<p class="pwr" id="bpPwR" aria-live="polite"><i></i><span>至少 8 個字</span></p>' : ''}
       ${tab === 'up' ? '<label for="bpCode">邀請碼</label><input id="bpCode" autocomplete="off" autocapitalize="characters" placeholder="管理員給你的，例如 K7Q2-M9PX">' : ''}
       <button class="go" id="bpGo" type="submit">${tab === 'up' ? '註冊並加入' : '登入'}</button>
     </form>
@@ -367,6 +372,8 @@ function overlay(state, msg) {
     ${tab === 'in' ? '<button class="lnk" id="bpReset">忘記密碼</button>' : '<p class="note">工地管理員第一次註冊時，邀請碼可以留空。</p>'}
   </div>`;
   g.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; overlay('signin'); });
+  /* the rule turns green while typing, not after 註冊 is pressed */
+  { const pr = $('#bpPwR'), pi = $('#bpPw'); if (pr) pi.addEventListener('input', () => { const n = pi.value.length, ok = n >= 8; pr.classList.toggle('ok', ok); pr.lastElementChild.textContent = ok ? '長度可以了' : n ? '至少 8 個字，還差 ' + (8 - n) + ' 個' : '至少 8 個字'; }); }
   const err = $('#bpErr');
   $('#bpForm').onsubmit = async ev => {
     ev.preventDefault(); err.textContent = '';

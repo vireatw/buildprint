@@ -3,10 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="bp-build" content="20261222212810">
+<meta name="bp-build" content="20261222213657">
 <title>築跡 Buildprint</title>
 <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0C0E12" media="(prefers-color-scheme: dark)">
+<script>
+/* 外觀 (自動／淺色／深色) is kept on this device and set before the first paint, so the page never flashes the wrong one */
+window.bpTheme=function(v){ var r=document.documentElement, m=document.querySelectorAll('meta[name=theme-color]'); if(v==='light'||v==='dark') r.setAttribute('data-theme',v); else r.removeAttribute('data-theme'); if(m.length>1){ m[0].content=v==='dark'?'#0C0E12':'#F5F6F8'; m[1].content=v==='light'?'#F5F6F8':'#0C0E12'; } };
+try{ window.bpTheme(localStorage.getItem('bp-theme')); }catch(e){}
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=5">
@@ -824,6 +829,28 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .toast.act{display:flex;align-items:center;gap:6px;padding-right:6px!important;padding-top:4px!important;padding-bottom:4px!important;white-space:nowrap}
 .toast.act.on{pointer-events:auto}
 .tundo{min-height:44px;padding:0 14px;border-radius:999px;color:#FFD24D;font-weight:700;font-size:15px}
+.skl{display:grid;gap:12px}.skl .card{margin:0;display:grid;gap:12px}.sk{display:block;height:14px;border-radius:7px;background:color-mix(in srgb,var(--us-ink2,#777) 20%,transparent);animation:skp 1.4s ease-in-out infinite alternate}.sk-d{width:52%;height:24px;margin:10px auto}.sk-t{display:grid;grid-template-columns:1fr 1fr;gap:12px}.sk.h22{height:22px}.w40{width:40%}.w60{width:60%}.w70{width:70%}.w80{width:80%}
+@keyframes skp{from{opacity:1}to{opacity:.45}}
+/* 按住刪除: the button fills while it is held, letting go early cancels */
+#fDel,#fDel2,[data-purge],#xtBudClr,#xvDel,#xtFDel,#lbPinDel,#ebMDel{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.holdb{position:relative;overflow:hidden;isolation:isolate;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.holdb .hf{position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--us-bad,#C0392B) 34%,transparent);transform:scaleX(0);transform-origin:0 50%;pointer-events:none}
+/* swipe a row to the left to delete it */
+.trow,.fpi{touch-action:pan-y pinch-zoom}
+.sw-box{overflow-x:clip}
+.sw{position:relative;-webkit-user-select:none;user-select:none}
+.sw::after{content:"刪除";position:absolute;top:0;bottom:0;left:100%;width:100vw;padding-left:22px;box-sizing:border-box;display:flex;align-items:center;background:color-mix(in srgb,var(--us-bad,#C0392B) 55%,var(--us-card,#fff));color:#fff;font-weight:700;font-size:15px}
+.sw.go::after{background:#C9363B}
+/* a small burst when something is 完成 */
+.mo-p{position:fixed;z-index:9999;width:6px;height:6px;margin:-3px;border-radius:50%;pointer-events:none}
+/* 工程階段: the line runs on to the next dot */
+.stg.just::before{background:linear-gradient(var(--done),var(--done)) 0 0/0% 100% no-repeat,var(--line);animation:stgFill .32s .15s cubic-bezier(.2,.8,.2,1) forwards}
+.stg.just .dot{animation:stgPop .3s .4s cubic-bezier(.2,.8,.2,1) backwards!important}
+@keyframes stgFill{to{background-size:100% 100%,auto}}
+@keyframes stgPop{from{transform:scale(.6);opacity:.3}}
+/* 外觀: the new look opens from where it was tapped (JS runs the circle) */
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+@media (prefers-reduced-motion:reduce){ .sk,.stg.just::before,.stg.just .dot{animation:none!important} .stg.just::before{background:var(--done)} }
 .mo-g{position:relative;isolation:isolate}
 .isl-views.mo-g{position:absolute}
 .mo-th{position:absolute;z-index:-1;pointer-events:none;box-sizing:border-box}
@@ -1607,7 +1634,7 @@ body{background:var(--us-page)}
 </header>
 <div class="banner" id="banner" hidden></div>
 <main>
-  <section class="page" id="p-today"><div class="card"><span class="spin"></span> 正在讀取工地資料…</div></section>
+  <section class="page" id="p-today"><div class="skl" role="status" aria-label="正在讀取工地資料"><i class="sk sk-d"></i><div class="card"><i class="sk w40 h22"></i><i class="sk w80"></i><i class="sk w60"></i><i class="sk w70"></i></div><div class="sk-t"><div class="card"><i class="sk w40"></i><i class="sk w60 h22"></i></div><div class="card"><i class="sk w40"></i><i class="sk w60 h22"></i></div></div><div class="card"><i class="sk w40 h22"></i><i class="sk w80"></i><i class="sk w70"></i></div></div></section>
   <section class="page" id="p-island" hidden><div class="isl-empty"><span class="spin"></span> 正在讀取工地…</div></section>
   <section class="page" id="p-report" hidden></section>
   <section class="page" id="p-history" hidden></section>
@@ -1796,7 +1823,37 @@ const MO=(()=>{ const E='cubic-bezier(.2,.8,.2,1)', off=()=>matchMedia('(prefers
       Object.assign(i.style,{left:(to.left-gr.left-bw+g2.scrollLeft)+'px',top:(to.top-gr.top-bt)+'px',width:to.width+'px',height:to.height+'px',background:cs.background,boxShadow:cs.boxShadow,borderRadius:cs.borderRadius});
       g2.classList.add('mo-g'); n.classList.add('mo-on'); g2.appendChild(i); let done=false; i._end=()=>{ if(done) return; done=true; i.remove(); n.classList.remove('mo-on'); void n.offsetWidth; n.style.transition=''; };
       const an=i.animate([{transform:`translate(${from.left-to.left}px,${from.top-to.top}px)`,width:from.width+'px'},{transform:'none',width:to.width+'px'}],{duration:220,easing:E}); an.onfinish=an.oncancel=i._end; setTimeout(i._end,400); }); },true);
-  return {flip,appear,slide,nums,count,off,run}; })();
+  /* ---- part 2 (Danny 2026-12-22, second video) ---- */
+  const burst=b=>{ if(!b||off()) return; const q=b.getBoundingClientRect(), x=q.left+q.width/2, y=q.top+q.height/2, C=['#4CB97C','#F5B700','#3D6BE0']; for(let i=0;i<10;i++){ const d=document.createElement('i'), a=i/10*Math.PI*2+.3, R=1+(i%2)*.35; d.className='mo-p'; d.style.cssText=`left:${x}px;top:${y}px;background:${C[i%3]}`; document.body.appendChild(d);
+      const an=d.animate([{transform:`translate(${Math.cos(a)*q.width*.35}px,${Math.sin(a)*q.height*.35}px)`,opacity:1},{transform:`translate(${Math.cos(a)*(q.width*.5+18)*R}px,${Math.sin(a)*(q.height*.5+18)*R}px) scale(.3)`,opacity:0}],{duration:420,easing:'cubic-bezier(.1,.7,.3,1)'}); an.onfinish=an.oncancel=()=>d.remove(); } };
+  document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-s="done"],[data-ss][data-v="done"]'); if(b&&!b.disabled&&b.getAttribute('aria-pressed')!=='true') burst(b); },true);
+  /* hold to delete, for what cannot be brought back. A keyboard or screen-reader click still goes through 「再按一次」 */
+  const HOLD='#fDel,#fDel2,[data-purge],#xtBudClr,#xvDel,#xtFDel,#lbPinDel,#ebMDel', MS=1000; let H=null, eat=null;
+  const drop=()=>{ if(!H) return; clearTimeout(H.t); const f=H.f, w=f.getBoundingClientRect().width/(H.b.offsetWidth||1); f.getAnimations().forEach(a=>a.cancel()); const a=f.animate([{transform:`scaleX(${w})`},{transform:'scaleX(0)'}],{duration:160,easing:E}); a.onfinish=a.oncancel=()=>f.remove(); H=null; };
+  document.addEventListener('pointerdown',e=>{ eat=null; const b=e.target.closest&&e.target.closest(HOLD); if(!b||b.disabled||e.button) return; drop(); b.classList.add('holdb'); const f=document.createElement('span'); f.className='hf'; b.appendChild(f); eat=b;
+    f.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:MS,easing:'linear',fill:'forwards'}); H={b,f,x:e.clientX,y:e.clientY,t:setTimeout(()=>{ if(!H||!b.isConnected) return; f.remove(); H=null; b.dataset.arm='1'; b.classList.add('armed'); eat=null; b._held=1; b.click(); eat=b; },MS)}; });
+  document.addEventListener('pointermove',e=>{ if(H&&Math.hypot(e.clientX-H.x,e.clientY-H.y)>24) drop(); });
+  ['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,()=>{ if(H){ drop(); if(t==='pointerup') toast('要按住 1 秒才會刪除'); } }));
+  document.addEventListener('contextmenu',e=>{ if(e.target.closest&&e.target.closest(HOLD)&&eat) e.preventDefault(); });
+  document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest(HOLD); if(b&&eat===b&&e.detail>0){ e.preventDefault(); e.stopImmediatePropagation(); } if(e.detail>0) eat=null; },true);
+  /* swipe left on a 工作事項 or a 未來預定工項: the row follows the finger, 刪除 shows up behind it, past the mark it goes (and 復原 brings it back) */
+  let W=null, W0=0; const GO=96;
+  document.addEventListener('pointerdown',e=>{ W=null; if(e.pointerType==='mouse'||!e.isPrimary) return; const row=e.target.closest&&e.target.closest('.trow,.fpi'), del=row&&row.querySelector('.x,.fpx'); if(!del||e.target===document.activeElement||e.target.closest('select')) return; W={row,del,x:e.clientX,y:e.clientY,id:e.pointerId,on:false,d:0}; });
+  document.addEventListener('pointermove',e=>{ if(!W||e.pointerId!==W.id) return; const dx=e.clientX-W.x, dy=e.clientY-W.y; if(!W.on){ if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)||dx>14){ W=null; return; } if(dx>-12||Math.abs(dx)<Math.abs(dy)*1.4) return; W.on=true; W.x=e.clientX; if(W.row._mo) W.row._mo.cancel(); W.row.parentElement.classList.add('sw-box'); W.row.classList.add('sw'); if(document.activeElement&&W.row.contains(document.activeElement)) document.activeElement.blur(); return; }
+    W.d=Math.min(0,dx); const far=-W.d>GO; W.row.style.transform=`translateX(${W.d}px)`; if(far!==W.row.classList.contains('go')) W.row.classList.toggle('go',far); });
+  const endSw=ok=>{ const w=W; W=null; if(!w||!w.on) return; W0=performance.now(); const row=w.row, d=w.d, clean=()=>{ row.classList.remove('sw','go'); if(row.parentElement) row.parentElement.classList.remove('sw-box'); }; row.style.transform='';
+    if(ok&&-d>GO){ if(off()){ clean(); w.del.click(); return; } const a=run(row,[{transform:`translateX(${d}px)`},{transform:`translateX(${-row.offsetWidth-30}px)`}],140,{fill:'forwards',easing:'ease-in'}); let once=false; const fin=()=>{ if(once) return; once=true; const box=row.parentElement; w.del.click(); if(row._mo) row._mo.cancel(); a.cancel(); clean(); if(box) box.classList.remove('sw-box'); }; a.onfinish=fin; setTimeout(fin,260); }
+    else if(off()) clean(); else { const a=run(row,[{transform:`translateX(${d}px)`},{transform:'none'}],200); a.onfinish=a.oncancel=()=>{ if(row._mo===a) row._mo=null; if(!W||W.row!==row) clean(); }; } };
+  document.addEventListener('pointerup',e=>{ if(W&&e.pointerId===W.id) endSw(true); }); document.addEventListener('pointercancel',e=>{ if(W&&e.pointerId===W.id) endSw(false); });
+  document.addEventListener('click',e=>{ if(e.detail>0&&performance.now()-W0<350&&e.target.closest&&e.target.closest('.trow,.fpi')){ e.preventDefault(); e.stopPropagation(); } },true);
+  /* 今日 after loading: the grey shapes fade into the real thing */
+  const reveal=el=>{ if(off()||!el) return; [...el.children].forEach(c=>{ if(c.getBoundingClientRect().top<innerHeight) run(c,[{opacity:.15},{opacity:1}],260,{easing:'ease-out'}); }); };
+  /* 工程階段: what moved on since 今日 was last looked at */
+  const ST={}; const stages=el=>{ if(!el||el.hidden||!SITE) return; const k=CUR, now={}, was=ST[k]; (SITE.stages||[]).forEach(x=>now[x.id]=x.status); ST[k]=now; if(!was||off()) return; const L=el.querySelectorAll('#stages .stg'), rank={upcoming:0,doing:1,done:2}; (SITE.stages||[]).forEach((x,i)=>{ if(L[i]&&was[x.id]&&rank[x.status]>rank[was[x.id]]) L[i].classList.add('just'); }); };
+  /* 外觀 */
+  const theme=(v,b)=>{ const set=()=>{ try{ v?localStorage.setItem('bp-theme',v):localStorage.removeItem('bp-theme'); }catch(e){} window.bpTheme(v); $$('#thSeg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.th===v)); }; if(off()||!document.startViewTransition||!b){ set(); return; }
+    const q=b.getBoundingClientRect(), x=q.left+q.width/2, y=q.top+q.height/2, R=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y)), t=document.startViewTransition(set); t.ready.then(()=>document.documentElement.animate({clipPath:[`circle(0px at ${x}px ${y}px)`,`circle(${R}px at ${x}px ${y}px)`]},{duration:380,easing:'ease-out',pseudoElement:'::view-transition-new(root)'})).catch(()=>{}); };
+  return {flip,appear,slide,nums,count,off,run,burst,reveal,stages,theme}; })();
 // more names offered when adding a 工種／機具; the 工地動畫 has an action or a shape for each of them
 const TRADES_MORE=['測量工','土方工','基樁工','連續壁工','擋土支撐工','鷹架工','鋼構工','電焊工','鐵工','混凝土工','泥作工','砌磚工','磁磚工','石材工','地坪工','防水工','油漆工','噴塗工','木作工','輕隔間工','天花板工','門窗工','玻璃工','帷幕牆工','電工','弱電工','消防工','空調工','電梯工','打石工','拆除工','植筋工','植栽工','清潔工','交通指揮','監造','品管','安衛人員'];
 const MACH_MORE=['高空作業車','壓路機','推土機','鑽掘機','打樁機','發電機','空壓機','抽水機','塔吊','砂石車'];
@@ -2277,9 +2334,9 @@ function renderSiteSheet(){
   $$('#ssList [data-site]').forEach(b=>b.onclick=()=>{ $('#siteSheet').hidden=true; if(b.dataset.site!==CUR){ switchSite(b.dataset.site); toast('已切換到「'+(SITE&&SITE.name||'')+'」'); } });
   const del=deletedIds();
   if(del.length&&CAN_WRITE){ $('#ssList').insertAdjacentHTML('beforeend',`<li class="trash"><span class="lbl">最近刪除</span><p class="note">刪除的工地會先放在這裡，日報都還在，可以復原。</p>
-    ${del.map(id=>{ const st=SITES[id]; return `<div class="trashrow"><span style="min-width:0;flex:1"><b>${esc(st.name||'未命名工地')}</b><br><span class="note">${esc(fmtK(String(st.deleted).slice(0,10)))} 刪除</span></span><button type="button" class="btn" data-restore="${esc(id)}">復原</button><button type="button" class="btn purge" data-purge="${esc(id)}">永久刪除</button></div>`; }).join('')}</li>`);
+    ${del.map(id=>{ const st=SITES[id]; return `<div class="trashrow"><span style="min-width:0;flex:1"><b>${esc(st.name||'未命名工地')}</b><br><span class="note">${esc(fmtK(String(st.deleted).slice(0,10)))} 刪除</span></span><button type="button" class="btn" data-restore="${esc(id)}">復原</button><button type="button" class="btn purge" data-purge="${esc(id)}">按住永久刪除</button></div>`; }).join('')}</li>`);
     $$('#ssList [data-restore]').forEach(b=>b.onclick=()=>{ $('#siteSheet').hidden=true; restoreSite(b.dataset.restore); });
-    $$('#ssList [data-purge]').forEach(b=>b.onclick=()=>{ if(!b.classList.contains('armed')){ b.classList.add('armed'); b.textContent='確定？無法復原'; setTimeout(()=>{ if(b.isConnected){ b.classList.remove('armed'); b.textContent='永久刪除'; } },4000); return; } b.disabled=true; b.textContent='刪除中…'; purgeSite(b.dataset.purge); }); }
+    $$('#ssList [data-purge]').forEach(b=>b.onclick=()=>{ if(!b.classList.contains('armed')){ b.classList.add('armed'); b.textContent='確定？無法復原'; setTimeout(()=>{ if(b.isConnected){ b.classList.remove('armed'); b.textContent='按住永久刪除'; } },4000); return; } b.disabled=true; b.textContent='刪除中…'; purgeSite(b.dataset.purge); }); }
   const nw=$('#ssNew');
   nw.innerHTML=CAN_WRITE?`<div class="newsite"><span class="lbl">新增工地</span>
     <div class="field"><label for="nsName">工地名稱</label><input type="text" id="nsName" placeholder="例如：○○路廠房新建工程"></div>
@@ -2373,7 +2430,7 @@ function renderAll(force){
 function settingsFocused(){ const a=document.activeElement; return a && ($('#p-settings').contains(a)||$('#p-tools').contains(a)) && /INPUT|TEXTAREA|SELECT/.test(a.tagName); }
 
 /* ============ TODAY ============ */
-function renderToday(){ const el=$('#p-today'), was=MO.nums(el); renderTodayNow(); MO.count(el,was); }
+function renderToday(){ const el=$('#p-today'), was=MO.nums(el), sk=!!el.querySelector('.skl'); renderTodayNow(); MO.count(el,was); MO.stages(el); if(sk&&!el.querySelector('.skl')) MO.reveal(el); }
 /* change the day on 今日: the page slides the way time goes */
 function dayGo(k){ const dir=k>selDate?1:k<selDate?-1:0; selDate=k; zoneSel=null; renderToday(); MO.slide($('#p-today'),dir); }
 function renderTodayNow(){
@@ -2596,9 +2653,9 @@ function islEditMode(on,quiet){ ISL.edit=!!on&&CAN_WRITE; if(ISL.edit) document.
 function islEditBar(){ const bar=$('#islEditBar'); if(!bar||!ISL.edit) return;
   const mv=ISL.machSel&&SIM.st&&SIM.st.vehicles.find(v=>v.key===ISL.machSel);
   if(mv){ const grp=machGroup(mv).length>1, mov=machMovable(mv)||grp;
-    bar.innerHTML=`<span class="eb-tip">${esc(mv.mk)}${mv.vendor?`<small>（${esc(mv.vendor)}）</small>`:''}<br><small>${grp?'拖曳：一起作業的機具整組移動':mov?'拖曳移動位置':'行駛中，不能拖曳'}</small></span>${mov&&!grp?`<button type="button" class="eb-back" id="ebTurn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>轉向</button>`:''}<button type="button" class="eb-del" id="ebMDel">刪除</button><button type="button" class="eb-ok" id="ebDone">完成</button>`;
+    bar.innerHTML=`<span class="eb-tip">${esc(mv.mk)}${mv.vendor?`<small>（${esc(mv.vendor)}）</small>`:''}<br><small>${grp?'拖曳：一起作業的機具整組移動':mov?'拖曳移動位置':'行駛中，不能拖曳'}</small></span>${mov&&!grp?`<button type="button" class="eb-back" id="ebTurn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>轉向</button>`:''}<button type="button" class="eb-del" id="ebMDel">按住刪除</button><button type="button" class="eb-ok" id="ebDone">完成</button>`;
     const tn=$('#ebTurn'); if(tn) tn.onclick=()=>{ machSetAng(mv,machAng(mv)+Math.PI/2); machSave(mv); if(SIM.paused) simDraw(); };
-    $('#ebMDel').onclick=e=>{ const b=e.currentTarget; if(b.dataset.arm!=='1'){ b.dataset.arm='1'; b.textContent='再按一次'; setTimeout(()=>{ if(b.isConnected){ b.dataset.arm=''; b.textContent='刪除'; } },3000); return; } islMachDelete(mv); };
+    $('#ebMDel').onclick=e=>{ const b=e.currentTarget; if(b.dataset.arm!=='1'){ b.dataset.arm='1'; b.textContent='再按一次'; setTimeout(()=>{ if(b.isConnected){ b.dataset.arm=''; b.textContent='按住刪除'; } },3000); return; } islMachDelete(mv); };
     $('#ebDone').onclick=()=>{ ISL.machSel=null; islEditBar(); if(SIM.paused) simDraw(); }; return; }
   const it=ISL.soilSel&&(SITE.soil||[]).find(x=>x.id===ISL.soilSel);
   if(it){ bar.innerHTML=`<span class="eb-l">土方</span><span class="eb-seg">${[['s','小'],['m','中'],['l','大']].map(([k,l])=>`<button type="button" data-ss="${k}" aria-pressed="${(it.s||'m')===k}">${l}</button>`).join('')}</span><button type="button" class="eb-del" id="ebDel">刪除</button><button type="button" class="eb-ok" id="ebDone">完成</button>`;
@@ -2930,10 +2987,10 @@ function renderReport(fresh){
     <div class="nadd"><input type="text" id="fNextIn" placeholder="＋ 明日工作，例如：一區 地樑模板組立" aria-label="新增明日工作" enterkeyhint="done">
       <select id="fNextTw" aria-label="負責工種">${twOpts({trade:''})}</select>
       <button type="button" class="btn" id="fNextAdd">加入</button></div>`)}
-  ${exists?`<div class="rep-del"><button type="button" class="btn danger" id="fDel2">刪除這份日報</button></div>`:''}
+  ${exists?`<div class="rep-del"><button type="button" class="btn danger" id="fDel2">按住刪除這份日報</button></div>`:''}
   <div class="sticky-save actions" id="fSaveBar" ${saveBarOn(exists)?'':'hidden'}>
     <button class="btn primary grow" id="fSave">儲存日報</button>
-    ${exists?`<button class="btn danger" id="fDel">刪除</button>`:''}
+    ${exists?`<button class="btn danger" id="fDel">按住刪除</button>`:''}
   </div>`;
   wireReport(); XT.wire(); wireFolds(); updateFoldStatus();
 }
@@ -3375,14 +3432,18 @@ function fpWire(){
     FPD={date:FPD.date,text:'',trade:'',open:true}; const pr=saveSite(); if(pr&&pr.then) pr.then(()=>renderToday()); renderToday(); };
   const ad=q('#fpAdd'); if(ad) ad.onclick=add;
   const tx=q('#fpText'); if(tx) tx.onkeydown=e=>{ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); add(); } };
-  c.querySelectorAll('[data-fpdel]').forEach(b=>b.onclick=()=>{ const x=fpAll().find(v=>v.id===b.dataset.fpdel); if(!x) return; if(!confirm('刪除「'+x.text+'」？')) return; SITE.plans=fpAll().filter(v=>v.id!==x.id); const pr=saveSite(); if(pr&&pr.then) pr.then(()=>renderToday()); renderToday(); });
+  c.querySelectorAll('[data-fpdel]').forEach(b=>b.onclick=()=>{ const x=fpAll().find(v=>v.id===b.dataset.fpdel); if(!x) return; const at=fpAll().indexOf(x), site=CUR, L=()=>[...$$('#fpCard .fpi')], key=v=>{ const d=v.querySelector('[data-fpdel]'); return d&&d.dataset.fpdel; }; const put=()=>{ const pr=saveSite(); if(pr&&pr.then) pr.then(()=>renderToday()); };
+    SITE.plans=fpAll().filter(v=>v.id!==x.id); MO.flip(L,()=>{ put(); renderToday(); },key); MO.appear($('#fpCard .empty'));
+    toast('已刪除「'+(x.text.length>10?x.text.slice(0,10)+'…':x.text)+'」',()=>{ if(CUR!==site||fpAll().some(v=>v.id===x.id)) return; const a=fpAll().slice(); a.splice(Math.min(at,a.length),0,x); SITE.plans=a; MO.flip(L,()=>{ put(); renderToday(); },key); MO.appear(L().find(v=>key(v)===x.id)); }); });
 }
 /*FP-END*/
 
 /* ============ SETTINGS ============ */
 let zoneDrawMode=false;
 const LEGAL=`<div class="legal">築跡 Buildprint<br>© ${new Date().getFullYear()} 綠建築建設股份有限公司（統一編號 27262511）　版權所有<br>本軟體僅供授權使用者使用。未經綠建築建設股份有限公司書面同意，不得複製、修改、散布、轉售或進行逆向工程。</div>`;
-function renderSettings(){ _renderSettings(); const el=$('#p-settings'); if(!el) return; if(!el.querySelector('.legal')) el.insertAdjacentHTML('beforeend',LEGAL); if(WEB&&WEB.accountCard&&!el.querySelector('#bpAcct')){ el.insertAdjacentHTML('afterbegin',WEB.accountCard()); WEB.wireAccount(); } }
+function renderSettings(){ _renderSettings(); const el=$('#p-settings'); if(!el) return; if(!el.querySelector('#thSeg')&&el.firstElementChild){ let v=''; try{ v=localStorage.getItem('bp-theme')||''; }catch(e){}
+  (el.querySelector('.card.form')||el.lastElementChild).insertAdjacentHTML('afterend',`<div class="card form" id="thCard"><h2>外觀</h2><div class="seg" id="thSeg">${[['','自動'],['light','淺色'],['dark','深色']].map(([k,t])=>`<button type="button" data-th="${k}" aria-pressed="${k===v}">${t}</button>`).join('')}</div><p class="note">太陽下看不清楚時選「淺色」。自動會跟著手機設定。只改這台裝置。</p></div>`);
+  el.querySelectorAll('#thSeg button').forEach(b=>b.onclick=()=>MO.theme(b.dataset.th,b)); } if(!el.querySelector('.legal')) el.insertAdjacentHTML('beforeend',LEGAL); if(WEB&&WEB.accountCard&&!el.querySelector('#bpAcct')){ el.insertAdjacentHTML('afterbegin',WEB.accountCard()); WEB.wireAccount(); } }
 function _renderSettings(){
   const el=$('#p-settings');
   if(MODE==='loading') return;
@@ -3447,7 +3508,7 @@ function _renderSettings(){
   </div>`}
   ${exportCardHTML()}
   ${moveCardHTML()}
-  ${ro?'':`<div class="card dangerzone"><h2>刪除這個工地</h2><p class="note">刪除後工地會先移到工地清單裡的「最近刪除」，日報都還在，隨時可以復原。要完全清掉，再到「最近刪除」按「永久刪除」。</p><div class="actions"><button class="btn" id="sDelSite" type="button">刪除「${esc(SITE.name||'')}」</button></div></div>`}`;
+  ${ro?'':`<div class="card dangerzone"><h2>刪除這個工地</h2><p class="note">刪除後工地會先移到工地清單裡的「最近刪除」，日報都還在，隨時可以復原。要完全清掉，再到「最近刪除」按住「永久刪除」。</p><div class="actions"><button class="btn" id="sDelSite" type="button">刪除「${esc(SITE.name||'')}」</button></div></div>`}`;
   wireExport(); wireMove(); if(WEB) WEB.wireMembers(); wireFloorsDrawings(ro);
   if(ro) return;
   { const setLoc=L=>{ if(L) SITE.loc=L; else delete SITE.loc; WX.at=0; const n=$('#sLocNote'); if(n) n.textContent=L?'已設定：'+L.name+'。正在取得天氣…':wxNoteText(); saveSite().then(()=>{ toast(L?'已設定工地地點：'+L.name:'已清除工地地點'); wxLoad(true); }); };
@@ -3467,7 +3528,7 @@ function _renderSettings(){
   const pin=$('#sPlanIn'); if(pin) pin.onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) uploadPlan(f); };
   const po=$('#peOpen'); if(po) po.onclick=openPlanEditor;
   el.querySelectorAll('[data-zn]').forEach(i=>i.onchange=()=>{ const z=SITE.zones.find(z=>z.id===i.dataset.zn); if(z){ z.name=i.value.trim()||z.name; saveSite(); } });
-  el.querySelectorAll('[data-zdel]').forEach(b=>b.onclick=()=>{ SITE.zones=SITE.zones.filter(z=>z.id!==b.dataset.zdel); saveSite(); renderSettings(); });
+  el.querySelectorAll('[data-zdel]').forEach(b=>b.onclick=()=>{ const site=CUR, i=SITE.zones.findIndex(z=>z.id===b.dataset.zdel), x=SITE.zones[i]; if(!x) return; SITE.zones=SITE.zones.filter(z=>z!==x); saveSite(); renderSettings(); toast('已刪除區域「'+x.name+'」',()=>{ if(CUR!==site||SITE.zones.some(z=>z.id===x.id)) return; SITE.zones.splice(Math.min(i,SITE.zones.length),0,x); saveSite(); renderSettings(); }); });
   el.querySelectorAll('[data-sn]').forEach(i=>i.onchange=()=>{ const s=SITE.stages.find(s=>s.id===i.dataset.sn); if(s){ s.name=i.value.trim()||s.name; saveSite(); } });
   el.querySelectorAll('[data-ss]').forEach(b=>b.onclick=()=>{ const s=SITE.stages.find(s=>s.id===b.dataset.ss); if(!s) return; const v=b.dataset.v; if(s.status===v) return;
     // remember when each stage started and finished, so past days in 工地動畫 show the building as it was
@@ -3476,7 +3537,7 @@ function _renderSettings(){
   el.querySelectorAll('[data-sdt]').forEach(i=>i.onchange=()=>{ const s=SITE.stages.find(s=>s.id===i.dataset.sdt); if(!s) return; if(i.value) s[i.dataset.k]=i.value; else delete s[i.dataset.k]; const c=i.closest('.sdc'); if(c){ c.classList.toggle('empty',!i.value); const b=c.querySelector('b'); if(b) b.textContent=sdFmt(i.value); } saveSite(); });
   el.querySelectorAll('[data-sup]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.sup; if(i<1) return; const a=SITE.stages; [a[i-1],a[i]]=[a[i],a[i-1]]; saveSite(); renderSettings(); });
   el.querySelectorAll('[data-sdown]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.sdown, a=SITE.stages; if(i>=a.length-1) return; [a[i],a[i+1]]=[a[i+1],a[i]]; saveSite(); renderSettings(); });
-  el.querySelectorAll('[data-sdel]').forEach(b=>b.onclick=()=>{ SITE.stages=SITE.stages.filter(s=>s.id!==b.dataset.sdel); saveSite(); renderSettings(); });
+  el.querySelectorAll('[data-sdel]').forEach(b=>b.onclick=()=>{ const site=CUR, i=SITE.stages.findIndex(s=>s.id===b.dataset.sdel), x=SITE.stages[i]; if(!x) return; SITE.stages=SITE.stages.filter(s=>s!==x); saveSite(); renderSettings(); toast('已刪除階段「'+x.name+'」',()=>{ if(CUR!==site||SITE.stages.some(s=>s.id===x.id)) return; SITE.stages.splice(Math.min(i,SITE.stages.length),0,x); saveSite(); renderSettings(); }); });
   el.querySelectorAll('[data-gs]').forEach(b=>b.onclick=()=>{ SITE.gate={side:b.dataset.gs,pos:+$('#gPos').value||0.7}; saveSite(); renderSettings(); toast('出入口已改到'+b.textContent); });
   if($('#gPos')) $('#gPos').onchange=e=>{ SITE.gate={side:(SITE.gate&&SITE.gate.side)||'right',pos:+e.target.value}; saveSite(); };
   { const b=$('#sDelSite'); if(b) b.onclick=()=>{ if(!b.classList.contains('armed')){ b.classList.add('armed'); b.textContent='再按一次確定刪除'; setTimeout(()=>{ if(b.isConnected){ b.classList.remove('armed'); b.textContent='刪除「'+(SITE.name||'')+'」'; } },5000); return; } b.disabled=true; deleteSite(); }; }
@@ -6686,7 +6747,7 @@ function lbPinBar(){ const bar=$('#lbPinBar'); if(!bar) return; const L=LBD?(SIT
         LBP={mode:'view',at:null,sel:pin.id,blob:null}; lbPinBar(); lbPinsDraw(); toast('已釘在圖面上'); }
       catch(err){ console.error(err); b.disabled=false; msg.textContent=assetErr(err)||'儲存失敗，請再試一次'; } };
     return; }
-  if(LBP.mode==='view'){ const p=L.find(x=>x.id===LBP.sel); if(p){ const i=L.indexOf(p); bar.hidden=false; bar.innerHTML=`${p.photo?`<img src="${esc(imgSrc(p.photo))}" alt="${esc(p.note||'現場照片')}">`:''}<div><b>${i+1}．${esc(p.note||'（沒有說明）')}</b></div><div class="mu">${fmtShort(p.date)}${p.by?' · '+esc(p.by):''}</div><div class="row">${i>0?'<button type="button" id="lbPinPrev">上一張</button>':''}${i<L.length-1?'<button type="button" id="lbPinNext">下一張</button>':''}${CAN_WRITE?'<button type="button" id="lbPinDel">刪除</button>':''}<button type="button" id="lbPinX">收起</button></div>`;
+  if(LBP.mode==='view'){ const p=L.find(x=>x.id===LBP.sel); if(p){ const i=L.indexOf(p); bar.hidden=false; bar.innerHTML=`${p.photo?`<img src="${esc(imgSrc(p.photo))}" alt="${esc(p.note||'現場照片')}">`:''}<div><b>${i+1}．${esc(p.note||'（沒有說明）')}</b></div><div class="mu">${fmtShort(p.date)}${p.by?' · '+esc(p.by):''}</div><div class="row">${i>0?'<button type="button" id="lbPinPrev">上一張</button>':''}${i<L.length-1?'<button type="button" id="lbPinNext">下一張</button>':''}${CAN_WRITE?'<button type="button" id="lbPinDel">按住刪除</button>':''}<button type="button" id="lbPinX">收起</button></div>`;
       const go=k=>{ LBP.sel=L[i+k].id; lbPinBar(); lbPinsDraw(); const pb=$('#lbPins .sel'); if(pb&&pb.scrollIntoView) pb.scrollIntoView({block:'center',inline:'center'}); };
       const pv=$('#lbPinPrev'); if(pv) pv.onclick=()=>go(-1); const nx=$('#lbPinNext'); if(nx) nx.onclick=()=>go(1);
       $('#lbPinX').onclick=()=>{ LBP.mode=null; LBP.sel=null; lbPinBar(); lbPinsDraw(); };
@@ -6889,7 +6950,7 @@ const XT=(()=>{
       ${I.length?`<p><b>${I.length}</b> 個工項${m==='amt'?`，合計 <b>${money(T)}</b>`:m==='w'?'，依權重計算':'，沒有單價和權重，每項比重相同'}；${nd} 項有預定日期。</p>
         <ul class="xt-bl">${I.slice(0,200).map(it=>`<li data-id="${e(it.id)}"><div class="n">${it.no?`<small class="muted">${e(it.no)}</small> `:''}<b>${e(it.name)}</b><span class="muted">${fmtN(num(it.qty))} ${e(it.unit||'')} · 比重 ${(W[it.id]*100).toFixed(1)}%</span></div><label><span>預定開始</span><input type="date" class="xps" value="${it.ps||''}" ${CAN_WRITE?'':'disabled'}></label><label><span>預定完成</span><input type="date" class="xpe" value="${it.pe||''}" ${CAN_WRITE?'':'disabled'}></label></li>`).join('')}</ul>${I.length>200?`<p class="note">只列出前 200 項；其餘工項的日期請在 Excel 改好再匯入。</p>`:''}`:''}
       ${CAN_WRITE?`<div class="field"><label for="xtBudIn">貼上預算表</label><textarea id="xtBudIn" rows="4" placeholder="${e(BUD_EX)}"></textarea></div>
-      <div class="actions"><button class="btn primary" type="button" id="xtBudGo">匯入</button><label class="btn"><input type="file" accept=".csv,.tsv,.txt,text/csv" id="xtBudFile" hidden>選 CSV 檔</label>${I.length?`<button class="btn danger" type="button" id="xtBudClr">清除預算表</button>`:''}<span class="note" id="xtBudMsg"></span></div>
+      <div class="actions"><button class="btn primary" type="button" id="xtBudGo">匯入</button><label class="btn"><input type="file" accept=".csv,.tsv,.txt,text/csv" id="xtBudFile" hidden>選 CSV 檔</label>${I.length?`<button class="btn danger" type="button" id="xtBudClr">按住清除預算表</button>`:''}<span class="note" id="xtBudMsg"></span></div>
       <p class="note">重新匯入時，名稱相同的工項會保留已填的進度和預定日期。</p>`:''}</div>`; }
   function mountSettings(){ const el=$('#p-settings'); if(!el||!SITE||!CUR&&MODE!=='local') return; const old=$('#xtBud'); if(old) old.remove();
     const xp=$('#xpCard'); if(xp) xp.insertAdjacentHTML('beforebegin',budgetCard()); else { const lg=el.querySelector('.legal'); if(lg) lg.insertAdjacentHTML('beforebegin',budgetCard()); else el.insertAdjacentHTML('beforeend',budgetCard()); }
@@ -6901,7 +6962,7 @@ const XT=(()=>{
     const run=text=>{ const L=parseBudget(text||''); if(!L.length){ msg.textContent='讀不到工項：請連標題列一起貼上（要有「工項名稱」和「單位」或「數量」欄）。'; return; } SITE.budget=L; saveSite(); toast(`已匯入 ${L.length} 個工項`); mountSettings(); };
     go.onclick=()=>run($('#xtBudIn').value);
     $('#xtBudFile').onchange=ev=>{ const f=ev.target.files[0]; if(!f) return; if(f.size>5e6){ msg.textContent='檔案太大（上限 5 MB），請確認選的是預算表的 CSV。'; return; } const rd=new FileReader(); rd.onload=()=>run(String(rd.result)); rd.readAsText(f); };
-    const clr=$('#xtBudClr'); if(clr) clr.onclick=()=>{ if(clr.dataset.arm!=='1'){ clr.dataset.arm='1'; clr.textContent='再按一次確認清除'; setTimeout(()=>{ if(clr.isConnected){ clr.dataset.arm=''; clr.textContent='清除預算表'; } },4000); return; } SITE.budget=[]; saveSite(); toast('已清除預算表（日報裡填過的進度還在）'); mountSettings(); };
+    const clr=$('#xtBudClr'); if(clr) clr.onclick=()=>{ if(clr.dataset.arm!=='1'){ clr.dataset.arm='1'; clr.textContent='再按一次確認清除'; setTimeout(()=>{ if(clr.isConnected){ clr.dataset.arm=''; clr.textContent='按住清除預算表'; } },4000); return; } SITE.budget=[]; saveSite(); toast('已清除預算表（日報裡填過的進度還在）'); mountSettings(); };
   }
 
   /* ---------- 補登日報：匯入一個 JSON 檔，只加還沒有日報的日子 ---------- */
@@ -7039,7 +7100,7 @@ const XT=(()=>{
         <div class="q"><label>累計至本期<input type="number" inputmode="decimal" step="any" min="0" data-vq="${r.it.id}" value="${r3(r.c1)}"></label><span class="o" data-vo="${r.it.id}">本期 ${fmtN(r.d)}・${money(r.ad)}</span></div></li>`).join('')}</ul>
       <div class="xv-sum" id="xvSum"></div>
       <div class="field"><label for="xvNote">備註</label><input type="text" id="xvNote" value="${e(v.note||'')}"></div>
-      <div class="actions"><button class="btn primary" type="button" id="xvSave">儲存</button><button class="btn" type="button" id="xvPdf">儲存並匯出 PDF</button><button class="btn" type="button" id="xvCancel">取消</button>${isOld?`<button class="btn danger" type="button" id="xvDel">刪除</button>`:''}</div></div>`; }
+      <div class="actions"><button class="btn primary" type="button" id="xvSave">儲存</button><button class="btn" type="button" id="xvPdf">儲存並匯出 PDF</button><button class="btn" type="button" id="xvCancel">取消</button>${isOld?`<button class="btn danger" type="button" id="xvDel">按住刪除</button>`:''}</div></div>`; }
   const valSumHTML=S=>`<div><span>本期估驗金額</span><b>${money(S.cur)}</b></div><div><span>保留款（${r1(S.ret*100)}%）</span><b>−${money(S.keep)}</b></div><div class="t"><span>本期應付金額</span><b>${money(S.pay)}</b></div><div><span>累計估驗金額</span><b>${money(S.cum)}（${S.T>0?pct(S.cum/S.T):'—'}）</b></div><div><span>契約總價</span><b>${money(S.T)}</b></div>`;
   function valBlocks(v){ const S=valSum(v), B=[], no=valNo(v), pv=valPrev(v);
     B.push(`<h1>${e(SITE.name||'')} 工程估驗計價單</h1><div class="by">${e(SITE.company||'')}${SITE.company?' · ':''}第 ${no} 期 · 估驗日期 ${v.date.replace(/-/g,'/')} · 匯出日期 ${TODAY}</div>`);
@@ -7083,7 +7144,7 @@ const XT=(()=>{
       <p class="note" id="xtFormMsg" aria-live="polite"></p></div>`; }
   function editorHTML(x){ const T=FORMS[x.type]; return `<div class="xt-ed"><h3 class="xt-h3">${T.name}</h3><div class="field"><label for="xtF_date">日期</label><input type="date" id="xtF_date" value="${x.date}"></div>
       ${T.f.map(([k,l,t,o])=>`<div class="field"><label for="xtF_${k}">${l}</label>${t==='ta'?`<textarea id="xtF_${k}" rows="3">${e((x.f||{})[k]||'')}</textarea>`:t==='sel'?`<select id="xtF_${k}">${o.map(v=>`<option${(x.f||{})[k]===v?' selected':''}>${v}</option>`).join('')}</select>`:`<input type="${t==='date'?'date':'text'}" id="xtF_${k}" value="${e((x.f||{})[k]||'')}">`}</div>`).join('')}
-      <div class="actions"><button class="btn primary" type="button" id="xtFSave">儲存</button><button class="btn" type="button" id="xtFPdf">儲存並匯出 PDF</button><button class="btn" type="button" id="xtFCancel">取消</button>${(SITE.forms||[]).some(v=>v.id===x.id)?`<button class="btn danger" type="button" id="xtFDel">刪除</button>`:''}</div></div>`; }
+      <div class="actions"><button class="btn primary" type="button" id="xtFSave">儲存</button><button class="btn" type="button" id="xtFPdf">儲存並匯出 PDF</button><button class="btn" type="button" id="xtFCancel">取消</button>${(SITE.forms||[]).some(v=>v.id===x.id)?`<button class="btn danger" type="button" id="xtFDel">按住刪除</button>`:''}</div></div>`; }
   async function formPdf(x,msg){ msg.innerHTML='<span class="spin"></span> 正在產生 PDF…'; try{ const blob=await blocksPdf(formBlocks(x)); await deliver(blob,`${SITE.name||'工地'}_${FORMS[x.type].name}_${x.date.replace(/-/g,'')}.pdf`,msg,`已產生${FORMS[x.type].name}。`); }catch(err){ console.error(err); msg.textContent='產生 PDF 失敗：'+(err&&err.message||err); } }
   function mountHistory(){ const el=$('#p-history'); if(!el||!SITE) return; const old=$('#xtForms'); if(old) old.remove(); el.insertAdjacentHTML('afterbegin',formsCard());
     const msg=$('#xtRepMsg'), fm=$('#xtFormMsg'); $('#xtWk').onclick=ev=>quickReport('week',ev.currentTarget,msg); document.querySelectorAll('[data-wkr]').forEach(i=>i.onchange=()=>{ const r=wkRange(); if(!i.value){ i.value=r[i.dataset.wkr]; return; } r[i.dataset.wkr]=i.value; if(r.from>r.to){ const o=i.dataset.wkr==='from'?'to':'from'; r[o]=i.value; } document.querySelectorAll('[data-wkr]').forEach(j=>{ j.value=r[j.dataset.wkr]; const b=j.closest('.sdc').querySelector('b'); if(b) b.textContent=sdFmt(j.value); }); const w=$('#xtWk'); if(w) w.textContent=wkLabel(); msg.textContent=''; }); $('#xtMo').onclick=ev=>quickReport('month',ev.currentTarget,msg); { const ph=$('#xtPh'); if(ph) ph.onclick=ev=>photoReport(ev.currentTarget,msg); }
@@ -7160,6 +7221,6 @@ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closes
 init();
 })();
 </script>
-<script type="module" src="backend.js?v=7"></script>
+<script type="module" src="backend.js?v=8"></script>
 </body>
 </html>
