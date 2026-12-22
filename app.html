@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="bp-build" content="20261222113046">
+<meta name="bp-build" content="20261222121012">
 <title>築跡 Buildprint</title>
 <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0C0E12" media="(prefers-color-scheme: dark)">
@@ -821,6 +821,13 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .lightbox.zoomed img{max-width:none;max-height:none;width:100%}
 .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--panel);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:90vw}
 .toast.on{opacity:1;transform:translateX(-50%)}
+.toast.act{display:flex;align-items:center;gap:6px;padding-right:6px!important;padding-top:4px!important;padding-bottom:4px!important;white-space:nowrap}
+.toast.act.on{pointer-events:auto}
+.tundo{min-height:44px;padding:0 14px;border-radius:999px;color:#FFD24D;font-weight:700;font-size:15px}
+.mo-g{position:relative;isolation:isolate}
+.isl-views.mo-g{position:absolute}
+.mo-th{position:absolute;z-index:-1;pointer-events:none;box-sizing:border-box}
+.mo-on{background:none!important;box-shadow:none!important}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px}
 @keyframes sp{to{transform:rotate(360deg)}}
 
@@ -1757,7 +1764,39 @@ let TODAY=keyOf(new Date());
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10);
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
-function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('on'),2600); }
+function toast(msg,undo){ const t=$('#toast'); t.textContent=msg; t.classList.toggle('act',!!undo);
+  if(undo){ const b=document.createElement('button'); b.type='button'; b.className='tundo'; b.textContent='復原'; b.onclick=()=>{ clearTimeout(toast._t); t.classList.remove('on','act'); undo(); }; t.appendChild(b); }
+  { const b=$('#fSaveBar'), q=b&&!b.hidden&&b.offsetParent?b.getBoundingClientRect():null; t.style.bottom=q&&q.height&&q.top<innerHeight?(innerHeight-q.top+10)+'px':''; }   /* never on top of 儲存日報 */
+  t.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('on','act'),undo?6000:2600); }
+/* ---------------- motion (Danny 2026-12-22, from the 「Looks fine. Moves cheap.」 video) ----------------
+   Same design, only how it moves. Every move starts from where things are on screen now, so a second tap halfway through turns it round instead of waiting; nothing blocks a tap; all of it is off with 減少動態效果. */
+const MO=(()=>{ const E='cubic-bezier(.2,.8,.2,1)', off=()=>matchMedia('(prefers-reduced-motion:reduce)').matches||!Element.prototype.animate;
+  const run=(el,kf,ms,o)=>{ if(el._mo) el._mo.cancel(); const a=el.animate(kf,Object.assign({duration:ms,easing:E},o||{})); el._mo=a; a.onfinish=a.oncancel=()=>{ if(el._mo===a) el._mo=null; }; return a; };
+  /* others make room: note where the items are, change the page, slide each one from its old place. key: match items across a redraw */
+  const flip=(list,change,key)=>{ if(off()) return change(); const K=key||(x=>x), was=new Map(); list().forEach(x=>was.set(K(x),x.getBoundingClientRect().top)); const out=change(); const H=innerHeight;
+    const now=list(); now.forEach(x=>{ if(x._mo) x._mo.cancel(); }); const L=now.map(x=>[x,x.getBoundingClientRect().top]);
+    L.forEach(([x,y])=>{ const o=was.get(K(x)); if(o==null) return; let d=o-y; if(Math.abs(d)<1||(y>H&&o>H)||(y<-H&&o<-H)) return; d=Math.max(-H,Math.min(H,d)); run(x,[{transform:`translateY(${d}px)`},{transform:'none'}],220); }); return out; };
+  const appear=el=>{ if(el&&!off()) run(el,[{opacity:0,transform:'scale(.97)'},{opacity:1,transform:'none'}],200); };
+  /* 前一天 slides in from the left, 後一天 from the right */
+  const slide=(el,dir)=>{ if(!el||off()||!dir) return; [...el.children].forEach(c=>{ if(c.classList.contains('datebar')||c.getBoundingClientRect().top>innerHeight) return; run(c,[{opacity:.25,transform:`translateX(${dir*28}px)`},{opacity:1,transform:'none'}],200); }); const d=el.querySelector('.dsel'); if(d) run(d,[{opacity:.2,transform:`translateX(${dir*14}px)`},{opacity:1,transform:'none'}],200); };
+  /* numbers on 今日 count to the new value (only when they change, never on opening) */
+  const numNode=v=>{ const n=v&&v.firstChild; return n&&n.nodeType===3?n:null; }, parse=t=>{ const m=/^(\D*)([\d,]+)(.*)$/.exec(t); return m?{a:m[1],n:+m[2].replace(/,/g,''),b:m[3],c:m[2].includes(',')}:null; };
+  const nums=el=>{ const o={}; if(el&&!el.hidden) el.querySelectorAll('.tile').forEach(t=>{ const k=t.querySelector('.k'), n=numNode(t.querySelector('.v.num')), m=t.querySelector('.meter i'); if(k) o[k.textContent]={n:n&&parse(n.data),w:m&&m.getBoundingClientRect().width}; }); return o; };
+  const count=(el,was)=>{ if(!el||el.hidden||off()) return; el.querySelectorAll('.tile').forEach(t=>{ const k=t.querySelector('.k'), o=k&&was[k.textContent]; if(!o) return;
+      const n=numNode(t.querySelector('.v.num')), m=t.querySelector('.meter i'); if(m&&o.w!=null){ const w=m.getBoundingClientRect().width; if(Math.abs(w-o.w)>1) run(m,[{width:o.w+'px'},{width:w+'px'}],320); }
+      const to=n&&parse(n.data); if(!to||!o.n||to.n===o.n.n) return; const end=n.data, d=to.n-o.n.n, t0=performance.now(); if(/\.\d/.test(end)) return;
+      const step=q=>{ if(!n.isConnected) return; const p=Math.min(1,(q-t0)/380), e=1-Math.pow(1-p,3); if(p>=1){ n.data=end; return; } const v=Math.round(o.n.n+d*e); n.data=to.a+(to.c?v.toLocaleString('en-US'):v)+to.b; requestAnimationFrame(step); }; n.data=to.a+o.n.n+to.b; requestAnimationFrame(step); setTimeout(()=>{ if(n.isConnected) n.data=end; },600); }); };
+  /* the highlight of a row of choices glides from the old one to the new one, also when the tap redraws the row */
+  const G='.isl-views,.seg2,.seg', SEL='[aria-pressed="true"],[aria-selected="true"],[aria-checked="true"]', on=g=>{ const L=g.querySelectorAll(':scope>button:is('+SEL+')'); return L.length===1?L[0]:null; };
+  const where=g=>{ const h=g.id?g:g.closest('[id]'), R=h&&h.id?h:document.body, i=g===R?-1:[...R.querySelectorAll(G)].indexOf(g); return ()=>{ const r=R.id?document.getElementById(R.id):R; return r&&(i<0?r:r.querySelectorAll(G)[i]); }; };
+  document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('button'), g=b&&b.parentElement; if(!g||!g.matches(G)||off()) return; const a=on(g); if(!a||a===b) return;
+    const th=g.querySelector(':scope>.mo-th'), from=(th||a).getBoundingClientRect(), get=where(g);
+    requestAnimationFrame(()=>{ const g2=get(); if(!g2) return; const n=on(g2); if(!n||n===a) return; const old=g2.querySelector(':scope>.mo-th'); if(old) old._end(); const to=n.getBoundingClientRect(), gr=g2.getBoundingClientRect(); if(!to.width||Math.abs(from.top-to.top)>200) return;
+      n.style.transition='none'; const cs=getComputedStyle(n), i=document.createElement('i'); i.className='mo-th'; i.setAttribute('aria-hidden','true'); const bw=parseFloat(getComputedStyle(g2).borderLeftWidth)||0, bt=parseFloat(getComputedStyle(g2).borderTopWidth)||0;
+      Object.assign(i.style,{left:(to.left-gr.left-bw+g2.scrollLeft)+'px',top:(to.top-gr.top-bt)+'px',width:to.width+'px',height:to.height+'px',background:cs.background,boxShadow:cs.boxShadow,borderRadius:cs.borderRadius});
+      g2.classList.add('mo-g'); n.classList.add('mo-on'); g2.appendChild(i); let done=false; i._end=()=>{ if(done) return; done=true; i.remove(); n.classList.remove('mo-on'); void n.offsetWidth; n.style.transition=''; };
+      const an=i.animate([{transform:`translate(${from.left-to.left}px,${from.top-to.top}px)`,width:from.width+'px'},{transform:'none',width:to.width+'px'}],{duration:220,easing:E}); an.onfinish=an.oncancel=i._end; setTimeout(i._end,400); }); },true);
+  return {flip,appear,slide,nums,count,off,run}; })();
 // more names offered when adding a 工種／機具; the 工地動畫 has an action or a shape for each of them
 const TRADES_MORE=['測量工','土方工','基樁工','連續壁工','擋土支撐工','鷹架工','鋼構工','電焊工','鐵工','混凝土工','泥作工','砌磚工','磁磚工','石材工','地坪工','防水工','油漆工','噴塗工','木作工','輕隔間工','天花板工','門窗工','玻璃工','帷幕牆工','電工','弱電工','消防工','空調工','電梯工','打石工','拆除工','植筋工','植栽工','清潔工','交通指揮','監造','品管','安衛人員'];
 const MACH_MORE=['高空作業車','壓路機','推土機','鑽掘機','打樁機','發電機','空壓機','抽水機','塔吊','砂石車'];
@@ -2334,7 +2373,10 @@ function renderAll(force){
 function settingsFocused(){ const a=document.activeElement; return a && ($('#p-settings').contains(a)||$('#p-tools').contains(a)) && /INPUT|TEXTAREA|SELECT/.test(a.tagName); }
 
 /* ============ TODAY ============ */
-function renderToday(){
+function renderToday(){ const el=$('#p-today'), was=MO.nums(el); renderTodayNow(); MO.count(el,was); }
+/* change the day on 今日: the page slides the way time goes */
+function dayGo(k){ const dir=k>selDate?1:k<selDate?-1:0; selDate=k; zoneSel=null; renderToday(); MO.slide($('#p-today'),dir); }
+function renderTodayNow(){
   const el=$('#p-today');
   if(MODE==='loading') return;
   if(!SITE){
@@ -2408,16 +2450,16 @@ function renderToday(){
   { const hb=$('#histBtn'); if(hb) hb.onclick=()=>{ HIST_OPEN=!HIST_OPEN; hb.setAttribute('aria-expanded',HIST_OPEN); $('#histList').hidden=!HIST_OPEN; }; }
   { const eb=$('#editRep'); if(eb) eb.onclick=()=>{ draft=null; draftDirty=false; reportDate=selDate; go('report'); }; }
   // wiring
-  $('#dPrev').onclick=()=>{selDate=addDays(selDate,-1);zoneSel=null;renderToday();};
-  $('#dNext').onclick=()=>{ if(selDate<TODAY){selDate=addDays(selDate,1);zoneSel=null;renderToday();} };
-  const dt=$('#dToday'); if(dt) dt.onclick=()=>{selDate=TODAY;zoneSel=null;renderToday();};
+  $('#dPrev').onclick=()=>dayGo(addDays(selDate,-1));
+  $('#dNext').onclick=()=>{ if(selDate<TODAY) dayGo(addDays(selDate,1)); };
+  const dt=$('#dToday'); if(dt) dt.onclick=()=>dayGo(TODAY);
   const fn=$('#fillNow'); if(fn) fn.onclick=()=>{ draft=null; draftDirty=false; reportDate=selDate; go('report'); };
-  const sl=$('#seeLatest'); if(sl) sl.onclick=()=>{ selDate=latest; renderToday(); };
+  const sl=$('#seeLatest'); if(sl) sl.onclick=()=>dayGo(latest);
   const et=$('#editThis'); if(et) et.onclick=()=>{ draft=null; draftDirty=false; reportDate=selDate; go('report'); };
   el.querySelectorAll('.plan [data-z]').forEach(z=>z.onclick=()=>{ zoneSel = zoneSel===z.dataset.z?null:z.dataset.z; renderToday(); });
   const pb=$('#planBig'); if(pb) pb.onclick=()=>openLightbox(imgSrc(SITE.drawing),SITE.drawing.name||'平面圖',true);
   el.querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>openLightbox(imgSrc(r.photos[+b.dataset.ph]),'現場照片 '+fmtShort(r.date),false));
-  el.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{ selDate=b.dataset.day; zoneSel=null; renderToday(); });
+  el.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>dayGo(b.dataset.day));
   const stg=$('#stages .stg.doing'); if(stg){ const box=$('#stages'); box.scrollLeft=Math.max(0,stg.offsetLeft-box.clientWidth/2+stg.clientWidth/2); }
 }
 function renderIsland(){
@@ -2805,8 +2847,13 @@ function addVendorCard(k,isM,vendor){ const v=String(vendor||'').trim(), b=baseT
   const T=isM?MACH_TRADES:CREW_TRADES; if(!T.includes(nk)) T.push(nk);
   if(root&&!card(nk)){ const sib=[...root.querySelectorAll('.stepper.cs')].filter(c=>baseT(c.dataset.k)===b).pop(); if(sib) sib.insertAdjacentHTML('afterend',crewStepper(nk,isM)); else root.insertAdjacentHTML('beforeend',crewStepper(nk,isM)); if(REPORT_WIRE) REPORT_WIRE(); }
   refreshCrewPickers(); markDirty(); return nk; }
-function removeVendorCard(k,isM){ const had=draft.tasks.filter(t=>t.trade===k); draft.tasks=draft.tasks.filter(t=>t.trade!==k); delete (isM?draft.machines:draft.workers)[k]; if(draft.split) delete draft.split[k]; delete draft.vendors[k]; if(draft.mix) delete draft.mix[k];
-  draft.vgone=draft.vgone||{}; draft.vgone[k]=1; const T=isM?MACH_TRADES:CREW_TRADES, i=T.indexOf(k); if(i>=0) T.splice(i,1); markDirty(); renderReport(false); return had.length; }
+function removeVendorCard(k,isM){ const D=draft, T=isM?MACH_TRADES:CREW_TRADES, box=isM?D.machines:D.workers, vd=D.vendors[k]||'', nm=tShow(k,vd)+(vd?' '+vd:'');
+  const keep={n:box[k],sp:(D.split||{})[k],v:D.vendors[k],mx:(D.mix||{})[k],i:T.indexOf(k)}, had=D.tasks.map((t,i)=>[t,i]).filter(([t])=>t.trade===k);
+  D.tasks=D.tasks.filter(t=>t.trade!==k); delete box[k]; if(D.split) delete D.split[k]; delete D.vendors[k]; if(D.mix) delete D.mix[k]; D.vgone=D.vgone||{}; D.vgone[k]=1; if(keep.i>=0) T.splice(keep.i,1); markDirty();
+  const L=()=>[...$$('#fCrew .stepper.cs,#fMach .stepper.cs')], key=x=>x.dataset.mach+x.dataset.k; MO.flip(L,()=>renderReport(false),key);
+  toast('已移除「'+nm+'」',()=>{ if(draft!==D){ toast('這份日報已經存檔或關閉，請重新加入'); return; } const B=isM?D.machines:D.workers; if(keep.n!=null) B[k]=keep.n; if(keep.sp){ D.split=D.split||{}; D.split[k]=keep.sp; } if(keep.v!=null) D.vendors[k]=keep.v; if(keep.mx){ D.mix=D.mix||{}; D.mix[k]=keep.mx; }
+    had.forEach(([t,i])=>D.tasks.splice(Math.min(i,D.tasks.length),0,t)); if(D.vgone) delete D.vgone[k]; if(keep.i>=0&&!T.includes(k)) T.splice(Math.min(keep.i,T.length),0,k); markDirty(); MO.flip(L,()=>renderReport(false),key); MO.appear(L().find(x=>x.dataset.k===k)); });
+  return had.length; }
 function focusCard(k,isM){ const c=$(`${isM?'#fMach':'#fCrew'} .stepper.cs[data-k="${CSS.escape(k)}"]`); if(!c) return; c.hidden=false; if(c.scrollIntoView) c.scrollIntoView({block:'center',behavior:'smooth'}); c.classList.add('vnew'); setTimeout(()=>c.classList.remove('vnew'),1600); }
 function renderReport(fresh){
   const el=$('#p-report');
@@ -2904,9 +2951,10 @@ function foldStatus(){ const d=draft; if(!d) return {};
     tasks:[ts.length>0, ts.length?ts.length+' 項'+(doing?`（進行中 ${doing}）`:''):''], issues:[!!iss,''], photos:[ph>0, ph?ph+' 張':''] }; }
 function updateFoldStatus(){ const S=foldStatus();
   Object.entries(S).forEach(([k,[ok,sum]])=>{ const c=document.querySelector(`[data-chip="${k}"]`); if(!c) return; c.className='fchip '+(ok?'ok':'no'); c.textContent=ok?('已填寫'+(sum?' · '+sum:'')):'未填寫'; }); }
+const repKids=()=>[...$$('#p-report>*')].filter(x=>!/sticky|fixed/.test(getComputedStyle(x).position));
 function setFold(sec,open){ const k=sec.dataset.sec; if(open) REP_OPEN.add(k); else REP_OPEN.delete(k); sec.classList.toggle('open',open); const h=sec.querySelector('.fold-h'), b=sec.querySelector('.fold-b'); h.setAttribute('aria-expanded',open); b.hidden=!open; }
 function wireFolds(){
-  $$('#p-report .fold-h').forEach(h=>h.onclick=()=>{ const sec=h.closest('.fold'); setFold(sec,!sec.classList.contains('open')); });
+  $$('#p-report .fold-h').forEach(h=>h.onclick=()=>{ const sec=h.closest('.fold'), open=!sec.classList.contains('open'), b=sec.querySelector('.fold-b'); MO.flip(repKids,()=>setFold(sec,open)); if(open&&!MO.off()) MO.run(b,[{clipPath:'inset(0 0 100% 0)',opacity:0},{clipPath:'inset(0 0 0 0)',opacity:1}],220); });
   const oa=$('#fOpenAll'), ca=$('#fCloseAll'); if(oa) oa.onclick=()=>$$('#p-report .fold').forEach(x=>setFold(x,true)); if(ca) ca.onclick=()=>$$('#p-report .fold').forEach(x=>setFold(x,false));
   const el=$('#p-report'); if(!el.dataset.foldWired){ el.dataset.foldWired='1'; ['input','change','click'].forEach(ev=>el.addEventListener(ev,()=>setTimeout(updateFoldStatus,0))); }
 }
@@ -3189,11 +3237,15 @@ function wireTaskRows(){
     row.querySelectorAll('.tn [data-n]').forEach(b=>b.onclick=()=>{ t.n=Math.max(0,Math.min(30,(+t.n||0)+(+b.dataset.n))); if(!t.n) delete t.n; row.querySelector('.tn .nv').textContent=t.n>0?t.n+' 人':'自動'; markDirty(); const sum=draft.tasks.filter(x=>x.trade===t.trade).reduce((a,x)=>a+(+x.n||0),0), hd=headsOf(splitD(t.trade,false)); if(+b.dataset.n>0&&sum>hd) toast(`已指定 ${sum} 人，超過${t.trade}今天的 ${fmtN(hd)} 人`); });
     { const zb=row.querySelector('button.tz'); zb.onclick=()=>pickZones(t.zone,v=>{ t.zone=v; markDirty(); zb.innerHTML=zoneBtnInner(t); zb.classList.toggle('none',!zoneName(v)); zb.setAttribute('aria-label','區域：'+(zoneName(v)||'不指定')); }); }
     { const tw=row.querySelector('select.tw'); if(tw) tw.onchange=e=>{ if(e.target.value===NEW_CREW){ e.target.value=t.trade||''; askNewCrew(nm=>{ if(nm){ t.trade=nm; markDirty(); } refreshCrewPickers(); }); return; } t.trade=e.target.value; markDirty(); }; }
-    row.querySelector('.x').onclick=()=>{ draft.tasks=draft.tasks.filter(x=>x!==t); markDirty(); row.remove(); };
+    row.querySelector('.x').onclick=()=>{ const D=draft, i=D.tasks.indexOf(t), box=row.parentElement, nx=row.nextElementSibling, L=()=>[...box.children]; D.tasks=D.tasks.filter(x=>x!==t); markDirty(); MO.flip(L,()=>row.remove());
+      if(!String(t.text||'').trim()) return;   /* an empty line has nothing to bring back */
+      toast('已刪除「'+(t.text.length>10?t.text.slice(0,10)+'…':t.text)+'」',()=>{ if(draft!==D){ toast('這份日報已經存檔或關閉，請重新加入'); return; } D.tasks.splice(Math.min(i,D.tasks.length),0,t); markDirty();
+        if(box.isConnected){ MO.flip(L,()=>box.insertBefore(row,nx&&nx.parentElement===box?nx:null)); MO.appear(row); } else renderReport(false); }); };
   });
 }
 function wirePhotoRm(){
-  $$('#fPhotos [data-rm]').forEach(s=>s.onclick=e=>{ e.stopPropagation(); draft.photos.splice(+s.dataset.rm,1); markDirty(); renderReport(false); });
+  $$('#fPhotos [data-rm]').forEach(s=>s.onclick=e=>{ e.stopPropagation(); const D=draft, i=+s.dataset.rm, ph=D.photos.splice(i,1)[0]; markDirty(); renderReport(false);
+    toast('已移除照片',()=>{ if(draft!==D){ toast('這份日報已經存檔或關閉，請重新加入'); return; } const at=Math.min(i,D.photos.length); D.photos.splice(at,0,ph); markDirty(); renderReport(false); MO.appear($(`#fPhotos [data-ph="${at}"]`)); }); });
   $$('#fPhotos [data-ph]').forEach(b=>b.onclick=()=>openLightbox(imgSrc(draft.photos[+b.dataset.ph]),'照片',false));
 }
 async function shrink(file,maxEdge,q){
@@ -4214,7 +4266,9 @@ function buildingGeo(work,fence,lines,pm){
 // A level named in the text (2F、三樓、RF…) is the floor at the foot of that storey: 樑／Deck／樓板 at a level finish the storey below it, 柱 stand on it.
 // No level named: the work moves on to the next storeys in order (鋼構 two a day, Deck and 樓板 one a day). Deliveries, checks and 錨栓 work build nothing.
 const SUP_MEMO={k:null,v:null};
-function floorAliases(name,i,n){ const C='零一二三四五六七八九十', m=/^([一二三四五六七八九十]+)(?:層|樓|F)?(夾層)?$/.exec(name||''), out=[name];
+function floorAliases(name,i,n){ const C='零一二三四五六七八九十';
+  { const q=/^(\d{1,2})\s*(?:F|FL|樓|層)?\s*(夾層|M)?$/i.exec(String(name||'').trim()), d=q?+q[1]:0; if(d>0) return [...new Set([name,...floorAliases((d<=10?C[d]:d<20?'十'+C[d-10]:C[Math.floor(d/10)]+'十'+(d%10?C[d%10]:''))+(q[2]?'夾層':''),i,n)])]; }   /* a floor called 「2F」 is also 二樓、二層 in a report (2026-12-22) */
+  const m=/^([一二三四五六七八九十]+)(?:層|樓|F)?(夾層)?$/.exec(name||''), out=[name];
   if(/屋頂|屋面|屋突|RF/i.test(name||'')) return out.concat(['屋頂層','屋頂','頂樓','RF','R1F','RFL']);
   if(m){ const d=m[1].length===1?C.indexOf(m[1]):m[1]==='十'?10:m[1][0]==='十'?10+C.indexOf(m[1][1]):C.indexOf(m[1][0])*10+(m[1][2]?C.indexOf(m[1][2]):0);
     if(m[2]) out.push(m[1]+'樓夾層',m[1]+'層夾層',d+'樓夾層',d+'F夾層',d+'MF',d+'FM','M'+d+'F',d+'夾'); else out.push(m[1]+'樓',m[1]+'層',d+'樓',d+'層',d+'FL',d+'F'); }
