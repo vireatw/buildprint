@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="bp-build" content="20261222105019">
+<meta name="bp-build" content="20261222105733">
 <title>築跡 Buildprint</title>
 <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0C0E12" media="(prefers-color-scheme: dark)">
@@ -1425,6 +1425,10 @@ main input[type=number]::-webkit-inner-spin-button,main input[type=number]::-web
 #bpGate{background-color:#0C0E12!important;background-image:linear-gradient(rgba(120,160,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(120,160,255,.06) 1px,transparent 1px),radial-gradient(90% 55% at 0 0,#173F86 0,transparent 100%)!important;background-size:32px 32px,32px 32px,auto!important}
 #bpGate .btn.primary,#bpGate button[type=submit]{background:#3D6BE0!important;color:#fff!important}
 
+/* the blue card on a day with no report yet: readable title, white main button */
+#p-today .card.headline .k{color:#fff;font-size:20px;font-weight:700;letter-spacing:0}
+#p-today .card.headline .btn.primary{background:#fff;color:#17408B}
+#p-today .card.headline .btn:not(.primary){background:rgba(255,255,255,.14)!important;border:1px solid rgba(255,255,255,.18)!important;color:#fff!important}
 @media (max-width:760px){ .isl-hint{display:none!important} }   /* the mouse tip never covers the 工種 list on a narrow screen */
 /* wide screens: forms sit in a readable column, short cards pair up */
 @media (min-width:1000px){
