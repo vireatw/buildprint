@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="bp-build" content="20261222213657">
+<meta name="bp-build" content="20261222224005">
 <title>築跡 Buildprint</title>
 <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0C0E12" media="(prefers-color-scheme: dark)">
@@ -7192,7 +7192,10 @@ const XT=(()=>{
   /* 功能 page (Danny 2026-12-15): the add-on cards are still built and wired by the settings render, then moved here, so 工地設定 keeps only the site's own settings */
   const TOOL_IDS=['drawCard','xtBud','xtImp','xpCard'];
   const rs2=renderSettings; renderSettings=function(){ { const t0=$('#p-tools'); if(t0) t0.innerHTML=''; }   /* empty it first: the render looks cards up by id and must not find the old copies */
-    const v=rs2.apply(this,arguments); try{ const t=$('#p-tools'); if(t){ t.innerHTML=''; TOOL_IDS.forEach(id=>{ const c=document.getElementById(id); if(c) t.appendChild(c); }); if(!t.children.length) t.innerHTML='<div class="card"><p class="muted">這個工地目前沒有可以用的功能。</p></div>'; } }catch(err){ console.error(err); } return v; };
+    const v=rs2.apply(this,arguments); try{ const t=$('#p-tools'); if(t){ t.innerHTML=''; TOOL_IDS.forEach(id=>{ const c=document.getElementById(id); if(c) t.appendChild(c); });
+      /* CAD 圖 (Danny 2026-12-22): opens cad.html, its own page, so the drawing engine is only downloaded by who opens a drawing */
+      { const d=document.createElement('div'); d.className='card form'; d.id='cadCard'; d.innerHTML='<h2>CAD 圖</h2><p class="note">打開 DWG 或 DXF，不用裝 AutoCAD。可以換圖紙、開關圖層、找字、量距離和面積。檔案只在這台裝置上打開，不會上傳。</p><div class="actions"><a class="btn primary" href="cad.html" style="text-decoration:none">開啟 CAD 圖</a></div>'; const f=t.querySelector('#drawCard'); if(f) f.after(d); else t.prepend(d); }
+      if(!t.children.length) t.innerHTML='<div class="card"><p class="muted">這個工地目前沒有可以用的功能。</p></div>'; } }catch(err){ console.error(err); } return v; };
   const fs=foldStatus; foldStatus=function(){ return Object.assign(fs.apply(this,arguments),XT.status()); };
   const rd=reportDiff; reportDiff=function(a,b){ const out=rd.apply(this,arguments); if(a){ const j=x=>JSON.stringify(x||null); if(j(a.mats)!==j(b.mats)) out.push('修改材料進場'); if(j(a.insp)!==j(b.insp)) out.push('修改巡檢紀錄'); if(j(a.prog)!==j(b.prog)) out.push('修改工項進度'); } return out; }; }
 /*XT-END*/
