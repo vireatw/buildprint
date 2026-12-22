@@ -89,7 +89,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 <p class="nt">檔案只在這台裝置上打開，不會上傳。</p><p id="herr" role="alert" style="color:#FF9B9E;font-weight:600"></p><div id="rec"></div></div></main>
 <div id="wait" hidden><b id="wt"></b><div class="pb" id="pb"><i></i></div><span class="nt" id="wn"></span></div>
 <script type="module">
-const $=s=>document.querySelector(s), BUILD='1', esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=s=>document.querySelector(s), BUILD='2', esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /* ---- files opened before, kept in this browser only ---- */
 const idb=()=>new Promise((ok,no)=>{ const r=indexedDB.open('bp-cad',1); r.onupgradeneeded=()=>r.result.createObjectStore('f',{keyPath:'key'}); r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); });
 const tx=async(m,fn)=>{ const d=await idb(); return new Promise((ok,no)=>{ const t=d.transaction('f',m), q=fn(t.objectStore('f')); t.oncomplete=()=>ok(q&&q.result); t.onerror=t.onabort=()=>no(t.error); }); };
@@ -116,7 +116,7 @@ async function run(name,buf,key){ $('#herr').textContent=''; const h=new TextDec
   const copy=buf.slice(0); if(!await mod.open(dwg?name.replace(/(\.dwg)?$/i,'.dwg'):name,buf,key)) return err('打不開這張圖。請在 AutoCAD 另存成 DXF 或 2018 版 DWG 再試。'); keep({key,name,size:copy.byteLength,at:Date.now(),buf:copy});
   $('#wait').hidden=true; $('#home').hidden=true; }
 $('#fi').onchange=async e=>{ const f=e.target.files[0]; e.target.value=''; if(f) run(f.name,await f.arrayBuffer(),f.name+'|'+f.size); };
-window.cadHome=()=>{ $('#home').hidden=false; recent(); }; $('#bk').onclick=window.cadHome; $('#app').onclick=()=>location.href='app.html#tools';
+window.cadHome=()=>{ $('#home').hidden=false; recent(); }; $('#bk').onclick=window.cadHome; $('#app').onclick=()=>{ try{ sessionStorage.setItem('bp-back','tools'); }catch(e){} location.href='app.html'; };
 addEventListener('dragover',e=>e.preventDefault()); addEventListener('drop',async e=>{ e.preventDefault(); const f=e.dataTransfer.files[0]; if(f) run(f.name,await f.arrayBuffer(),f.name+'|'+f.size); });
 recent();
 </script>
