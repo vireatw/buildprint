@@ -24,7 +24,7 @@ export async function start(urls){
   requestAnimationFrame(tick)
 }
 export async function open(name,buf,key){
-  bad=0; CUR=null; meas.length=0; setTool(null); let ok=false
+  bad=0; CUR=null; meas.length=0; gone=[]; setTool(null); let ok=false
   try{ ok=await DM().openDocument(name,buf,{waitForTextGeometry:false}) }catch(e){ console.log(e) }
   if(!ok) return false
   { let n=0; for(const b of DB().tables.blockTable.newIterator()){ if(/space/i.test(b.name)) for(const e of b.newIterator()){ if(e.viewHeight==null&&++n>0) break } if(n) break } if(!n) return false }   /* nothing in it: a cut-off download reads as an empty drawing */
@@ -73,7 +73,13 @@ function unitTag(){ $('#unit').textContent=UN.u==='cal'?'已校正':(U[UN.u][0].
 function scaleAt(p){ if(isModel()) return 1; const L=vports(); if(!L.length) return 1; const i=L.filter(v=>p.x>=v.x0&&p.x<=v.x1&&p.y>=v.y0&&p.y<=v.y1).sort((a,b)=>a.a-b.a)[0]; return i?i.k:0 }
 
 /* ---------- measuring ---------- */
-let tool=null, pts=[], hover=null; const meas=[]
+let tool=null, pts=[], hover=null, gone=[], goneT=0, uiK=''; const meas=[]
+/* taking finished measurements off the drawing: 清除 on the bar removes the newest one, the button above the tools removes all on this sheet; 復原 brings the last removal back */
+const here=()=>CUR?meas.filter(M=>M.b===curBtr()):[]
+function wipe(L){ if(!L.length) return; say(''); gone=L; L.forEach(M=>meas.splice(meas.indexOf(M),1)); clearTimeout(goneT); goneT=setTimeout(()=>{ gone=[]; ui() },8000); draw() }
+function back(){ meas.push(...gone); gone=[]; draw() }
+function ui(){ const n=here().length, g=gone.length, idle=!!tool&&tool!=='cal'&&!pts.length, k=[tool,pts.length,n,g].join(); if(k===uiK) return; uiK=k
+  const u=$('#mundo'); u.textContent=idle&&n?'清除':idle&&g?'復原':'退一點'; u.disabled=!(pts.length||(idle&&(n||g))); const c=$('#mall'); c.hidden=!!tool||!(n||g); c.textContent=n?'清除量測'+(n>1?'（'+n+'）':''):'復原' }
 const NAME={dist:'量距離',area:'量面積',ang:'量角度',cal:'校正'}
 const fL=m=>m>=1?m.toFixed(3).replace(/0$/,'')+' m':(m*100).toFixed(1)+' cm', fA=a=>a.toFixed(2)+' m²', d2=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 function setTool(t){ tool=t; pts=[]; hover=null; document.body.classList.toggle('measuring',!!t); document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t)); bar.hidden=!t; tell(); draw() }
@@ -84,11 +90,11 @@ function tell(){ if(!tool) return; const n=pts.length, need={dist:2,area:3,ang:3
   else if(tool==='area') t=n<3?'沿著邊界點角落（'+n+' 點）':'面積 '+sum(M)+'　周長 '+fL((M.p.reduce((s,p,i)=>s+d2(p,M.p[(i+1)%n]),0))*M.k*UN.f)
   else if(tool==='ang') t=['點第一邊','點角的頂點','點第二邊'][n]||'角度 '+sum(M)
   else t=['點一段已知長度的起點','點終點'][n]||'輸入實際長度'
-  $('#mtxt').textContent=t; $('#mundo').disabled=!n; $('#mdone').disabled=n<need; $('#mdone').textContent=tool==='cal'?'輸入長度':'完成' }
+  $('#mtxt').textContent=t; $('#mdone').disabled=n<need; $('#mdone').textContent=tool==='cal'?'輸入長度':'完成' }
 function add(p){ const k=scaleAt(p); if(!k){ say('這裡在圖框外，請點在平面圖上',2600); return } if(pts.length&&Math.abs(k-pts.k)>pts.k*.001){ say('這兩點的比例不同，請在同一張圖內量',3200); return } if(!pts.length) pts.k=k
   if(tool==='area'&&pts.length>2&&px(d2(p,pts[0]))<16){ finish(); return } pts.push({x:p.x,y:p.y}); tell(); draw(); if((tool==='ang'&&pts.length===3)||(tool==='cal'&&pts.length===2)) finish() }
 function finish(){ if(tool==='cal'){ const L=d2(pts[0],pts[1])*pts.k; const s=prompt('這一段實際是幾公分？（圖上標的數字）',(L*UN.f*100).toFixed(1)); const v=parseFloat(s); if(v>0){ setUnit({u:'cal',f:v/100/L,src:'cal'}); say('已校正，之後都用這個比例',2600) } setTool(null); return }
-  meas.push({t:tool,p:pts.map(p=>({x:p.x,y:p.y})),k:pts.k,b:curBtr()}); pts=[]; hover=null; tell(); draw(); say(NAME[tool].slice(1)+'：'+sum(meas[meas.length-1]),3200) }
+  gone=[]; meas.push({t:tool,p:pts.map(p=>({x:p.x,y:p.y})),k:pts.k,b:curBtr()}); pts=[]; hover=null; tell(); draw(); say(NAME[tool].slice(1)+'：'+sum(meas[meas.length-1]),3200) }
 const S=p=>V().worldToScreen(p), px=w=>{ const a=S({x:0,y:0}), b=S({x:w,y:0}); return Math.abs(b.x-a.x) }
 function shape(M,live){ const P=M.p.map(S); if(!P.length) return ''; const q=P.map(p=>p.x.toFixed(1)+','+p.y.toFixed(1)).join(' '), dots=P.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="4.5"/>`).join(''); let h=''
   if(M.t==='area'&&P.length>2) h+=`<polygon points="${q}"/>`; else h+=`<polyline points="${q}"/>`
@@ -96,7 +102,7 @@ function shape(M,live){ const P=M.p.map(S); if(!P.length) return ''; const q=P.m
   const n=P.length, seg=(M.t==='dist'&&n>2)||(M.t==='area'); if(seg&&n>1&&n<14&&!(live&&M.t==='dist')){ const N=M.t==='area'&&n>2?n:n-1; for(let i=0;i<N;i++){ const a=P[i], b=P[(i+1)%n]; if(Math.hypot(a.x-b.x,a.y-b.y)<(M.t==='area'?84:64)) continue; h+=lab((a.x+b.x)/2,(a.y+b.y)/2,fL(d2(M.p[i],M.p[(i+1)%n])*M.k*UN.f),1) } }
   h+=dots; if(M.t==='ang'?n===3:n>1&&!(live&&M.t==='dist'&&n>2)&&M.t!=='cal'&&!(M.t==='area'&&n<3)){ let x,y; if(M.t==='area'){ x=P.reduce((s,p)=>s+p.x,0)/n; y=P.reduce((s,p)=>s+p.y,0)/n } else if(M.t==='ang'){ x=P[1].x; y=P[1].y-26 } else if(n===2){ x=(P[0].x+P[1].x)/2; y=(P[0].y+P[1].y)/2 } else { x=P[n-1].x; y=P[n-1].y-28 } h+=lab(x,y,(M.t==='dist'&&n>2?'共 ':'')+sum(M)) }
   return `<g class="${live?'live':''}">${h}</g>` }
-function draw(){ if(!CUR){ svg.innerHTML=''; return } let h=''; const b=curBtr(); meas.forEach(M=>{ if(M.b===b) h+=shape(M) }); if(tool&&pts.length) h+=shape({t:tool,p:hover?pts.concat(hover):pts,k:pts.k},1)
+function draw(){ ui(); if(!CUR){ svg.innerHTML=''; return } let h=''; const b=curBtr(); meas.forEach(M=>{ if(M.b===b) h+=shape(M) }); if(tool&&pts.length) h+=shape({t:tool,p:hover?pts.concat(hover):pts,k:pts.k},1)
   if(hot){ const s=S(hot); h+=`<circle class="hot" cx="${s.x}" cy="${s.y}" r="30"/>` }
   if(tool&&hover){ const s=S(hover); h+=hover.snap?`<rect class="snap" x="${s.x-8}" y="${s.y-8}" width="16" height="16"/>`:`<path class="cross" d="M${s.x-12} ${s.y}h24M${s.x} ${s.y-12}v24"/>` } svg.innerHTML=h }
 let hot=null; const ping=q=>{ hot={x:q.x,y:q.y}; draw(); clearTimeout(ping.t); ping.t=setTimeout(()=>{ hot=null; draw() },4000) }
@@ -136,9 +142,9 @@ const P={
   more(){ body(`<p class="nt">${esc(CUR.name)}</p><div class="sec">圖的單位<div class="seg">${Object.keys(U).map(u=>`<button data-u="${u}" aria-pressed="${UN.u===u}">${U[u][0]}</button>`).join('')}</div><p class="nt">${UN.src==='guess'?'圖檔沒有寫單位，這是照圖上的尺寸標註推測的。':UN.src==='file'?'圖檔裡寫的單位。':UN.src==='cal'?'已用你輸入的長度校正。':'圖檔沒有寫單位，請先確認。'}量之前，先量一段有標尺寸的地方核對。</p><button class="bt" id="mcal">用已知長度校正</button></div>
       <div class="row wrap"><button class="bt" id="mang">量角度</button><button class="bt" id="mfit">看全圖</button><button class="bt" id="mbg">${dark?'白底':'黑底'}</button><button class="bt" id="mclr" ${meas.length?'':'disabled'}>清除量測</button><button class="bt" id="mnew">開另一個檔案</button></div>
       <p class="nt">檔案只在這台裝置上打開，沒有上傳。量出來的數字供現場參考，施工請以圖上標註為準。<br><a href="cad/LICENSES.txt" target="_blank" rel="noopener">使用的開放原始碼軟體</a></p>`)
-    $('#pbody').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{ setUnit({u:b.dataset.u,f:U[b.dataset.u][1],src:'user'}); P.more() }); const c=(i,f)=>$(i).onclick=()=>{ sheet(null); f() }; c('#mcal',()=>setTool('cal')); c('#mang',()=>setTool('ang')); c('#mfit',()=>fit()); c('#mbg',()=>{ dark=!dark; paint(); document.body.classList.toggle('lt',!dark) }); c('#mclr',()=>{ meas.length=0; draw() }); c('#mnew',()=>window.cadHome()) }
+    $('#pbody').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{ setUnit({u:b.dataset.u,f:U[b.dataset.u][1],src:'user'}); P.more() }); const c=(i,f)=>$(i).onclick=()=>{ sheet(null); f() }; c('#mcal',()=>setTool('cal')); c('#mang',()=>setTool('ang')); c('#mfit',()=>fit()); c('#mbg',()=>{ dark=!dark; paint(); document.body.classList.toggle('lt',!dark) }); c('#mclr',()=>wipe([...meas])); c('#mnew',()=>window.cadHome()) }
 }
 document.querySelectorAll('[data-pan]').forEach(b=>b.onclick=()=>{ if(CUR) sheet(b.dataset.pan) }); $('#pclose').onclick=()=>sheet(null); $('#sheet').onclick=()=>sheet('sheets'); $('#unit').onclick=()=>sheet('more')
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{ if(!CUR) return; sheet(null); setTool(tool===b.dataset.tool?null:b.dataset.tool) })
-$('#mundo').onclick=()=>{ pts.pop(); hover=null; tell(); draw() }; $('#mdone').onclick=finish; $('#mclose').onclick=()=>setTool(null)
+$('#mundo').onclick=()=>{ if(pts.length){ pts.pop(); hover=null; tell(); draw() } else if(here().length) wipe(here().slice(-1)); else back() }; $('#mall').onclick=()=>here().length?wipe(here()):back(); $('#mdone').onclick=finish; $('#mclose').onclick=()=>setTool(null)
 export const dbg={meas,scaleAt,vports,get un(){return UN},get pts(){return pts},V,DM,snap,add,setTool,curBtr,isModel,sheets,toSheet,fit}
