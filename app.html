@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="bp-build" content="20261222233440">
+<meta name="bp-build" content="20261223085000">
 <title>築跡 Buildprint</title>
 <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0C0E12" media="(prefers-color-scheme: dark)">
@@ -1456,7 +1456,7 @@ main input[type=number]{-moz-appearance:textfield;appearance:textfield}
 main input[type=number]::-webkit-inner-spin-button,main input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 
 /* sign-in: the same dark sheet with the drawing grid, blue button */
-#bpGate{background-color:#0C0E12!important;background-image:linear-gradient(rgba(120,160,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(120,160,255,.06) 1px,transparent 1px),radial-gradient(90% 55% at 0 0,#173F86 0,transparent 100%)!important;background-size:32px 32px,32px 32px,auto!important}
+#bpGate{background:#0C0E12!important}
 #bpGate .btn.primary,#bpGate button[type=submit]{background:#3D6BE0!important;color:#fff!important}
 
 /* the blue card on a day with no report yet: readable title, white main button */
@@ -1506,6 +1506,7 @@ body{background:var(--us-page)}
 #p-today .tile .k{font-size:12px;font-weight:500;color:var(--us-ink3);letter-spacing:0}
 #p-today .tiles.xt-t .tile .v{font-size:20px;font-weight:700;line-height:24px;color:var(--us-ink)}
 #p-today .tiles.xt-t .tile:nth-child(-n+2) .v{font-size:28px;line-height:32px}
+@media (max-width:359px){ #p-today .tiles.xt-t .tile:nth-child(n+3) .v{font-size:18px} }
 #p-today .tiles.xt-t .tile.xt-bad .v{color:var(--us-bad)}
 #p-today .tile .v small{font-size:12px;font-weight:500;color:var(--us-ink3);margin-left:2px}
 #p-today .xt-prog svg text{font-family:var(--body);font-size:12px;fill:var(--us-ink2)}
@@ -2978,7 +2979,7 @@ function renderReport(fresh){
   ${fold('photos','現場照片',`
     <div class="field">
       <div class="photos" id="fPhotos">${draft.photos.map((p,i)=>`<button type="button" data-ph="${i}"><img src="${esc(imgSrc(p))}" alt="照片 ${i+1}"><span class="rm" data-rm="${i}" aria-label="移除照片">✕</span></button>`).join('')}</div>
-      ${(ASSETS||MODE==='local')?`<label class="btn" style="align-self:flex-start"><input type="file" accept="image/*" multiple id="fPhotoIn" hidden>📷 加入照片</label><span class="note" id="fPhotoMsg"></span>`:`<p class="note">你的權限不能上傳照片。</p>`}
+      ${(ASSETS||MODE==='local')?`<label class="btn" style="align-self:flex-start"><input type="file" accept="image/*" multiple id="fPhotoIn" hidden>加入照片</label><span class="note" id="fPhotoMsg"></span>`:`<p class="note">你的權限不能上傳照片。</p>`}
     </div>`)}
   ${XT.folds(fold)}
   ${fold('issues','注意事項／問題',`
@@ -3010,7 +3011,7 @@ function foldStatus(){ const d=draft; if(!d) return {};
   return { date:[!!(d.weather||d.wx), `${fmtShort(d.date)}${wxLabel(d)?' · '+wxLabel(d):''}`], crew:[nT>0||tw>0, [nT>0?fmtN(nT)+' 人':'', tw?tw+' 項工作':''].filter(Boolean).join(' · ')], next:[nx>0, nx?nx+' 項':''], mach:[nM>0||mw>0, [nM?fmtN(nM)+' 台':'', mw?mw+' 項工作':''].filter(Boolean).join(' · ')],
     tasks:[ts.length>0, ts.length?ts.length+' 項'+(doing?`（進行中 ${doing}）`:''):''], issues:[!!iss,''], photos:[ph>0, ph?ph+' 張':''] }; }
 function updateFoldStatus(){ const S=foldStatus();
-  Object.entries(S).forEach(([k,[ok,sum]])=>{ const c=document.querySelector(`[data-chip="${k}"]`); if(!c) return; c.className='fchip '+(ok?'ok':'no'); c.textContent=ok?('已填寫'+(sum?' · '+sum:'')):'未填寫'; }); }
+  Object.entries(S).forEach(([k,[ok,sum]])=>{ const c=document.querySelector(`[data-chip="${k}"]`); if(!c) return; c.className='fchip '+(ok?'ok':'no'); c.textContent=ok?(sum||'已填寫'):'未填寫'; }); }
 const repKids=()=>[...$$('#p-report>*')].filter(x=>!/sticky|fixed/.test(getComputedStyle(x).position));
 function setFold(sec,open){ const k=sec.dataset.sec; if(open) REP_OPEN.add(k); else REP_OPEN.delete(k); sec.classList.toggle('open',open); const h=sec.querySelector('.fold-h'), b=sec.querySelector('.fold-b'); h.setAttribute('aria-expanded',open); b.hidden=!open; }
 function wireFolds(){
