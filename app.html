@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="bp-build" content="20261223120000">
+<meta name="bp-build" content="20261223101500">
 <title>築跡 Buildprint</title>
 <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0C0E12" media="(prefers-color-scheme: dark)">
@@ -1615,6 +1615,46 @@ body{background:var(--us-page)}
   #p-today .card.headline{padding:24px 20px 20px}
 }
 @media (prefers-reduced-motion:reduce){ #p-today .stg .dot,#p-today .stg.here.just .dot{animation:none!important} }
+
+/* ==== Apple design pass (Danny 2026-12-23): rules taken from the two apple-design skills, brand kept ==== */
+/* panels from the bottom: come up from the edge and leave the same way, can be dragged down by the header and caught halfway (SH in the script) */
+@media (max-width:719px){
+  .sheet-in{padding-top:0;overscroll-behavior:contain;box-shadow:0 -8px 30px rgba(0,0,0,.25),0 80px 0 var(--panel)}
+  .sheet-hd{position:sticky;top:0;z-index:3;margin:0 -16px 10px;padding:22px 16px 8px;background:var(--panel);touch-action:none;-webkit-user-select:none;user-select:none;cursor:grab}
+  .sheet-hd::before{content:"";position:absolute;left:50%;top:8px;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:color-mix(in srgb,var(--us-ink3) 55%,transparent)}
+}
+@supports (transition-behavior:allow-discrete){ @media (max-width:719px) and (prefers-reduced-motion:no-preference){
+  .sheet{transition:display var(--shd,.34s) allow-discrete}
+  .sheet .sheet-in{animation:none;transition:transform var(--shd,.34s) cubic-bezier(.32,.72,0,1)}
+  .sheet .sheet-bg{transition:opacity var(--shd,.34s) ease-out}
+  .sheet[hidden]{pointer-events:none} .sheet[hidden] .sheet-in{transform:translateY(100%)} .sheet[hidden] .sheet-bg{opacity:0}
+  @starting-style{ .sheet:not([hidden]) .sheet-in{transform:translateY(100%)} .sheet:not([hidden]) .sheet-bg{opacity:0} }
+  .sheet.drag .sheet-in,.sheet.drag .sheet-bg{transition:none}
+} }
+/* touch areas: nothing people tap on a phone is under 40, small round ones reach 44 without looking bigger */
+.quick button{min-height:40px;padding:6px 14px}
+.btn.small,#p-today .btn.small{min-height:40px}
+.sheet-hd .mini,.slist .mini{position:relative}
+.sheet-hd .mini::after,.slist .mini::after{content:"";position:absolute;inset:-6px}
+.isl-views button,.plhf,.isl-legend .lg-tog{position:relative} .isl-views button::after,.plhf::after{content:"";position:absolute;left:0;right:0;top:-5px;bottom:-5px}
+/* smallest text is 11 */
+.btabs button{font-size:11px!important} .chart-x span,.gt-days span em{font-size:11px}
+/* faint words that were under 4.5:1 */
+.split3.s4 .sp1:last-child .sl{color:color-mix(in srgb,#5B6BD0 66%,var(--us-ink))}
+.btn.danger{--us-bad:#BC2424} @media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) .btn.danger{--us-bad:#F0686C} } :root[data-theme="dark"] .btn.danger{--us-bad:#F0686C}
+.bp-orgs .who .me{color:var(--us-link)}
+/* iPhone 設定 → 輔助使用 → 增加對比 */
+@media (prefers-contrast:more){
+  :root{--us-ink2:#2E333C!important;--us-ink3:#40454F!important;--us-hair:rgba(21,24,30,.55)!important}
+  :root[data-theme="dark"]{--us-ink2:#DCE0E8!important;--us-ink3:#C6CBD6!important;--us-hair:rgba(225,232,245,.55)!important}
+}
+@media (prefers-contrast:more) and (prefers-color-scheme:dark){ :root:not([data-theme="light"]){--us-ink2:#DCE0E8!important;--us-ink3:#C6CBD6!important;--us-hair:rgba(225,232,245,.55)!important} }
+/* 增加對比 or 減少透明度: glass turns solid */
+@media (prefers-contrast:more),(prefers-reduced-transparency:reduce){
+  :root{--glass:#fff!important;--sglass:#16202E!important;--sheen:linear-gradient(transparent,transparent)!important;--ssheen:linear-gradient(transparent,transparent)!important;--glass-blur:none!important;--sglass-blur:none!important}
+  :root[data-theme="dark"]{--glass:#1E222A!important}
+}
+@media (prefers-contrast:more) and (prefers-color-scheme:dark),(prefers-reduced-transparency:reduce) and (prefers-color-scheme:dark){ :root:not([data-theme="light"]){--glass:#1E222A!important} }
 </style>
 </head>
 <body>
@@ -1844,11 +1884,11 @@ const MO=(()=>{ const E='cubic-bezier(.2,.8,.2,1)', off=()=>matchMedia('(prefers
   document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest(HOLD); if(b&&eat===b&&e.detail>0){ e.preventDefault(); e.stopImmediatePropagation(); } if(e.detail>0) eat=null; },true);
   /* swipe left on a 工作事項 or a 未來預定工項: the row follows the finger, 刪除 shows up behind it, past the mark it goes (and 復原 brings it back) */
   let W=null, W0=0; const GO=96;
-  document.addEventListener('pointerdown',e=>{ W=null; if(e.pointerType==='mouse'||!e.isPrimary) return; const row=e.target.closest&&e.target.closest('.trow,.fpi'), del=row&&row.querySelector('.x,.fpx'); if(!del||e.target===document.activeElement||e.target.closest('select')) return; W={row,del,x:e.clientX,y:e.clientY,id:e.pointerId,on:false,d:0}; });
+  document.addEventListener('pointerdown',e=>{ W=null; if(e.pointerType==='mouse'||!e.isPrimary) return; const row=e.target.closest&&e.target.closest('.trow,.fpi'), del=row&&row.querySelector('.x,.fpx'); if(!del||e.target===document.activeElement||e.target.closest('select')) return; W={row,del,x:e.clientX,y:e.clientY,id:e.pointerId,on:false,d:0,L:[]}; });
   document.addEventListener('pointermove',e=>{ if(!W||e.pointerId!==W.id) return; const dx=e.clientX-W.x, dy=e.clientY-W.y; if(!W.on){ if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)||dx>14){ W=null; return; } if(dx>-12||Math.abs(dx)<Math.abs(dy)*1.4) return; W.on=true; W.x=e.clientX; if(W.row._mo) W.row._mo.cancel(); W.row.parentElement.classList.add('sw-box'); W.row.classList.add('sw'); if(document.activeElement&&W.row.contains(document.activeElement)) document.activeElement.blur(); return; }
-    W.d=Math.min(0,dx); const far=-W.d>GO; W.row.style.transform=`translateX(${W.d}px)`; if(far!==W.row.classList.contains('go')) W.row.classList.toggle('go',far); });
-  const endSw=ok=>{ const w=W; W=null; if(!w||!w.on) return; W0=performance.now(); const row=w.row, d=w.d, clean=()=>{ row.classList.remove('sw','go'); if(row.parentElement) row.parentElement.classList.remove('sw-box'); }; row.style.transform='';
-    if(ok&&-d>GO){ if(off()){ clean(); w.del.click(); return; } const a=run(row,[{transform:`translateX(${d}px)`},{transform:`translateX(${-row.offsetWidth-30}px)`}],140,{fill:'forwards',easing:'ease-in'}); let once=false; const fin=()=>{ if(once) return; once=true; const box=row.parentElement; w.del.click(); if(row._mo) row._mo.cancel(); a.cancel(); clean(); if(box) box.classList.remove('sw-box'); }; a.onfinish=fin; setTimeout(fin,260); }
+    W.d=Math.min(0,dx); W.L.push([e.timeStamp,e.clientX]); while(W.L.length>2&&e.timeStamp-W.L[0][0]>90) W.L.shift(); const far=-W.d>GO; W.row.style.transform=`translateX(${W.d}px)`; if(far!==W.row.classList.contains('go')) W.row.classList.toggle('go',far); });
+  const endSw=ok=>{ const w=W; W=null; if(!w||!w.on) return; W0=performance.now(); const row=w.row, d=w.d, L=w.L, v=L.length>1&&L[L.length-1][0]>L[0][0]?(L[L.length-1][1]-L[0][1])/(L[L.length-1][0]-L[0][0]):0, flick=v<-.5&&-d>40, clean=()=>{ row.classList.remove('sw','go'); if(row.parentElement) row.parentElement.classList.remove('sw-box'); }; row.style.transform='';
+    if(ok&&(-d>GO||flick)&&v<.2){ if(off()){ clean(); w.del.click(); return; } const a=run(row,[{transform:`translateX(${d}px)`},{transform:`translateX(${-row.offsetWidth-30}px)`}],140,{fill:'forwards',easing:'ease-in'}); let once=false; const fin=()=>{ if(once) return; once=true; const box=row.parentElement; w.del.click(); if(row._mo) row._mo.cancel(); a.cancel(); clean(); if(box) box.classList.remove('sw-box'); }; a.onfinish=fin; setTimeout(fin,260); }
     else if(off()) clean(); else { const a=run(row,[{transform:`translateX(${d}px)`},{transform:'none'}],200); a.onfinish=a.oncancel=()=>{ if(row._mo===a) row._mo=null; if(!W||W.row!==row) clean(); }; } };
   document.addEventListener('pointerup',e=>{ if(W&&e.pointerId===W.id) endSw(true); }); document.addEventListener('pointercancel',e=>{ if(W&&e.pointerId===W.id) endSw(false); });
   document.addEventListener('click',e=>{ if(e.detail>0&&performance.now()-W0<350&&e.target.closest&&e.target.closest('.trow,.fpi')){ e.preventDefault(); e.stopPropagation(); } },true);
@@ -1860,6 +1900,18 @@ const MO=(()=>{ const E='cubic-bezier(.2,.8,.2,1)', off=()=>matchMedia('(prefers
   const theme=(v,b)=>{ const set=()=>{ try{ v?localStorage.setItem('bp-theme',v):localStorage.removeItem('bp-theme'); }catch(e){} window.bpTheme(v); $$('#thSeg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.th===v)); }; if(off()||!document.startViewTransition||!b){ set(); return; }
     const q=b.getBoundingClientRect(), x=q.left+q.width/2, y=q.top+q.height/2, R=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y)), t=document.startViewTransition(set); t.ready.then(()=>document.documentElement.animate({clipPath:[`circle(0px at ${x}px ${y}px)`,`circle(${R}px at ${x}px ${y}px)`]},{duration:380,easing:'ease-out',pseudoElement:'::view-transition-new(root)'})).catch(()=>{}); };
   return {flip,appear,slide,nums,count,off,run,burst,reveal,stages,theme}; })();
+/* bottom panels follow the finger (2026-12-23). The header is the handle: 1:1 while dragging, soft resistance upwards, and on letting go the speed decides where it lands
+   (Apple's projection: a short flick is enough). Closing goes through the panel's own ✕, so every panel keeps its own clean-up. */
+(function(){ let D=null; const phone=()=>innerWidth<720, soft=(o,h)=>o*h*.55/(h+.55*o);
+  const put=(d,y)=>{ d.y=y; d.box.style.transform=`translateY(${y}px)`; d.bg.style.opacity=Math.max(0,1-Math.max(0,y)/d.h); };
+  const let_=(d,close)=>{ d.sh.classList.remove('drag'); d.box.style.transform=''; d.bg.style.opacity=''; if(close) d.x.click(); setTimeout(()=>d.sh.style.removeProperty('--shd'),420); };
+  document.addEventListener('pointerdown',e=>{ if(D||!e.isPrimary||e.button||!phone()) return; const hd=e.target.closest&&e.target.closest('.sheet-hd'); if(!hd||e.target.closest('button,a,input')) return; const sh=hd.closest('.sheet'), x=hd.querySelector('.mini'); if(!sh||!x) return;
+    const box=sh.querySelector('.sheet-in'), m=new DOMMatrixReadOnly(getComputedStyle(box).transform).m42||0; D={sh,box,x,bg:sh.querySelector('.sheet-bg'),h:box.offsetHeight,id:e.pointerId,y0:e.clientY-m,L:[[e.timeStamp,e.clientY]],y:m}; sh.classList.add('drag'); put(D,m); try{ hd.setPointerCapture(e.pointerId); }catch(_){} });
+  document.addEventListener('pointermove',e=>{ if(!D||e.pointerId!==D.id) return; const y=e.clientY-D.y0; D.L.push([e.timeStamp,e.clientY]); while(D.L.length>2&&e.timeStamp-D.L[0][0]>90) D.L.shift(); put(D,y>0?y:-soft(-y,D.h)); });
+  const up=(e,ok)=>{ if(!D||e.pointerId!==D.id) return; const d=D; D=null; const a=d.L[0], b=d.L[d.L.length-1], dt=e.timeStamp-a[0], v=dt>0&&e.timeStamp-b[0]<90?(b[1]-a[1])/dt*1000:0, close=ok&&v>-50&&d.y+v*.499>d.h/2;
+    if(close&&v>0) d.sh.style.setProperty('--shd',Math.max(.16,Math.min(.34,2*(d.h-d.y)/v)).toFixed(3)+'s'); let_(d,close); };
+  document.addEventListener('touchmove',e=>{ if(D&&e.cancelable) e.preventDefault(); },{passive:false});   /* ours, not a scroll: otherwise the browser swallows the next tap after a flick */
+  document.addEventListener('pointerup',e=>up(e,true)); document.addEventListener('pointercancel',e=>up(e,false)); })();
 // more names offered when adding a 工種／機具; the 工地動畫 has an action or a shape for each of them
 const TRADES_MORE=['測量工','土方工','基樁工','連續壁工','擋土支撐工','鷹架工','鋼構工','電焊工','鐵工','混凝土工','泥作工','砌磚工','磁磚工','石材工','地坪工','防水工','油漆工','噴塗工','木作工','輕隔間工','天花板工','門窗工','玻璃工','帷幕牆工','電工','弱電工','消防工','空調工','電梯工','打石工','拆除工','植筋工','植栽工','清潔工','交通指揮','監造','品管','安衛人員'];
 const MACH_MORE=['高空作業車','壓路機','推土機','鑽掘機','打樁機','發電機','空壓機','抽水機','塔吊','砂石車'];
@@ -4103,7 +4155,7 @@ function rngOf(seed){ let s=0; for(const c of seed) s=(s*131+c.charCodeAt(0))>>>
 // 工地動畫 is drawn in 3D (sim3d.js) on every device. The module starts loading as the page opens; until it is ready the
 // 2D canvas shows only the plain ground. The old 2D drawing in simDraw is kept only for a device whose WebGL cannot start.
 try{ localStorage.removeItem('bp3d'); }catch(e){}
-let G3_MOD=null; const G3_LOAD=import('./sim3d.js?v=53').then(m=>Promise.race([m.kitReady,new Promise(r=>setTimeout(r,2500))]).then(()=>(G3_MOD=m))).catch(e=>{ console.warn('3D off',e); return null; });
+let G3_MOD=null; const G3_LOAD=import('./sim3d.js?v=52').then(m=>(G3_MOD=m)).catch(e=>{ console.warn('3D off',e); return null; });
 function g3Mount(){ if(!SIM.cv) return;
   const put=()=>{ if(!SIM.gl||!SIM.cv) return; const h=SIM.cv.parentElement; if(SIM.gl.canvas.parentElement!==h) h.insertBefore(SIM.gl.canvas,SIM.cv); h.classList.add('g3'); simDraw(); };
   if(SIM.gl){ put(); return; } if(SIM.glWait) return; SIM.glWait=true;

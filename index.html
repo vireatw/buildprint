@@ -103,7 +103,7 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
 .ln>span{display:block}
 .hero .sub{color:var(--muted);font-size:clamp(16px,1.35vw,18px);max-width:29em;margin-top:24px}
 .cta{display:flex;gap:12px 28px;flex-wrap:wrap;align-items:center;margin-top:36px}
-.cta .tlink.in{font-size:16px;font-weight:600;color:var(--ink);padding:10px 0;text-decoration:underline;text-underline-offset:5px;text-decoration-color:rgba(255,255,255,.3)}
+.cta .tlink.in{font-size:16px;font-weight:600;color:var(--ink);padding:10px 0;min-height:44px;text-decoration:underline;text-underline-offset:5px;text-decoration-color:rgba(255,255,255,.3)}
 .cta .tlink.in:hover{text-decoration-color:var(--ink)}
 .pts{list-style:none;padding:0;margin:32px 0 0;display:flex;flex-wrap:wrap;gap:8px 24px;color:var(--muted);font-size:14px}
 .pts li{display:flex;align-items:center;gap:8px}
@@ -248,6 +248,14 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
 .nav .tlink{padding:12px 0;white-space:nowrap}
 .links{flex-shrink:0}
 
+/* the page fades out behind the bar instead of running into it */
+.nav::before{content:"";position:absolute;inset:0 0 -20px 0;z-index:-1;background:linear-gradient(var(--bg) 35%,rgba(12,21,31,0))}
+/* touch areas: 44 */
+.links .tlink{padding-left:8px;padding-right:8px;margin:0 -8px}
+/* 增加對比 / 減少透明度 */
+@media (prefers-contrast:more),(prefers-reduced-transparency:reduce){ .nav .wrap,.cap{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none} }
+@media (prefers-contrast:more){ :root{--muted:#D3DBE4;--dim:#C3CDD8;--line:rgba(210,225,245,.5)} }
+
 /* buttons: one flat yellow, a small press */
 .btn{border:1px solid transparent;border-radius:14px;-webkit-tap-highlight-color:transparent;transition:transform .16s var(--ease),background-color .16s ease}
 .btn.sm{border-radius:12px}
@@ -255,7 +263,7 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3Cpath d='m12 5 7 7-7 7'/%3E%3C/svg%3E") center/contain no-repeat;
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3Cpath d='m12 5 7 7-7 7'/%3E%3C/svg%3E") center/contain no-repeat}
 .btn.pri.sm::after{display:none}
-.btn:active{transform:scale(.98)}
+.btn:active{transform:scale(.97);transition-duration:.1s}
 .btn:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 
 .cap{border:1px solid var(--line);border-radius:12px;background:rgba(12,21,31,.84);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
@@ -346,7 +354,7 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
   .nav .wrap{padding:0 7px 0 16px}
   .nav .btn.sm{padding:0 14px}
   .cta .btn{flex:1 1 100%}
-  .cta .tlink.in{flex:1 1 100%;text-align:center;padding:2px 0}
+  .cta .tlink.in{flex:1 1 100%;text-align:center;padding:8px 0}
   .pts{gap:8px 16px;justify-content:space-between}
   .pts .ic{display:none}
   #contactList .btn{height:64px;font-size:19px}
