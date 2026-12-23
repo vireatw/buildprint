@@ -68,11 +68,13 @@ function guess(){ const iu=DB().insunits; if(iu===4) return 'mm'; if(iu===5) ret
 const saved=()=>{ try{ return JSON.parse(localStorage.getItem('bp-cad-unit')||'{}') }catch(e){ return {} } }
 function loadScale(){ const s=CUR&&saved()[CUR.key]; if(s) UN=s; else { let u=null; try{ u=guess() }catch(e){} UN=u?{u,f:U[u][1],src:[4,5,6].includes(DB().insunits)?'file':'guess'}:{u:'cm',f:.01,src:'none'} } unitTag() }
 function setUnit(o){ UN=o; try{ const a=saved(); a[CUR.key]=o; const k=Object.keys(a); if(k.length>60) delete a[k[0]]; localStorage.setItem('bp-cad-unit',JSON.stringify(a)) }catch(e){} unitTag(); draw() }
-function unitTag(){ $('#unit').textContent=UN.u==='cal'?'已校正':(U[UN.u][0].split(' ')[0]+(UN.src==='guess'||UN.src==='none'?'？':'')) }
+const unsure=()=>UN.src==='guess'||UN.src==='none', uName=()=>UN.u==='cal'?'已校正':U[UN.u][0].split(' ')[0]
+function unitTag(){ const b=$('#unit'); b.classList.toggle('ask',unsure()); b.setAttribute('aria-label','設定（單位：'+uName()+(unsure()?'，還沒確認':'')+'）') }
 /* on a sheet, lengths are paper lengths: multiply by the scale of the window the point sits in */
 function scaleAt(p){ if(isModel()) return 1; const L=vports(); if(!L.length) return 1; const i=L.filter(v=>p.x>=v.x0&&p.x<=v.x1&&p.y>=v.y0&&p.y<=v.y1).sort((a,b)=>a.a-b.a)[0]; return i?i.k:0 }
 
 /* ---------- measuring ---------- */
+let told=null   /* the drawing whose guessed unit has been pointed out once */
 let tool=null, pts=[], hover=null, gone=[], goneT=0, uiK=''; const meas=[]
 /* taking finished measurements off the drawing: 清除 on the bar removes the newest one, the button above the tools removes all on this sheet; 復原 brings the last removal back */
 const here=()=>CUR?meas.filter(M=>M.b===curBtr()):[]
@@ -128,7 +130,7 @@ addEventListener('keydown',e=>{ if(/INPUT|TEXTAREA/.test(e.target.tagName)) retu
 
 /* ---------- panels ---------- */
 const pan=$('#panel'); let panK=null
-function sheet(k){ if(!k||panK===k){ pan.hidden=true; panK=null } else { panK=k; pan.hidden=false; $('#ptitle').textContent={sheets:'圖紙',layers:'圖層',find:'找字',more:'更多'}[k]; P[k]() } document.querySelectorAll('[data-pan]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pan===panK)) }
+function sheet(k){ if(!k||panK===k){ pan.hidden=true; panK=null } else { panK=k; pan.hidden=false; $('#ptitle').textContent={sheets:'圖紙',layers:'圖層',find:'找字',more:'更多',set:'設定'}[k]; P[k]() } document.querySelectorAll('[data-pan]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pan===panK)) }
 const body=h=>{ $('#pbody').innerHTML=h; $('#pbody').scrollTop=0 }
 const P={
   sheets(){ const c=curBtr(); body('<ul class="ls">'+sheets().map(s=>`<li><button data-b="${esc(s.btrId)}" aria-current="${s.btrId===c}">${esc(niceSheet(s.name))}</button></li>`).join('')+'</ul>'); $('#pbody').querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{ sheet(null); say('換圖中…',1500); setTimeout(()=>toSheet(b.dataset.b),30) }) },
@@ -139,12 +141,14 @@ const P={
   find(){ body('<div class="row"><input id="fq" type="search" placeholder="例如：樓梯、C-2、停車位" enterkeyhint="search" autocomplete="off"><button class="bt" id="fgo">找</button></div><div id="fr"></div>'); const go=()=>{ const q=$('#fq').value.trim(); if(!q) return; let r; try{ r=acapFindText(DB(),q,{scope:'drawing',currentLayoutId:curBtr(),maxResults:200}) }catch(e){ r={hits:[]} } const mid=V().modelSpaceBtrId; r.hits.forEach(h=>{ if(h.layoutId===mid) h.on=onSheet(h.extents?{x:(h.extents.min.x+h.extents.max.x)/2,y:(h.extents.min.y+h.extents.max.y)/2}:h.position) }); r.hits.sort((a,b)=>!!b.on-!!a.on)
       $('#fr').innerHTML=r.hits.length?`<p class="nt">找到 ${r.hits.length}${r.truncated?'+':''} 個</p><ul class="ls">`+r.hits.map((h,i)=>`<li><button data-i="${i}">${esc(h.text.replace(/\\[A-Za-z][^;]*;|[{}]|\\P/g,' ').trim().slice(0,60))}<small>${esc(niceSheet(h.on?h.on.s.name:h.layoutName))}</small></button></li>`).join('')+'</ul>':'<p class="nt">這份圖裡找不到。</p>'
       $('#fr').querySelectorAll('[data-i]').forEach(b=>b.onclick=async()=>{ const h=r.hits[+b.dataset.i]; sheet(null); if(h.on){ const g=()=>{ const q=h.on.q, z=900/h.on.k; show({min:{x:q.x-z/2,y:q.y-z/2},max:{x:q.x+z/2,y:q.y+z/2}}); ping(q) }; if(h.on.s.btrId!==curBtr()){ say('換圖中…',1500); acdbHostApplicationServices().layoutManager.setCurrentLayoutBtrId(h.on.s.btrId,DB()); hold(h.on.s.btrId,g) } else g(); return } await acapNavigateToFindHit(DM(),r.hits[+b.dataset.i],{activateLayout:true,margin:6}); sheetName() }) }; $('#fgo').onclick=go; $('#fq').onkeydown=e=>{ if(e.key==='Enter'&&!e.isComposing) go() }; $('#fq').focus() },
-  more(){ body(`<p class="nt">${esc(CUR.name)}</p><div class="sec">圖的單位<div class="seg">${Object.keys(U).map(u=>`<button data-u="${u}" aria-pressed="${UN.u===u}">${U[u][0]}</button>`).join('')}</div><p class="nt">${UN.src==='guess'?'圖檔沒有寫單位，這是照圖上的尺寸標註推測的。':UN.src==='file'?'圖檔裡寫的單位。':UN.src==='cal'?'已用你輸入的長度校正。':'圖檔沒有寫單位，請先確認。'}量之前，先量一段有標尺寸的地方核對。</p><button class="bt" id="mcal">用已知長度校正</button></div>
-      <div class="row wrap"><button class="bt" id="mang">量角度</button><button class="bt" id="mfit">看全圖</button><button class="bt" id="mbg">${dark?'白底':'黑底'}</button><button class="bt" id="mclr" ${meas.length?'':'disabled'}>清除量測</button><button class="bt" id="mnew">開另一個檔案</button></div>
-      <p class="nt">檔案只在這台裝置上打開，沒有上傳。量出來的數字供現場參考，施工請以圖上標註為準。<br><a href="cad/LICENSES.txt" target="_blank" rel="noopener">使用的開放原始碼軟體</a></p>`)
-    $('#pbody').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{ setUnit({u:b.dataset.u,f:U[b.dataset.u][1],src:'user'}); P.more() }); const c=(i,f)=>$(i).onclick=()=>{ sheet(null); f() }; c('#mcal',()=>setTool('cal')); c('#mang',()=>setTool('ang')); c('#mfit',()=>fit()); c('#mbg',()=>{ dark=!dark; paint(); document.body.classList.toggle('lt',!dark) }); c('#mclr',()=>wipe([...meas])); c('#mnew',()=>window.cadHome()) }
+  more(){ body(`<div class="row wrap"><button class="bt" id="mang">量角度</button><button class="bt" id="mfit">看全圖</button><button class="bt" id="mclr" ${meas.length?'':'disabled'}>清除量測</button><button class="bt" id="mnew">開另一個檔案</button></div>`)
+    const c=(i,f)=>$(i).onclick=()=>{ sheet(null); f() }; c('#mang',()=>setTool('ang')); c('#mfit',()=>fit()); c('#mclr',()=>wipe([...meas])); c('#mnew',()=>window.cadHome()) },
+  set(){ body(`<div class="sec">圖的單位<div class="seg">${Object.keys(U).map(u=>`<button data-u="${u}" aria-pressed="${UN.u===u}">${U[u][0]}</button>`).join('')}</div><p class="nt">${UN.src==='guess'?'圖檔沒有寫單位，這是照圖上的尺寸標註推測的。':UN.src==='file'?'圖檔裡寫的單位。':UN.src==='cal'?'已用你輸入的長度校正。':UN.src==='user'?'你選的單位。':'圖檔沒有寫單位，請先確認。'}量之前，先量一段有標尺寸的地方核對。</p><button class="bt" id="mcal">用已知長度校正</button></div>
+      <div class="sec">底色<div class="seg"><button data-bg="1" aria-pressed="${dark}">黑底</button><button data-bg="" aria-pressed="${!dark}">白底</button></div></div>
+      <p class="nt">${esc(CUR.name)}<br>檔案只在這台裝置上打開，沒有上傳。量出來的數字供現場參考，施工請以圖上標註為準。<br><a href="cad/LICENSES.txt" target="_blank" rel="noopener">使用的開放原始碼軟體</a></p>`)
+    $('#pbody').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{ setUnit({u:b.dataset.u,f:U[b.dataset.u][1],src:'user'}); P.set() }); $('#pbody').querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{ dark=!!b.dataset.bg; paint(); document.body.classList.toggle('lt',!dark); P.set() }); $('#mcal').onclick=()=>{ sheet(null); setTool('cal') } }
 }
-document.querySelectorAll('[data-pan]').forEach(b=>b.onclick=()=>{ if(CUR) sheet(b.dataset.pan) }); $('#pclose').onclick=()=>sheet(null); $('#sheet').onclick=()=>sheet('sheets'); $('#unit').onclick=()=>sheet('more')
-document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{ if(!CUR) return; sheet(null); setTool(tool===b.dataset.tool?null:b.dataset.tool) })
+document.querySelectorAll('[data-pan]').forEach(b=>b.onclick=()=>{ if(CUR) sheet(b.dataset.pan) }); $('#pclose').onclick=()=>sheet(null); $('#sheet').onclick=()=>sheet('sheets'); $('#unit').onclick=()=>{ if(CUR) sheet('set') }
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{ if(!CUR) return; sheet(null); setTool(tool===b.dataset.tool?null:b.dataset.tool); if(tool&&unsure()&&told!==CUR){ told=CUR; say('推測單位：'+uName()+'，可在設定改',4500) } })
 $('#mundo').onclick=()=>{ if(pts.length){ pts.pop(); hover=null; tell(); draw() } else if(here().length) wipe(here().slice(-1)); else back() }; $('#mall').onclick=()=>here().length?wipe(here()):back(); $('#mdone').onclick=finish; $('#mclose').onclick=()=>setTool(null)
 export const dbg={meas,scaleAt,vports,get un(){return UN},get pts(){return pts},V,DM,snap,add,setTool,curBtr,isModel,sheets,toSheet,fit}
