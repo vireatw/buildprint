@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="bp-build" content="20261223085000">
+<meta name="bp-build" content="20261223091500">
 <title>築跡 Buildprint</title>
 <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0C0E12" media="(prefers-color-scheme: dark)">
@@ -1562,6 +1562,11 @@ body{background:var(--us-page)}
 #p-today .stg.doing .dot{background:var(--us-acc);border-color:var(--us-acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--us-acc) 22%,transparent)}
 #p-today .stg.doing .nm{color:var(--us-ink);font-weight:700}
 #p-today .stg .now{color:var(--us-acc);font-weight:500}
+/* the furthest point reached always glows a little: the stage in progress, or the last finished one when none is in progress (Danny 2026-12-23) */
+#p-today .stg.here{--gl:var(--us-acc)} #p-today .stg.here.done{--gl:var(--done)}
+#p-today .stg.here .dot{animation:stgGlow 2.4s ease-in-out infinite;box-shadow:0 0 9px 3px color-mix(in srgb,var(--gl) 42%,transparent)}
+#p-today .stg.here.just .dot{animation:stgPop .3s .4s cubic-bezier(.2,.8,.2,1) backwards,stgGlow 2.4s .7s ease-in-out infinite!important}
+@keyframes stgGlow{0%,100%{box-shadow:0 0 5px 1px color-mix(in srgb,var(--gl) 30%,transparent)}50%{box-shadow:0 0 10px 4px color-mix(in srgb,var(--gl) 52%,transparent)}}
 #p-today .stg.upcoming .dot{background:var(--us-card);border-color:var(--us-hair)}
 
 /* lists */
@@ -1609,7 +1614,7 @@ body{background:var(--us-page)}
   #p-today .card:not(.headline),#p-today .offbar{padding:20px}
   #p-today .card.headline{padding:24px 20px 20px}
 }
-@media (prefers-reduced-motion:reduce){ #p-today .stg.doing .dot{animation:none} }
+@media (prefers-reduced-motion:reduce){ #p-today .stg .dot,#p-today .stg.here.just .dot{animation:none!important} }
 </style>
 </head>
 <body>
@@ -2484,7 +2489,7 @@ function renderTodayNow(){
   </div>`;
   // stage track
   if(SITE.stages.length){
-    html+=`<div class="card"><h2>工程階段<span class="k">${SITE.stages.filter(s=>s.status==='done').length} / ${SITE.stages.length} 完成</span></h2><div class="stages" id="stages">${SITE.stages.map(s=>`<div class="stg ${s.status}"><span class="dot"></span><span class="nm">${esc(s.name)}</span>${s.status==='doing'?'<span class="now">目前</span>':''}</div>`).join('')}</div></div>`;
+    html+=`<div class="card"><h2>工程階段<span class="k">${SITE.stages.filter(s=>s.status==='done').length} / ${SITE.stages.length} 完成</span></h2><div class="stages" id="stages">${SITE.stages.map((s,i,L)=>`<div class="stg ${s.status}${i===(L.some(x=>x.status==='doing')?L.findIndex(x=>x.status==='doing'):L.map(x=>x.status).lastIndexOf('done'))?' here':''}"><span class="dot"></span><span class="nm">${esc(s.name)}</span>${s.status==='doing'?'<span class="now">目前</span>':''}</div>`).join('')}</div></div>`;
   }
   // columns
   const zs=zoneStatus(r);
@@ -2521,7 +2526,7 @@ function renderTodayNow(){
   const pb=$('#planBig'); if(pb) pb.onclick=()=>openLightbox(imgSrc(SITE.drawing),SITE.drawing.name||'平面圖',true);
   el.querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>openLightbox(imgSrc(r.photos[+b.dataset.ph]),'現場照片 '+fmtShort(r.date),false));
   el.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>dayGo(b.dataset.day));
-  const stg=$('#stages .stg.doing'); if(stg){ const box=$('#stages'); box.scrollLeft=Math.max(0,stg.offsetLeft-box.clientWidth/2+stg.clientWidth/2); }
+  const stg=$('#stages .stg.here'); if(stg){ const box=$('#stages'); box.scrollLeft=Math.max(0,stg.offsetLeft-box.clientWidth/2+stg.clientWidth/2); }
 }
 function renderIsland(){
   const el=$('#p-island');
