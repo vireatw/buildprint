@@ -38,7 +38,8 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 .pill{background:rgba(26,32,38,.94);border:1px solid var(--hair);border-radius:14px;min-height:44px;display:flex;align-items:center;gap:6px;padding:0 13px}
 .back{width:44px;justify-content:center;padding:0;flex:none}
 #sheet{flex:0 1 auto;min-width:0;font-weight:700;text-align:left}#sheet b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
-#unit{margin-left:auto;flex:none;font-size:14px;color:var(--yel)}
+#unit{position:relative;margin-left:auto;flex:none;width:44px;padding:0;justify-content:center}#unit svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#unit.ask::after{content:"";position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--yel)}   /* the unit is a guess, not confirmed yet */
 .dock{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(10px + var(--sb));z-index:5;display:flex;gap:2px;background:rgba(26,32,38,.96);border:1px solid var(--hair);border-radius:20px;padding:5px;width:min(480px,calc(100vw - 20px))}
 .dock button{flex:1;min-width:0;min-height:52px;border-radius:15px;display:grid;place-items:center;align-content:center;gap:2px;font-size:12.5px;font-weight:600;color:var(--mut)}
 .dock svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -76,7 +77,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 </head>
 <body>
 <div id="cv"></div><svg id="ov" aria-hidden="true"></svg><canvas id="loupe" width="240" height="240" hidden></canvas>
-<div class="top"><button class="pill back" id="bk" aria-label="回到選檔案">‹</button><button class="pill" id="sheet" hidden><b></b><span aria-hidden="true">▾</span></button><button class="pill" id="unit" aria-label="圖的單位"></button></div>
+<div class="top"><button class="pill back" id="bk" aria-label="回到選檔案">‹</button><button class="pill" id="sheet" hidden><b></b><span aria-hidden="true">▾</span></button><button class="pill" id="unit" aria-label="設定"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
 <div id="say" role="status" hidden></div>
 <section id="panel" hidden><header><span id="ptitle"></span><button id="pclose" aria-label="關閉">✕</button></header><div id="pbody"></div></section>
 <div id="mbar" hidden><div id="mtxt" role="status"></div><div class="r"><button class="bt" id="mclose">結束</button><button class="bt" id="mundo">退一點</button><button class="bt pri" id="mdone">完成</button></div></div>
@@ -94,7 +95,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 <p class="nt">檔案只在這台裝置上打開，不會上傳。</p><p id="herr" role="alert" style="color:#FF9B9E;font-weight:600"></p><div id="rec"></div><p class="nt lic">© 2026 綠建築建設股份有限公司。CAD 圖是自由軟體，可以依 GNU GPL 第 3 版使用、修改和散布，不附任何擔保。<span><a href="cad/LICENSES.txt" target="_blank" rel="noopener">授權內容</a><a href="https://github.com/vireatw/buildprint/tree/main/cad" target="_blank" rel="noopener">原始碼</a></span></p></div></main>
 <div id="wait" hidden><b id="wt"></b><div class="pb" id="pb"><i></i></div><span class="nt" id="wn"></span></div>
 <script type="module">
-const $=s=>document.querySelector(s), BUILD='3', esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=s=>document.querySelector(s), BUILD='4', esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /* ---- files opened before, kept in this browser only ---- */
 const idb=()=>new Promise((ok,no)=>{ const r=indexedDB.open('bp-cad',1); r.onupgradeneeded=()=>r.result.createObjectStore('f',{keyPath:'key'}); r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); });
 const tx=async(m,fn)=>{ const d=await idb(); return new Promise((ok,no)=>{ const t=d.transaction('f',m), q=fn(t.objectStore('f')); t.oncomplete=()=>ok(q&&q.result); t.onerror=t.onabort=()=>no(t.error); }); };
