@@ -48,6 +48,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 #mbar .r{display:flex;gap:8px}#mbar .r button{flex:1}
 .bt{min-height:44px;padding:0 14px;border-radius:12px;background:var(--raise);font-weight:700;font-size:15px;white-space:nowrap}
 .bt.pri{background:var(--acc);color:#fff}
+#mall{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(82px + var(--sb));z-index:5;background:rgba(26,32,38,.97);border:1px solid var(--hair);border-radius:14px}
 #say{position:absolute;left:50%;transform:translateX(-50%);top:calc(84px + var(--st));z-index:7;background:rgba(10,13,16,.95);border:1px solid var(--hair);border-radius:16px;padding:9px 16px;font-weight:600;font-size:15px;max-width:calc(100vw - 32px);width:max-content;text-align:center;pointer-events:none}
 #panel{position:absolute;z-index:8;left:50%;transform:translateX(-50%);bottom:calc(82px + var(--sb));width:min(480px,calc(100vw - 20px));max-height:min(62vh,560px);background:var(--card);border:1px solid var(--hair);border-radius:20px;display:flex;flex-direction:column;box-shadow:0 14px 40px rgba(0,0,0,.5)}
 #panel header{display:flex;align-items:center;padding:8px 8px 4px 18px;font-weight:700;font-size:17px}#panel header button{margin-left:auto;width:44px;height:44px;font-size:20px;color:var(--mut)}
@@ -79,6 +80,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 <div id="say" role="status" hidden></div>
 <section id="panel" hidden><header><span id="ptitle"></span><button id="pclose" aria-label="關閉">✕</button></header><div id="pbody"></div></section>
 <div id="mbar" hidden><div id="mtxt" role="status"></div><div class="r"><button class="bt" id="mclose">結束</button><button class="bt" id="mundo">退一點</button><button class="bt pri" id="mdone">完成</button></div></div>
+<button class="bt" id="mall" hidden>清除量測</button>
 <nav class="dock" aria-label="工具">
 <button data-tool="dist" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 15.5 15.5 3 21 8.5 8.5 21z"/><path d="M7 11.5l2 2M10 8.5l2.6 2.6M13 5.5l2 2"/></svg>距離</button>
 <button data-tool="area" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 6l12-2 3 11-9 5-7-5z"/><circle cx="5" cy="6" r="1.6"/><circle cx="17" cy="4" r="1.6"/><circle cx="20" cy="15" r="1.6"/><circle cx="11" cy="20" r="1.6"/></svg>面積</button>
@@ -92,7 +94,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 <p class="nt">檔案只在這台裝置上打開，不會上傳。</p><p id="herr" role="alert" style="color:#FF9B9E;font-weight:600"></p><div id="rec"></div><p class="nt lic">© 2026 綠建築建設股份有限公司。CAD 圖是自由軟體，可以依 GNU GPL 第 3 版使用、修改和散布，不附任何擔保。<span><a href="cad/LICENSES.txt" target="_blank" rel="noopener">授權內容</a><a href="https://github.com/vireatw/buildprint/tree/main/cad" target="_blank" rel="noopener">原始碼</a></span></p></div></main>
 <div id="wait" hidden><b id="wt"></b><div class="pb" id="pb"><i></i></div><span class="nt" id="wn"></span></div>
 <script type="module">
-const $=s=>document.querySelector(s), BUILD='2', esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=s=>document.querySelector(s), BUILD='3', esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /* ---- files opened before, kept in this browser only ---- */
 const idb=()=>new Promise((ok,no)=>{ const r=indexedDB.open('bp-cad',1); r.onupgradeneeded=()=>r.result.createObjectStore('f',{keyPath:'key'}); r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); });
 const tx=async(m,fn)=>{ const d=await idb(); return new Promise((ok,no)=>{ const t=d.transaction('f',m), q=fn(t.objectStore('f')); t.oncomplete=()=>ok(q&&q.result); t.onerror=t.onabort=()=>no(t.error); }); };
