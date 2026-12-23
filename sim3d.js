@@ -553,7 +553,7 @@ export function create(){
     st.vehicles.forEach(v=>{ const g=buildVehicle(v); dyn.add(g); machines.set(v,g); if(g.userData.blob) dyn.add(g.userData.blob); });
     if(st.dog){ dogM=buildDog(); dyn.add(dogM); }
     for(let i=0;i<40;i++){ const d=S(0.2,'#C4B292',0,0,0,G.ico,{transparent:true,opacity:0.4,depthWrite:false}); d.material=d.material.clone(); d.castShadow=false; d.receiveShadow=false; d.visible=false; dyn.add(d); dust.push(d); }
-    (st.sprays||[]).forEach(s=>{ const g=grp(K?kp('sprinkler',s.x,0.6,s.y):S(0.08,'#3E8FC4',s.x,0.6,s.y)); const ds=[]; for(let i=0;i<14;i++){ const d=S(0.05,'#4BA3D9',0,0,0,G.ico,{transparent:true,opacity:0.75}); d.castShadow=false; g.add(d); ds.push(d); } dyn.add(g); sprayM.push({s,ds}); });
+    (st.sprays||[]).forEach(s=>{ const g=grp(K?kp('sprinkler',s.x,0.6,s.y):S(0.08,'#3E8FC4',s.x,0.6,s.y)); const ds=[]; for(let i=0;i<14;i++){ const d=S(0.05,'#4BA3D9',0,0,0,G.ico,{transparent:true,opacity:0.75}); d.castShadow=false; g.add(d); ds.push(d); } dyn.add(g); sprayM.push({s,ds,g}); });
     selRing=mesh(new T.RingGeometry(1.1,1.25,40),new T.MeshBasicMaterial({color:'#F5B700',side:T.DoubleSide,transparent:true,opacity:0.95,depthTest:false,depthWrite:false}),false); selRing.renderOrder=999;   /* always drawn on top: never buried in the slab, the yard paving or behind a stack (Danny 2026-12-08) */ selRing.rotation.x=-Math.PI/2; selRing.visible=false; dyn.add(selRing); }
   // --- the building, floor by floor (index.html works out the footprint and each floor's state; this draws it) ---
   let bldM=null, bKey='', bSt=null, bWin=[]; const UPY=new T.Vector3(0,1,0);
@@ -601,8 +601,8 @@ export function create(){
     const ridge=p=>{ const r=B.ridge([p.x!=null?p.x:p[0],p.y!=null?p.y:p[1]]); return r; };
     let shellTop=0; const WALL=(S.fac&&S.fac.wall)||'#DCE2E7', ROOF=(S.fac&&S.fac.roofCol)||'#8FA3B4';
     S.F.forEach((f,i)=>{ const nxt=S.F[i+1], h=f.z1-f.z0;
-      if(f.state==='cut'){   // 剖開看: this floor's slab and its walls cut at about 1.2 m, nothing above
-        const C=S.cut, z0=(C?C.z0:f.z0)+0.03; prism(out(0.02),z0-0.09,0.09,'#B9B3A8',C&&C.v); const s=C&&C.s; if(!s) return;   // slab top sits clear of the floor below's roof, or the two flicker when turning
+      if(f.state==='cut'){   // 剖開看: this floor's slab and its walls cut at about 1.2 m, nothing above. The ground floor's slab is a little thicker, so column heads, formwork and zone lines under it never show through
+        const C=S.cut, b0=C?C.z0:f.z0, up=b0<0.15?0.2:0.03, z0=b0+up; prism(out(0.02),z0-up-0.06,up+0.06,'#B9B3A8',C&&C.v); const s=C&&C.s; if(!s) return;   // slab top sits clear of the floor below's roof, or the two flicker when turning
         const wh=C.h, th=0.03;
         for(let k=0;k+3<s.length;k+=4){ const ax=s[k], ay=s[k+1], bx=s[k+2], by=s[k+3], dx=bx-ax, dy=by-ay, L=Math.hypot(dx,dy); if(L<1e-3) continue;
           _p.set((ax+bx)/2,z0+wh/2,(ay+by)/2); _q.setFromAxisAngle(UPY,Math.atan2(-dy,dx)); _s.set(L+th*0.5,wh,th); _m.compose(_p,_q,_s); put('#FBF8F2',_m); }
@@ -708,7 +708,7 @@ export function create(){
     st.vehicles.forEach(vh=>{ const g=machines.get(vh); if(g){ animVehicle(g,vh,t,st,v); const bl=g.userData.blob; if(bl){ const cu=vh.cur; bl.visible=!!(cu&&!vh.parked&&!vh.hidden); if(cu) bl.position.set(cu.x,0.48,cu.y); } } });
     if(dogM&&st.dog) animDog(dogM,st.dog,t,dt);
     const fx=st.fx||[]; dust.forEach((d,i)=>{ const q=fx[i]; if(!q){ d.visible=false; return; } const kk=(t-q.t0)/q.life; d.visible=kk>=0&&kk<1; d.position.set(q.x,0.12+kk*0.4,q.y); d.scale.setScalar(0.25+kk*0.55); d.material.opacity=0.42*(1-kk); });
-    sprayM.forEach(({s,ds},si)=>ds.forEach((d,i)=>{ const kk=((t*0.9)+i/14+si*0.3)%1, ang=i*2.39+si, rr=s.r*kk*0.6; d.position.set(s.x+Math.cos(ang)*rr,0.6+Math.sin(kk*Math.PI)*1.1-(st.pitAt?st.pitAt(s.x,s.y):0),s.y+Math.sin(ang)*rr); d.material.opacity=0.75*(1-kk); }));
+    sprayM.forEach(({s,ds,g},si)=>{ g.visible=!v.noCrew; ds.forEach((d,i)=>{ const kk=((t*0.9)+i/14+si*0.3)%1, ang=i*2.39+si, rr=s.r*kk*0.6; d.position.set(s.x+Math.cos(ang)*rr,0.6+Math.sin(kk*Math.PI)*1.1-(st.pitAt?st.pitAt(s.x,s.y):0),s.y+Math.sin(ang)*rr); d.material.opacity=0.75*(1-kk); }); });   /* no crew in 剖面／預覽, so no sprinkler either */
     // 編輯: a ring under the machine or soil pile that is picked up
     selRing.visible=false; if(v.edit){ const mv=v.machSel&&st.vehicles.find(q=>q.key===v.machSel), so=v.soilSel&&st.props.find(o=>o.soil&&o.id===v.soilSel); const sk=v.stackSel&&st.stk&&st.stk.find(s=>s.k===v.stackSel), tg=mv||so||sk; if(tg){ selRing.visible=true; selRing.position.set(tg.x,0.05,tg.y); selRing.scale.setScalar(mv?(mv.type==='digger'?1.5:1.1):so?Math.max(0.7,(so.r||1)*1.0):Math.max(0.8,sk.r*1.0)); } }   /* sk: a material stack picked up in 編輯 — the ring follows the finger, the stack lands there on release */
     R.render(scene,cam); }
