@@ -113,6 +113,7 @@ function enter() {
   overlay(null);
   if (entered) { if (entered !== me.uid) location.reload(); return; }   // switching accounts: start the app fresh
   entered = me.uid;
+  puStart();
   window.claude = { use: async name => CAPS[name] ? CAPS[name]() : null };
   W._resolve();
 }
@@ -320,6 +321,8 @@ const CSS = `
 .bp-mem .seg button{padding:6px 10px}
 .bp-mem .mini{flex:none}
 .bp-mem ul{list-style:none;margin:0;padding:0}
+.bp-pt{display:flex;align-items:flex-start;gap:12px;min-height:44px;padding:8px 0;cursor:pointer}.bp-pt input{width:22px;height:22px;flex:none;margin:1px 0 0}.bp-pt b{display:block;font-size:16px;font-weight:600}.bp-pt small{display:block;font-size:14px;color:var(--muted);line-height:1.45}
+.bp-st{margin:0;padding-left:1.4em;font-size:15px;line-height:1.7}#bpPuMsg:empty{display:none}
 .bp-orgs{list-style:none;margin:8px 0 0;padding:0}
 .bp-orgs li{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
 .bp-orgs li:first-child{border-top:0}
@@ -472,7 +475,61 @@ W.accountCard = () => {
   const o = W.org();
   return `<div class="card bp-acct" id="bpAcct"><div class="who"><b>${esc(me.name)}</b><span class="note">${esc(me.email)} · ${ROLE_T[me.role] || ''}${o.name ? ' · ' + esc(o.name) : ''}</span></div><button class="btn" id="bpSignOut" type="button">登出</button></div>`;
 };
-W.wireAccount = () => { const so = $('#bpSignOut'); if (so) so.onclick = async () => { if (!confirm('要登出嗎？')) return; await A.signOut(auth); location.reload(); }; };
+W.wireAccount = () => { const so = $('#bpSignOut'); if (so) so.onclick = async () => { if (!confirm('要登出嗎？')) return; await W.pushOff(); await A.signOut(auth); location.reload(); }; };
+
+/* ---------------- 設定 → 手機通知 (Danny 2026-12-24) ----------------
+   The card shows only once the sender is running: it publishes pushKey/web. iPhone allows this only from the home-screen icon (iOS 16.4+), and only after a tap. */
+const PU = { key: null, sub: null, set: null, busy: false, msg: '' };
+const puId = async u => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(u)))].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 40);
+const puB64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const puKey = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const puIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const puHome = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const puCan = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const puPref = () => { try { return Object.assign({ due: true, daily: true }, JSON.parse(localStorage.getItem('bp.push') || '{}')); } catch (e) { return { due: true, daily: true }; } };
+async function puSave() {
+  const j = PU.sub, p = puPref(), v = { uid: me.uid, org: ORG, endpoint: j.endpoint, p256dh: puB64(j.getKey('p256dh')), auth: puB64(j.getKey('auth')), due: !!p.due, daily: !!p.daily && me.role !== 'view', at: new Date().toISOString() };
+  await F.setDoc(F.doc(db, 'push/' + await puId(j.endpoint)), v);
+  try { localStorage.setItem('bp.pushOn', [me.uid, ORG, me.role, j.endpoint, PU.key].join('|')); } catch (e) {}
+}
+async function puStart() {
+  try { const k = await F.getDoc(F.doc(db, 'pushKey/web')); PU.key = k.exists() ? k.data().key : null; } catch (e) { return; }
+  if (!PU.key) return;
+  if (puCan()) try {
+    navigator.serviceWorker.addEventListener('message', e => { if (e.data && ['today', 'report'].includes(e.data.bpGo)) location.hash = '#' + e.data.bpGo; });
+    const r = await navigator.serviceWorker.getRegistration(); PU.sub = r && Notification.permission === 'granted' ? await r.pushManager.getSubscription() : null;
+    let on = ''; try { on = localStorage.getItem('bp.pushOn') || ''; } catch (e) {}
+    if (PU.sub && !on) PU.sub = null;   /* switched off here */
+    else if (PU.sub && on !== [me.uid, ORG, me.role, PU.sub.endpoint, PU.key].join('|')) await puSave();   /* another person, company or role on this phone */
+  } catch (e) { console.warn('push', e); }
+  puPaint();
+}
+W.pushCard = () => PU.key ? `<div class="card form" id="bpPush">${puBody()}</div>` : '<div id="bpPush" hidden></div>';
+const puBody = () => { const p = puPref(), chk = (k, t, n) => `<label class="bp-pt"><input type="checkbox" data-pu="${k}" ${p[k] ? 'checked' : ''}><span><b>${t}</b><small>${n}</small></span></label>`;
+  let h = '<h2>手機通知</h2>';
+  if (PU.sub) h += `<p class="note">這支手機的通知已經開啟。</p>${chk('due', '文件回覆期限', '到期前 3 天起，每天早上 8 點提醒')}${me.role === 'view' ? '' : chk('daily', '日報還沒填', '下午 5 點半還沒填時提醒，星期日不提醒')}<div class="actions"><button class="btn" type="button" id="bpPuOff">關閉通知</button></div>`;
+  else if (puIOS() && !puHome()) h += '<p class="note">iPhone 要從主畫面的圖示打開築跡，才能收通知：</p><ol class="bp-st"><li>用 Safari 打開 buildprint.tw</li><li>按「分享」，選「加入主畫面」</li><li>從主畫面打開築跡，回到這裡開啟通知</li></ol>';
+  else if (!puCan()) h += `<p class="note">${puIOS() ? '這支 iPhone 的系統太舊，請更新到 iOS 16.4 以上。' : '這個瀏覽器不支援通知，請改用 Chrome。'}</p>`;
+  else if (Notification.permission === 'denied') h += `<p class="note">通知被關掉了。請到手機的「設定 → ${puIOS() ? '通知 → 築跡' : '應用程式 → Chrome → 通知'}」打開，再回來這裡。</p>`;
+  else h += '<p class="note">文件快到期、日報還沒填時，手機會跳出提醒。</p><div class="actions"><button class="btn primary" type="button" id="bpPuOn">開啟通知</button></div>';
+  return h + `<p class="note" id="bpPuMsg" role="status">${esc(PU.msg)}</p>`; };
+function puPaint() { const c = $('#bpPush'); if (!c || !PU.key) return; if (c.hidden) { c.outerHTML = W.pushCard(); } else c.innerHTML = puBody(); W.wirePush(); }
+W.wirePush = () => {
+  const on = $('#bpPuOn'), off = $('#bpPuOff');
+  if (on) on.onclick = async () => { if (PU.busy) return; PU.busy = true; on.disabled = true; PU.msg = '';
+    try {
+      const perm = await Notification.requestPermission();   /* must come first: iPhone only asks straight after the tap */
+      if (perm === 'granted') { const r = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; const old = await r.pushManager.getSubscription(); if (old && old.options && old.options.applicationServerKey && puB64(old.options.applicationServerKey) !== PU.key) await old.unsubscribe();
+        PU.sub = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: puKey(PU.key) }); await puSave(); PU.msg = '開好了，等一下會收到一則確認通知。'; }
+      else if (perm !== 'denied') PU.msg = '還沒有允許通知，請再按一次，選「允許」。';
+    } catch (e) { console.warn('push', e); if (PU.sub) { try { await PU.sub.unsubscribe(); } catch (x) {} PU.sub = null; } PU.msg = '開啟失敗，請檢查網路再試一次。'; }
+    PU.busy = false; puPaint(); };
+  if (off) off.onclick = async () => { off.disabled = true; await W.pushOff(); PU.msg = '通知已關閉。'; puPaint(); };
+  document.querySelectorAll('[data-pu]').forEach(i => i.onchange = async () => { const p = puPref(); p[i.dataset.pu] = i.checked; try { localStorage.setItem('bp.push', JSON.stringify(p)); await puSave(); PU.msg = ''; } catch (e) { PU.msg = '沒有存成功，請檢查網路再試一次。'; p[i.dataset.pu] = !i.checked; try { localStorage.setItem('bp.push', JSON.stringify(p)); } catch (x) {} } puPaint(); });
+};
+/* off, and on 登出: the next person on this phone must not get this company's reminders */
+W.pushOff = async () => { if (!PU.sub) return; const s = PU.sub; PU.sub = null; try { localStorage.removeItem('bp.pushOn'); } catch (e) {}
+  try { await Promise.race([F.deleteDoc(F.doc(db, 'push/' + await puId(s.endpoint))), new Promise(r => setTimeout(r, 4000))]); } catch (e) { console.warn('push', e); } try { await s.unsubscribe(); } catch (e) {} };
 W.wireMembers = () => {
   if (me && me.role === 'admin') wireOrgs();
   if (!canManage() || !$('#bpMembers')) return;

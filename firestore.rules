@@ -105,6 +105,19 @@ service cloud.firestore {
       allow write: if (isAdmin() && self(uid)) || (self(uid) && isMember() && request.resource.data.org == myOrg());
     }
 
+    // 手機通知: a phone's push address. Written only by the person holding the phone, for their own company; read only by the sender (functions/)
+    match /push/{id} {
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      allow create: if pushOk();
+      allow update: if pushOk() && (resource.data.uid == request.auth.uid || resource.data.auth == request.resource.data.auth);   /* the same phone, now signed in as someone else: only that phone knows `auth` */
+      function pushOk() { let d = request.resource.data; return self(d.uid)
+        && d.keys().hasOnly(['uid', 'org', 'endpoint', 'p256dh', 'auth', 'due', 'daily', 'at'])
+        && ((isAdmin() && d.org == 'greenbuild') || (isMember() && d.org == myOrg()))
+        && shortText(d.endpoint, 1000) && d.endpoint.matches('https://.*') && shortText(d.p256dh, 200) && shortText(d.auth, 60)
+        && d.due is bool && d.daily is bool && shortText(d.at, 40); }
+    }
+    match /pushKey/{doc} { allow get: if signedIn(); }   /* the public half of the sender's key; pushPrivate has no rule, so nobody can read it */
+
     // photos and drawings (stored in pieces); files are never edited, only added. Older files without org are the home org's
     match /blobs/{id} {
       allow read: if inOrg(resource.data.get('org', 'greenbuild'));

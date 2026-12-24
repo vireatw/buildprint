@@ -260,3 +260,9 @@ No network on Claude's side is guaranteed, so test with a fake Firebase: serve t
 - `#cad`「在工地看圖，不用跑回工務所」是首頁主要功能之一（Danny 指定）。只列功能，不寫「唯一」。
 - 圖 `product/img/cad.webp` 是自己畫的範例平面圖，不可換成業主或客戶的圖。
 - `cad/src/viewer.js` 的 `fontsReady()`：開圖前先讓文字 worker 載好字型。少了它，第一張圖最前面幾個字（常是軸線編號）偶爾永遠空白（舊版 20 次有 3 次，新版 40 次 0 次）。改完要重新打包 `cad/viewer.js.gz`。
+
+## 手機通知（2026-12-24，主畫面版）
+- Web Push, no App Store app. `sw.js` (notifications only, never add a fetch handler), the 手機通知 card in backend.js (`W.pushCard`, `PU`), rules for `push/{id}` and `pushKey/{doc}`, and the sender in `functions/` (Firebase Functions, Node 22, asia-east1): 08:00 文件回覆期限, 17:30 日報還沒填 (not on Sundays, not for sites without a report in the last 7 days).
+- The card is hidden until `pushKey/web` exists. The sender makes that key pair on its first run; the private half is in `pushPrivate/keys`, which has no rule on purpose.
+- To switch on: Danny upgrades to Blaze with a budget alert → publish firestore.rules → `firebase deploy --only functions --project buildprint-c9222` (check the database's region first: the `hello` trigger must match it) → run `morning` once by hand.
+- The sender checks every subscription again (member still in that company, address belongs to Apple/Google/Mozilla/Microsoft) before sending. iPhone: iOS 16.4+, only from the home-screen icon.
