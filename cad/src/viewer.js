@@ -4,6 +4,8 @@
 import { AcApDocManager, AcApSettingManager, acapFindText, acapListFindLayouts, acapNavigateToFindHit } from '@mlightcad/cad-simple-viewer'
 import { AcDbDatabaseConverterManager, AcDbFileType, AcDbOsnapMode, acdbHostApplicationServices, acdbOsnapModesToMask, AcGeBox2d } from '@mlightcad/data-model'
 import { AcDbLibreDwgConverter } from '@mlightcad/libredwg-converter'
+import { AcTrMTextRenderer } from '@mlightcad/three-renderer'
+import { FontManager } from '@mlightcad/mtext-renderer'
 
 const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
 const DM=()=>AcApDocManager.instance, V=()=>DM().curView, DB=()=>DM().curDocument.database
@@ -21,11 +23,14 @@ export async function start(urls){
   AcApDocManager.createInstance({container:host,autoResize:true,baseUrl:urls.base,simpleUi:false,notificationCenter:false,builtinOpenFileDialog:false,openFileProgressShowBrand:false,entityHoverEnabled:false,webworkerFileUrls:{dwgParser:urls.dwg,mtextRender:urls.mtext}})
   try{ const s=AcApSettingManager.instance; s.osnapModes=acdbOsnapModesToMask([AcDbOsnapMode.EndPoint,AcDbOsnapMode.MidPoint,AcDbOsnapMode.Center,AcDbOsnapMode.Intersection,AcDbOsnapMode.Quadrant,AcDbOsnapMode.Nearest]); s.isShowCommandLine=false; s.isShowToolbar=false; s.isShowEntityInfo=false; s.isShowViewCubeCompass=false }catch(e){}
   acdbHostApplicationServices().layoutManager.events.layoutSwitched.addEventListener(()=>{ [0,300,1500].forEach(t=>setTimeout(paint,t)); sheetName(); pts=[]; draw(); tell() })
-  requestAnimationFrame(tick)
+  fontsReady(); requestAnimationFrame(tick)
 }
+/* the text workers must hold the font before the first drawing is drawn: otherwise its first few texts (often the grid numbers) can stay blank for good */
+let FR=null; const fontsReady=()=>FR||(FR=(async()=>{ const R=AcTrMTextRenderer.getInstance(); await R.setLazyFontLoading(true); await R.setAwaitFontsBeforeDraw(true); await R.loadFonts([...FontManager.instance.getFontsToLoad()]) })().catch(e=>{ FR=null; console.log(e) }))
 export async function open(name,buf,key){
   bad=0; CUR=null; meas.length=0; gone=[]; setTool(null); let ok=false
-  try{ ok=await DM().openDocument(name,buf,{waitForTextGeometry:false}) }catch(e){ console.log(e) }
+  await Promise.race([fontsReady(),new Promise(r=>setTimeout(r,20000))])
+  try{ ok=await DM().openDocument(name,buf,{}) }catch(e){ console.log(e) }
   if(!ok) return false
   { let n=0; for(const b of DB().tables.blockTable.newIterator()){ if(/space/i.test(b.name)) for(const e of b.newIterator()){ if(e.viewHeight==null&&++n>0) break } if(n) break } if(!n) return false }   /* nothing in it: a cut-off download reads as an empty drawing */
   CUR={name,key}; loadScale(); sheetName(); document.title=name+' · 築跡'
