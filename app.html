@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="bp-build" content="20261224180000">
+<meta name="bp-build" content="20261224190000">
 <title>築跡 Buildprint</title>
 <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0C0E12" media="(prefers-color-scheme: dark)">
@@ -1510,7 +1510,7 @@ body{background:var(--us-page)}
 #p-today .tiles.xt-t .tile.xt-bad .v{color:var(--us-bad)}
 #p-today .tile .v small{font-size:12px;font-weight:500;color:var(--us-ink3);margin-left:2px}
 #p-today .xt-prog svg text{font-family:var(--body);font-size:12px;fill:var(--us-ink2)}
-@media (max-width:760px){ #p-today .xt-prog svg text{font-size:19px} #p-today .xt-prog svg{overflow:visible} }
+@media (max-width:760px){ #p-today .xt-prog svg text{font-size:12px} #p-today .xt-prog svg{overflow:visible} }
 #p-today .xt-lg{font-size:12px;color:var(--us-ink2);display:flex;gap:16px;margin-top:8px}
 #p-today .xt-h3{font-size:13px;font-weight:500;color:var(--us-ink3);margin:20px 0 4px}
 #p-today .xt-lag li{padding:8px 0;border-top:1px solid var(--us-hair);font-size:14px}
@@ -1655,6 +1655,28 @@ body{background:var(--us-page)}
   :root[data-theme="dark"]{--glass:#1E222A!important}
 }
 @media (prefers-contrast:more) and (prefers-color-scheme:dark),(prefers-reduced-transparency:reduce) and (prefers-color-scheme:dark){ :root:not([data-theme="light"]){--glass:#1E222A!important} }
+/* ---------- design check (2026-12-24): every screen at 320, 390 and 1280 px, light and dark ---------- */
+.slist .seg{flex-wrap:nowrap}.slist .seg button{white-space:nowrap}
+@media (max-width:760px){ .slist .seg{flex:1 1 172px} }
+@media (max-width:374px){ .slist .seg{flex:1 1 100%} }   /* the arrows move to the next line instead of squeezing the words into one-character columns */
+main > .page:not(#p-island) .slist .sdates label.sdc{padding:7px 12px}
+#siteSheet .sitelist .sl{text-align:left}#siteSheet .sitelist .sl span{text-align:left}
+.sitebtn{position:relative}.sitebtn::after{content:"";position:absolute;inset:-7px 0}
+.legal a{color:inherit;text-underline-offset:3px}
+@media (max-width:480px){ .chart-x span:nth-last-child(even){visibility:hidden} }   /* eight dates do not fit on a phone: every second one, always with the latest */
+.dangerzone .btn{max-width:100%;white-space:normal;text-align:left}
+main > .page:not(#p-island) .card:not(.form) > .note + .actions{margin-top:12px}
+main > .page:not(#p-island) .card > .actions + .note{margin-top:10px}
+main > .page:not(#p-island) .card.form > p.muted{margin:0}
+.chart-x{gap:0}.chart-x span{flex:1 1 0;min-width:0;white-space:nowrap;font:500 11px var(--display);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#p-today .stg .now{font-size:12px;color:var(--us-link)}
+#p-today .xt-lag li .v{opacity:1}
+.btn.carry.alldone small{opacity:1;color:var(--us-ink2)}
+.geo span.ok{color:var(--us-ok)}
+.plan .zlab::after{content:"";position:absolute;inset:-12px -4px}
+.othertasks .quick{margin-top:14px}.quick + .btn,.quick + .actions{margin-top:12px}
+.sg button{position:relative}.sg button::after{content:"";position:absolute;inset:-5px 0}
+@media (max-width:359px){ main #p-report .split3 .sp1{padding-left:1px;padding-right:1px} main #p-report .split3 .sg{padding-left:0;padding-right:0;gap:3px} }
 </style>
 </head>
 <body>
@@ -1665,7 +1687,7 @@ body{background:var(--us-page)}
   <div class="top-in">
     <div class="site">
       <div class="k" id="siteCo">築跡 · 工地日報</div>
-      <h1><button type="button" class="sitebtn" id="sitePickBtn" aria-haspopup="dialog" aria-label="切換工地"><span id="siteName">載入中…</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h1>
+      <h1><button type="button" class="sitebtn" id="sitePickBtn" aria-haspopup="dialog" title="切換工地"><span id="siteName">載入中…</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h1>
       <div class="addr" id="siteAddr"></div>
     </div>
     <nav class="tabs" role="tablist" aria-label="頁面">
@@ -2541,7 +2563,7 @@ function renderTodayNow(){
   </div>`;
   // stage track
   if(SITE.stages.length){
-    html+=`<div class="card"><h2>工程階段<span class="k">${SITE.stages.filter(s=>s.status==='done').length} / ${SITE.stages.length} 完成</span></h2><div class="stages" id="stages">${SITE.stages.map((s,i,L)=>`<div class="stg ${s.status}${i===(L.some(x=>x.status==='doing')?L.findIndex(x=>x.status==='doing'):L.map(x=>x.status).lastIndexOf('done'))?' here':''}"><span class="dot"></span><span class="nm">${esc(s.name)}</span>${s.status==='doing'?'<span class="now">目前</span>':''}</div>`).join('')}</div></div>`;
+    html+=`<div class="card"><h2>工程階段<span class="k">${SITE.stages.filter(s=>s.status==='done').length} / ${SITE.stages.length} 完成</span></h2><div class="stages" id="stages" tabindex="0" role="group" aria-label="工程階段，可以左右滑動">${SITE.stages.map((s,i,L)=>`<div class="stg ${s.status}${i===(L.some(x=>x.status==='doing')?L.findIndex(x=>x.status==='doing'):L.map(x=>x.status).lastIndexOf('done'))?' here':''}"><span class="dot"></span><span class="nm">${esc(s.name)}</span>${s.status==='doing'?'<span class="now">目前</span>':''}</div>`).join('')}</div></div>`;
   }
   // columns
   const zs=zoneStatus(r);
@@ -2669,7 +2691,7 @@ function islSetDay(d,force){ if(!d||d>TODAY) return; if(d===selDate&&!force) { i
   try{ simMount(r); }catch(e){ console.error(e); } islLegend(); islNightGate(); islSync(); }
 function islCaption(r){ const today=selDate===TODAY;
   return `${today&&!SIM.todayHalf?'':`<button type="button" class="pltd" id="islToday">${today?'回到現在':'回到今天'}</button>`}<label class="pldate${r?'':' nor'}" title="${r?'':'這天沒有日報'}"><b>${today?'今天 ':''}${esc(fmtShort(selDate))}<span class="wd">(${WD[parseKey(selDate).getDay()]})</span></b><input type="date" id="islDate" value="${selDate}" max="${TODAY}" aria-label="選擇日期，目前 ${esc(fmtK(selDate))}"></label>${(()=>{ const w=wxDay(selDate), a=wxAuto(selDate); if(!w) return ''; const h=today?(SIM.todayHalf||nowHalf()):(SIM.half||'all'), t=h==='am'?w.am:(h==='pm'||h==='ng')?w.pm:(isRain(w.am)||isRain(w.pm)?(isHeavy(w.am)||isHeavy(w.pm)?'大雨':'雨'):w.am);
-    return `<span class="plwx" title="${esc(wxText(w))}${a&&a.hi!=null?'，'+a.lo+'–'+a.hi+'°C':''}${a&&a.mm?'，雨量 '+a.mm+' mm':''}">${wxIcon(t)}<span class="wxt">${esc(t.replace('停工',''))}</span>${a&&a.hi!=null?'<span>'+a.hi+'°</span>':''}</span>`; })()}${r?`<button type="button" class="plhf" id="islHf" aria-label="選擇時段" aria-controls="islTop">${({all:'全天',am:'上午',pm:'下午',ng:'晚上'})[today?(SIM.todayHalf||nowHalf()):(SIM.half||'all')]}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>`:''}`; }
+    return `<span class="plwx" title="${esc(wxText(w))}${a&&a.hi!=null?'，'+a.lo+'–'+a.hi+'°C':''}${a&&a.mm?'，雨量 '+a.mm+' mm':''}">${wxIcon(t)}<span class="wxt">${esc(t.replace('停工',''))}</span>${a&&a.hi!=null?'<span>'+a.hi+'°</span>':''}</span>`; })()}${r?`<button type="button" class="plhf" id="islHf" title="選擇時段" aria-controls="islTop">${({all:'全天',am:'上午',pm:'下午',ng:'晚上'})[today?(SIM.todayHalf||nowHalf()):(SIM.half||'all')]}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>`:''}`; }
 function islSync(){ const D=islDays(); const sc=$('#islScrub'); if(sc&&document.activeElement!==sc){ sc.max=D.n; sc.value=D.idx; }
     const c=$('#islCap'); if(c){ c.innerHTML=islCaption(REPORTS[selDate]||null); const di=$('#islDate'); if(di){ di.onchange=e=>{ if(!e.target.value) return; islStop(); islSetDay(e.target.value); }; di.onclick=()=>{ try{ if(di.showPicker) di.showPicker(); }catch(_){} }; } const tb=$('#islToday'); if(tb) tb.onclick=()=>{ islStop(); SIM.todayHalf=null; islSetDay(TODAY,true); }; }
   const p=$('#islPlay'); if(p){ p.innerHTML=ISL.playing?'<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>':'<svg viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z"/></svg>'; p.setAttribute('aria-label',ISL.playing?'暫停':'播放工程進度'); }
@@ -3061,7 +3083,7 @@ let CREW_TRADES=[], MACH_TRADES=[];
 function crewOwns(t){ return !!(t&&t.trade&&((CREW_TRADES.includes(t.trade)&&!isMachTrade(t.trade))||MACH_TRADES.includes(t.trade))); }
 function crewTasksHTML(k){ const ts=draft.tasks.filter(t=>t.trade===k&&t.status!=='next'), e=esc(k);
   return `<div class="ctlist">${ts.map(t=>taskRow(t,true)).join('')}</div>
-    <div class="ctadd"><input type="text" class="ctin" data-ctin="${e}" placeholder="＋ ${esc(baseT(k)===k?k:tShow(k,(draft.vendors||{})[k]))}的工作事項" aria-label="新增${e}的工作事項" enterkeyhint="done"><button type="button" class="btn small" data-ctadd="${e}">加入</button></div>`; }
+    <div class="ctadd"><input type="text" class="ctin" data-ctin="${e}" placeholder="＋ ${(n=>n.length>4?'':esc(n)+'的')(baseT(k)===k?k:tShow(k,(draft.vendors||{})[k]))}工作事項" aria-label="新增${e}的工作事項" enterkeyhint="done"><button type="button" class="btn small" data-ctadd="${e}">加入</button></div>`; }
 function foldStatus(){ const d=draft; if(!d) return {};
   const nT=total(d), nM=Object.values(d.machines||{}).reduce((a,v)=>a+(+v||0),0), ts=(d.tasks||[]).filter(t=>(t.text||'').trim()), ph=(d.photos||[]).length, iss=(d.issues||'').trim();
   const doing=ts.filter(t=>t.status==='doing').length, nx=ts.filter(t=>t.status==='next').length, mw=ts.filter(t=>t.status!=='next'&&MACH_TRADES.includes(t.trade)).length, tw=ts.length-nx-mw;
@@ -3628,7 +3650,7 @@ function floorsCardHTML(ro){ const dis=ro?'disabled':'', fl=SITE.floors||[];
   return `<div class="card form" id="floorCard"><h2>樓層（工地動畫）</h2>
     <p class="note">每層樓板和上緣的高程（cm，照立面圖）。樓層名稱和「工程階段」同名時，動畫跟著階段走：進行中＝鋼構架設中，完成＝蓋好；有「外牆」階段的話，要等它完成才包上外牆板。</p>
     ${fl.length?`<ul class="flist"><li class="fh" aria-hidden="true"><span>樓層</span><span>樓板 cm</span><span>上緣 cm</span><span></span></li>${fl.map((f,i)=>`<li><input type="text" value="${esc(f.name)}" data-fn="${i}" aria-label="樓層名稱" ${dis}><input type="number" inputmode="numeric" value="${+f.base||0}" data-fb="${i}" aria-label="${esc(f.name)} 樓板高程（cm）" ${dis}><input type="number" inputmode="numeric" value="${+f.top||0}" data-ft="${i}" aria-label="${esc(f.name)} 上緣高程（cm）" ${dis}>${ro?'<span></span>':`<button class="mini" data-fdel="${i}" aria-label="刪除 ${esc(f.name)}">✕</button>`}</li>`).join('')}</ul>`:'<p class="muted">還沒有樓層。</p>'}
-    <div class="field"><span class="lbl">平面配置（剖開看各層用）</span><div class="actions">${SITE.layout?`<span class="note">已匯入：${esc((SITE.layout.floors||[]).join('、'))}${SITE.layout.outline?'。建物外形和大小照平面配置':''}</span>`:'<span class="note">還沒匯入。由完成圖 DXF 轉出的 .json 檔。</span>'}${SITE.layout&&SITE.layout.steel?`<span class="note" id="fSteelOk">鋼構模型已匯入：${esc(SITE.layout.steel)}${SITE.noModel?'（目前關閉顯示）':''}</span>`:(SITE.layout&&!ro?'<span class="note">鋼構廠的模型（鋼構模型 .json）也從這裡匯入，會自動對上平面配置。</span>':'')}${ro?'':`<label class="btn"><input type="file" id="fLayIn" accept=".json,application/json" hidden>${SITE.layout?'重新匯入':'匯入平面配置'}</label>`}</div></div>
+    <div class="field"><span class="lbl">平面配置（剖開看各層用）</span><div class="actions">${SITE.layout?`<span class="note">已匯入${(SITE.layout.floors||[]).length?'：'+esc(SITE.layout.floors.join('、')):''}${SITE.layout.outline?'。建物外形和大小照平面配置':''}</span>`:'<span class="note">還沒匯入。由完成圖 DXF 轉出的 .json 檔。</span>'}${SITE.layout&&SITE.layout.steel?`<span class="note" id="fSteelOk">鋼構模型已匯入：${esc(SITE.layout.steel)}${SITE.noModel?'（目前關閉顯示）':''}</span>`:(SITE.layout&&!ro?'<span class="note">鋼構廠的模型（鋼構模型 .json）也從這裡匯入，會自動對上平面配置。</span>':'')}${ro?'':`<label class="btn"><input type="file" id="fLayIn" accept=".json,application/json" hidden>${SITE.layout?'重新匯入':'匯入平面配置'}</label>`}</div></div>
     <div class="field"><label for="fLen">建物長邊（m）</label><input type="number" id="fLen" inputmode="decimal" value="${+SITE.bLen||50}" ${dis}></div>
     <div class="actions">${ro?'':`<button class="btn" id="fAdd" type="button">＋ 新增樓層</button>${fl.length?'':'<button class="btn" id="fFromStages" type="button">依工程階段產生</button>'}`}${fl.length?'<button class="btn primary" id="fPrev" type="button">預覽蓋樓</button>':''}</div>
   </div>`; }
@@ -6873,7 +6895,7 @@ const XT=(()=>{
   const span=()=>{ const I=items(), ds=sortedDates(); const ss=[SITE.start,...I.map(i=>i.ps),ds[0]].filter(Boolean).sort(), es=[SITE.end,...I.map(i=>i.pe)].filter(Boolean).sort(); const a=ss[0]||TODAY; let b=es[es.length-1]||TODAY; if(b<TODAY&&!SITE.end) b=TODAY; if(b<=a) b=addDays(a,7); return [a,b]; };
   // S 曲線: 預定 (whole span) and 實際 (to `upTo`); print=true uses fixed colours for the PDF
   function curveSVG(upTo,print){
-    const [a,b]=span(), n=daysBetween(a,b), step=Math.max(1,Math.ceil(n/70)), W=640,H=250,L=38,R=12,T=12,B=26;
+    const [a,b]=span(), n=daysBetween(a,b), step=Math.max(1,Math.ceil(n/70)), nar=!print&&innerWidth<=760, W=nar?340:640,H=nar?210:250,L=38,R=12,T=12,B=26;   /* on a phone the drawing is made at phone size, so its words stay readable */
     const X=d=>L+(W-L-R)*daysBetween(a,d)/n, Y=v=>T+(H-T-B)*(1-v);
     const days=[]; for(let i=0;i<=n;i+=step) days.push(addDays(a,i)); if(days[days.length-1]!==b) days.push(b);
     const all={}; let run={}; const ds=sortedDates(); let di=0;
@@ -6882,7 +6904,7 @@ const XT=(()=>{
     const path=pts=>pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join(' ');
     const ink=print?'#333':'currentColor', grid=print?'#ccc':'currentColor', go=print?.9:.18;
     const months=[]; { let d=parseKey(a); d=new Date(d.getFullYear(),d.getMonth()+1,1); while(keyOf(d)<b){ months.push(keyOf(d)); d=new Date(d.getFullYear(),d.getMonth()+1,1); } }
-    const mstep=Math.max(1,Math.ceil(months.length/8));
+    const mstep=Math.max(1,Math.ceil(months.length/(nar?5:8)));
     return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" width="${print?W:'100%'}" ${print?`height="${H}"`:''} role="img" aria-label="S 曲線：預定與實際進度" style="display:block;font-family:sans-serif">
       ${[0,.25,.5,.75,1].map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${grid}" stroke-opacity="${go}" stroke-width="1"/><text x="${L-5}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="${ink}" fill-opacity=".75">${v*100}%</text>`).join('')}
       ${months.filter((m,i)=>i%mstep===0).map(m=>`<line x1="${X(m)}" x2="${X(m)}" y1="${T}" y2="${H-B}" stroke="${grid}" stroke-opacity="${go*.6}"/><text x="${X(m)}" y="${H-8}" text-anchor="middle" font-size="11" fill="${ink}" fill-opacity=".75">${parseKey(m).getMonth()+1}月</text>`).join('')}
@@ -6913,7 +6935,7 @@ const XT=(()=>{
           <div class="tile ${open?'xt-bad':''}"><span class="k">未改善缺失</span><span class="v num">${open}<small>項</small></span></div>
         </div>
         ${curveSVG(D,false)}${legend(false)}
-        ${hp?'':`<p class="note">工項還沒有預定開始／完成日，所以沒有預定曲線。到「設定 → 預算工項表」填上日期。</p>`}
+        ${hp?'':`<p class="note">工項還沒有預定開始／完成日，所以沒有預定曲線。到「功能 → 預算工項表」填上日期。</p>`}
         ${lag.length?`<h3 class="xt-h3">落後工項</h3><ul class="xt-lag">${lag.slice(0,6).map(x=>`<li><span class="n">${e(x.it.name)}</span><span class="b"><i style="width:${(x.a*100).toFixed(0)}%"></i><u style="left:${Math.min(98.5,x.p*100).toFixed(1)}%"></u></span><span class="v">實際 ${(x.a*100).toFixed(0)}%／預定 ${(x.p*100).toFixed(0)}%</span></li>`).join('')}</ul>${lag.length>6?`<p class="note">還有 ${lag.length-6} 項落後。</p>`:''}`:(hp?`<p class="note">目前沒有落後超過 5% 的工項。</p>`:'')}
       </div>`;
     }
@@ -7151,7 +7173,7 @@ const XT=(()=>{
   let edVal=null;
   function valCard(){ const L=vals(), priced=items().some(it=>num(it.price)>0&&num(it.qty)>0);
     return `<div class="card form xt-card" id="xtVals"><h2>估驗計價</h2>
-      ${!priced?`<p class="note">要先有含「數量」和「單價」的預算工項表，才能估驗。到 設定 → 預算工項表 匯入。</p>`:`
+      ${!priced?`<p class="note">要先有含「數量」和「單價」的預算工項表，才能估驗。到 功能 → 預算工項表 匯入。</p>`:`
       <p class="note">每一期的數量先帶入當天日報填的累計完成數量，可以自己改；本期金額＝本期數量 × 單價。</p>
       ${CAN_WRITE?`<div class="actions"><button class="btn primary" type="button" id="xtValNew">＋ 新增估驗（${fmtShort(selDate||TODAY)}）</button></div>`:''}
       <div id="xtValEd"></div>
@@ -7424,6 +7446,6 @@ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closes
 init();
 })();
 </script>
-<script type="module" src="backend.js?v=13"></script>
+<script type="module" src="backend.js?v=14"></script>
 </body>
 </html>

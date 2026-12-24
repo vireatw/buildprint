@@ -266,3 +266,6 @@ No network on Claude's side is guaranteed, so test with a fake Firebase: serve t
 - The card is hidden until `pushKey/web` exists. The sender makes that key pair on its first run; the private half is in `pushPrivate/keys`, which has no rule on purpose.
 - To switch on: Danny upgrades to Blaze with a budget alert → publish firestore.rules → `firebase deploy --only functions --project buildprint-c9222` (check the database's region first: the `hello` trigger must match it) → run `morning` once by hand.
 - The sender checks every subscription again (member still in that company, address belongs to Apple/Google/Mozilla/Microsoft) before sending. iPhone: iOS 16.4+, only from the home-screen icon.
+
+## 全站設計檢查（2026-12-24）
+- Last CSS block in app.html (`design check (2026-12-24)`). Rules learned: a row of 狀態 buttons never squeezes into vertical text; phone charts are drawn at phone size, never scaled down; tap areas of small buttons are widened with `::after`; every text ≥ 11px and 4.5:1.

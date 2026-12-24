@@ -279,6 +279,7 @@ const CSS = `
 #bpGate .hd b{display:block;font-size:26px;letter-spacing:.06em}
 #bpGate .hd small{color:#9fb0bf;font-size:14px}
 #bpGate .tabs{display:flex;background:#22343f;border-radius:12px;padding:4px;margin-bottom:18px}
+#bpGate input::placeholder{color:#8FA0AF!important;opacity:1}
 #bpGate .tabs button{flex:1;border:0;background:none;color:#cfd8e0;font:inherit;font-weight:700;padding:10px;border-radius:9px}
 #bpGate .tabs button[aria-pressed=true]{background:#fff;color:#15232E}
 #bpGate label{display:block;font-size:14px;color:#cfd8e0;margin:12px 0 6px}
@@ -323,6 +324,7 @@ const CSS = `
 .bp-mem ul{list-style:none;margin:0;padding:0}
 .bp-pt{display:flex;align-items:flex-start;gap:12px;min-height:44px;padding:8px 0;cursor:pointer}.bp-pt input{width:22px;height:22px;flex:none;margin:1px 0 0}.bp-pt b{display:block;font-size:16px;font-weight:600}.bp-pt small{display:block;font-size:14px;color:var(--muted);line-height:1.45}
 .bp-st{margin:0;padding-left:1.4em;font-size:15px;line-height:1.7}#bpPuMsg:empty{display:none}
+@media (max-width:560px){.bp-mem li{flex-wrap:wrap}.bp-mem .who{flex:1 1 calc(100% - 60px)}.bp-mem .mini{order:1}.bp-mem .seg{order:2;flex:1 1 100%;flex-wrap:nowrap}.bp-mem .seg button{flex:1;white-space:nowrap}}
 .bp-orgs{list-style:none;margin:8px 0 0;padding:0}
 .bp-orgs li{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
 .bp-orgs li:first-child{border-top:0}
@@ -330,7 +332,7 @@ const CSS = `
 .bp-orgs .me{margin-left:8px;font-size:12px;color:var(--accent);font-weight:500}
 .bp-orgs .actions{gap:8px}
 .bp-neworg{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
-.bp-neworg summary{cursor:pointer;font-weight:600;padding:6px 0}
+.bp-neworg summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;list-style:none}.bp-neworg summary::-webkit-details-marker{display:none}
 .bp-neworg .field{margin-top:10px}
 #bpOMsg{margin-top:12px}
 #bpStatus{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 90px);z-index:9000;background:#15232E;color:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.35);display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:15px;line-height:1.5}
@@ -379,7 +381,7 @@ function overlay(state, msg) {
   }
   // signin
   g.innerHTML = `<div class="bx">${head}
-    <div class="tabs" role="tablist"><button data-t="in" aria-pressed="${tab === 'in'}">登入</button><button data-t="up" aria-pressed="${tab === 'up'}">註冊</button></div>
+    <div class="tabs" role="group" aria-label="登入或註冊"><button data-t="in" aria-pressed="${tab === 'in'}">登入</button><button data-t="up" aria-pressed="${tab === 'up'}">註冊</button></div>
     <form id="bpForm" novalidate>
       ${tab === 'up' ? '<label for="bpName">名字（同事會看到）</label><input id="bpName" autocomplete="name" placeholder="例如 王小明">' : ''}
       <label for="bpEmail">Email</label><input id="bpEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="off">
