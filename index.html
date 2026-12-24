@@ -156,6 +156,8 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
 .cmp .yes .ic{color:var(--ink)}
 .duo{display:grid;grid-template-columns:1fr 400px;gap:88px;align-items:center}
 .feat.one{grid-template-columns:1fr;gap:24px;margin-top:40px}
+.duo.flip{grid-template-columns:400px 1fr}
+.lead{color:var(--muted);margin-top:20px;max-width:30em}
 .dshot{border-radius:24px;overflow:hidden;border:1px solid var(--line)}
 .dshot img{width:100%;height:auto}
 .chain{list-style:none;padding:0;margin:72px 0 0;display:flex;flex-wrap:wrap;gap:12px 0;font-weight:700}
@@ -299,7 +301,8 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
   .cmp .hd{display:none}
   .cmp .t{margin-bottom:4px}
   .cmp .no,.cmp .yes{padding-left:4px;gap:18px}
-  .duo{grid-template-columns:1fr;gap:40px}
+  .duo,.duo.flip{grid-template-columns:1fr;gap:40px}
+  .duo.flip .dshot{order:1}
   .feat.one{gap:24px;margin-top:32px}
   .feat.one li{flex-direction:row;gap:12px}
   .feat.six{grid-template-columns:1fr;gap:24px;margin-top:40px}
@@ -357,6 +360,7 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
   .cta .tlink.in{flex:1 1 100%;text-align:center;padding:8px 0}
   .pts{gap:8px 16px;justify-content:space-between}
   .pts .ic{display:none}
+  .pts .wide{display:none}
   #contactList .btn{height:64px;font-size:19px}
   .feat{gap:28px 16px}
   .feat li{flex-direction:column;gap:8px}
@@ -374,6 +378,7 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
     <a class="brand" href="#top" aria-label="築跡 Buildprint"><img src="logo-wordmark.svg?v=2" alt="築跡 BuildPrint" width="55" height="38"></a>
     <nav class="links" aria-label="頁面導覽">
       <a class="tlink sec-link" href="#story">怎麼運作</a>
+      <a class="tlink sec-link" href="#cad">手機看 CAD</a>
       <a class="tlink sec-link" href="#tour">預覽剖面</a>
       <a class="tlink sec-link" href="#features">功能</a>
       <a class="tlink sec-link" href="#who">適合誰</a>
@@ -395,7 +400,8 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
         <a class="tlink in" href="app.html">已有帳號？登入</a>
       </div>
       <ul class="pts">
-        <li><svg class="ic" aria-hidden="true"><use href="#i-smartphone"/></svg>手機填寫</li>
+        <li class="wide"><svg class="ic" aria-hidden="true"><use href="#i-smartphone"/></svg>手機填寫</li>
+        <li><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg>AutoCAD 圖</li>
         <li><svg class="ic" aria-hidden="true"><use href="#i-file-down"/></svg>週報月報</li>
         <li><svg class="ic" aria-hidden="true"><use href="#i-trending-up"/></svg>S 曲線</li>
         <li><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg>3D 回放</li>
@@ -441,6 +447,26 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
       <div><p class="t"><svg class="ic" aria-hidden="true"><use href="#i-trending-up"/></svg>S 曲線</p><p class="no"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg><span>另外畫，常常沒空更新</span></p><p class="yes"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>填完日報自動更新</span></p></div>
       <div><p class="t"><svg class="ic" aria-hidden="true"><use href="#i-message-circle-question"/></svg>業主問進度</p><p class="no"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg><span>另外拉群組、另外回</span></p><p class="yes"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>給「只能看」帳號，自己打開看</span></p></div>
     </div>
+  </div>
+</section>
+
+<section class="sec" id="cad" style="padding-top:24px">
+  <div class="wrap">
+    <div class="duo flip">
+      <div class="dshot"><img src="product/img/cad.webp?v=1" alt="用手機在築跡打開 AutoCAD 平面圖，量出走道的長寬和面積" loading="lazy" width="780" height="1468"></div>
+      <div>
+        <h2><span class="nb">在工地看圖，</span><span class="nb">不用跑回工務所</span></h2>
+        <p class="lead">AutoCAD 圖直接用手機打開，站在現場就能看、能量。</p>
+        <ul class="feat one">
+          <li><svg class="ic" aria-hidden="true"><use href="#i-smartphone"/></svg><div><b>DWG、DXF 都能開</b><span>不用電腦，也不用裝 AutoCAD</span></div></li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-calculator"/></svg><div><b>量距離和面積</b><span>點圖上的角落，數字就出來</span></div></li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg><div><b>開關圖層、切換圖紙</b><span>只留下要看的那幾層</span></div></li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><div><b>找圖上的字</b><span>輸入房間名或編號，直接跳過去</span></div></li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-shield-check"/></svg><div><b>圖檔不會上傳</b><span>只在你自己的手機裡打開</span></div></li>
+        </ul>
+      </div>
+    </div>
+    <p class="fine">示範圖是自己畫的範例平面圖。</p>
   </div>
 </section>
 
@@ -513,7 +539,7 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
     </div>
     <ul class="feat">
       <li><svg class="ic" aria-hidden="true"><use href="#i-calculator"/></svg><div><b>預算工項表</b><span>從 Excel 貼上就匯入</span></div></li>
-      <li><svg class="ic" aria-hidden="true"><use href="#i-trending-up"/></svg><div><b>S 曲線與儀表板</b><span>預定、實際、落後工項</span></div></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-file-text"/></svg><div><b>收文紀錄</b><span>哪天收到什麼文件，附照片或 PDF</span></div></li>
       <li><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg><div><b>明日與未來預定</b><span>接下來要做什麼先排好</span></div></li>
       <li><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg><div><b>施工照片紀錄</b><span>一頁 6 張，直接匯出 PDF</span></div></li>
       <li><svg class="ic" aria-hidden="true"><use href="#i-cloud-rain"/></svg><div><b>天氣與下雨天數</b><span>自動記錄，展延有依據</span></div></li>
@@ -564,6 +590,7 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
       <details><summary>誰來填？工班師傅也要註冊嗎？<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p>通常由工地主任或工程師填，師傅不用註冊。要一起填的同事，給他一組邀請碼就能加入。</p></details>
       <details><summary>業主和主管看得到什麼？<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p>給他們「只能看」的帳號：日報、進度和 3D 動畫都看得到，但不能改。</p></details>
       <details><summary>工地沒訊號怎麼辦？<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p>照常填。資料先存在手機裡，連上網路後自動同步。</p></details>
+      <details><summary>手機真的能開 AutoCAD 圖嗎？<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p>可以。先把 DWG 或 DXF 檔存到手機，在築跡選檔案就能打開。可以看、量、找字，但不能改圖。</p></details>
       <details><summary>沒有圖說也能用嗎？<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p>可以，日報和週報月報不需要圖說。放上平面圖、填好樓層高度後，3D 動畫就會照你的工地蓋起來。</p></details>
     </div>
   </div>
