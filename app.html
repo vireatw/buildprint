@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="bp-build" content="20261224141500">
+<meta name="bp-build" content="20261224150000">
 <title>築跡 Buildprint</title>
 <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0C0E12" media="(prefers-color-scheme: dark)">
@@ -2443,7 +2443,7 @@ function wireMove(){
       (VISITS||[]).forEach(v=>{ if(v.id&&v.name) out.names[v.id]=out.names[v.id]||v.name; });
       Object.keys(NAMES).forEach(k=>{ if(NAMES[k]) out.names[k]=out.names[k]||NAMES[k]; });
       const ids=new Set(); Object.values(out.sites).forEach(st=>{ if(st.drawing){ if(st.drawing.id) ids.add(st.drawing.id); if(st.drawing.pdfId) ids.add(st.drawing.pdfId); } });
-      Object.values(out.reports).forEach(R=>Object.values(R).forEach(r=>(r.photos||[]).forEach(ph=>{ if(ph&&ph.id) ids.add(ph.id); })));
+      Object.values(out.reports).forEach(R=>Object.values(R).forEach(r=>(r.photos||r.files||[]).forEach(ph=>{ if(ph&&ph.id) ids.add(ph.id); if(ph&&ph.pdf) ids.add(ph.pdf); })));
       let n=0; for(const id of ids){ n++; msg.innerHTML=`<span class="spin"></span> 正在打包照片和圖 ${n}／${ids.size}…`;
         try{ const r=await fetch('/_blob/'+id); if(!r.ok) continue; const bl=await r.blob();
           const b64=await new Promise((ok,no)=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result).split(',')[1]||''); fr.onerror=no; fr.readAsDataURL(bl); });
@@ -2468,8 +2468,8 @@ function allReportIds(id){ return new Promise(res=>{
 async function purgeSite(id){
   const s=SITES[id]; if(!s) return; const name=s.name||'';
   try{
-    if(MODE==='db'){ const ds=await allReportIds(id); if(ds===null){ toast('讀取日報失敗，請稍後再試'); return; }
-      for(const d of ds){ await DB.doc(repCol(id)+'/'+d).delete(); } await DB.doc(sitePath(id)).delete(); }
+    if(MODE==='db'){ for(;;){ const ds=await allReportIds(id); if(ds===null){ toast('讀取日報失敗，請稍後再試'); return; }
+      for(const d of ds){ await DB.doc(repCol(id)+'/'+d).delete(); } if(ds.length<1000) break; } await DB.doc(sitePath(id)).delete(); }
     else delete LOCAL_REPORTS[id];
     delete SITES[id]; renderSiteSheet(); toast('已永久刪除「'+name+'」');
   }catch(e){ toast(writeFailed(e)); }
@@ -7249,6 +7249,110 @@ const XT=(()=>{
   { const st=document.createElement('style'); st.textContent=CSS; document.head.appendChild(st); }
   return {folds,wire,clean,status,mountToday,mountSettings,mountHistory,mountVals,blocksPeriod,pubPct,pubMats,pubItems,progAt,actualPct,planPct,parseBudget,items,weekOf,monthOf,formBlocks,blocksPdf};
 })();
+/*PP-START ============ 收文紀錄 (Danny 2026-12-24): every paper the site receives, by the day it came ============
+   One record per paper at reports/paper_<id> (same collection as the daily reports, so the published rules already cover it: 可編輯 writes, 只能看 reads).
+   It carries `day`, never `date`: the report listener orders by `date`, and Firestore leaves out records without that field, so papers never appear as reports. */
+const PP=(()=>{ const e=esc, KINDS=['公文','圖說','合約','報價單','送審資料','送貨單','請款單','會議紀錄','其他'], FIRST=6, PAGE=30;   /* the newest few, so the other tools stay within reach */
+  let L=[], site=null, un=null, state='idle', q='', kind='', shown=FIRST, D=null, busy=0;
+  const localKey={}, can=()=>CAN_WRITE&&!!(ASSETS||MODE==='local');
+  const path=id=>repCol(site)+'/paper_'+id;
+  function watch(){ if(site===CUR&&(un||MODE==='local'||state==='wait')) return; if(un){ try{ un(); }catch(x){} un=null; }
+    site=CUR; q=''; kind=''; shown=FIRST; D=null; L=[]; { const sh=$('#ppSheet'); if(sh) sh.hidden=true; } if(!site){ state='idle'; return; }
+    if(MODE==='local'){ L=localKey[site]||(localKey[site]=[]); state='ok'; return; }
+    state='wait'; const id0=site;
+    try{ const u=DB.collection(repCol(id0)).orderBy('day','desc').limit(1000).onSnapshot(s=>{ if(site!==id0) return; L=s.docs.map(d=>d.data()).filter(v=>v&&v.paper===1&&v.day); if(L.length||!s.metadata.fromCache) state='ok'; draw(); },()=>{ if(site===id0){ state='err'; un=null; draw(); } }); un=typeof u==='function'?u:null; }catch(x){ state='err'; } }
+  const sorted=()=>L.slice().sort((a,b)=>b.day.localeCompare(a.day)||String(b.at||'').localeCompare(String(a.at||'')));
+  const hit=v=>(!kind||v.kind===kind)&&(!q||[v.title,v.from,v.no,v.note,v.kind].some(x=>String(x||'').toLowerCase().includes(q.toLowerCase())));
+  const card=()=>{ const d=document.createElement('div'); d.className='card form'; d.id='ppCard';
+    d.innerHTML=`<h2>收文紀錄</h2><p class="note">收到公文、圖說、合約、送貨單時記一筆，之後查得到哪一天收到什麼。</p>${can()?'<div class="actions"><button class="btn primary" type="button" id="ppAdd">＋ 記一份文件</button></div>':''}<div id="ppTools" hidden></div><div id="ppList"></div>`; return d; };
+  function mount(t){ const c=card(); t.prepend(c); if(page==='tools') watch(); const a=$('#ppAdd'); if(a) a.onclick=()=>open(null); draw(true); }
+  function draw(fresh){ const box=$('#ppList'), tl=$('#ppTools'); if(!box) return;
+    if(site!==CUR||state==='idle'||state==='wait'){ box.innerHTML='<p class="note"><span class="spin"></span> 讀取中…</p>'; return; }
+    if(state==='err'){ box.innerHTML='<p class="note">讀不到收文紀錄，請檢查網路。</p><div class="actions"><button class="btn small" type="button" id="ppRe">再試一次</button></div>'; $('#ppRe').onclick=()=>{ site=null; watch(); draw(); }; return; }
+    const ks=KINDS.filter(k=>L.some(v=>v.kind===k)); if(kind&&!ks.includes(kind)) kind='';
+    tl.hidden=L.length<4;
+    if(!tl.hidden&&(fresh||!$('#ppQ')||tl.dataset.k!==ks.join())){ tl.dataset.k=ks.join(); tl.innerHTML=`<input type="search" id="ppQ" placeholder="找文件、單位、文號" aria-label="找文件" value="${e(q)}">${ks.length>1?`<div class="seg" role="group" aria-label="種類">${['',...ks].map(k=>`<button type="button" data-k="${e(k)}">${e(k||'全部')}</button>`).join('')}</div>`:''}`;
+      $('#ppQ').oninput=ev=>{ q=ev.target.value.trim(); shown=PAGE; list(); }; tl.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ kind=b.dataset.k; shown=PAGE; list(); }); }
+    list(); }
+  function list(){ const box=$('#ppList'); if(!box) return; $$('#ppTools [data-k]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===kind));
+    if(!L.length){ box.innerHTML='<p class="muted">還沒有紀錄。收到第一份文件時，按上面的「記一份文件」，拍張照就可以。</p>'; if(!can()) box.innerHTML='<p class="muted">還沒有紀錄。</p>'; return; }
+    const A=sorted().filter(hit), S=A.slice(0,shown); let day='', mon='', h='';
+    S.forEach(v=>{ const m=v.day.slice(0,7); if(m!==mon){ if(mon) h+='</ol>'; mon=m; day=''; const n=A.filter(x=>x.day.startsWith(m)).length; h+=`<h3 class="pp-m">${+m.slice(0,4)-1911} 年 ${+m.slice(5)} 月<span>${n} 份</span></h3><ol class="pp-l">`; }
+      const first=v.day!==day; day=v.day; const F=v.files||[];
+      h+=`<li class="${first?'d':''}">${first?`<div class="pp-d">${fmtShort(v.day)}（${WD[parseKey(v.day).getDay()]}）${v.day===TODAY?'<b>今天</b>':v.day===addDays(TODAY,-1)?'<b>昨天</b>':''}</div>`:''}
+        <button type="button" class="pp-i" data-id="${e(v.id)}"><span class="pp-k">${e(v.kind)}</span><b>${e(v.title)}</b>${v.from||v.no?`<small>${e([v.from,v.no&&('文號 '+v.no)].filter(Boolean).join(' · '))}</small>`:''}${v.note?`<small>${e(v.note)}</small>`:''}</button>
+        ${F.length?`<div class="pp-f">${F.map((f,i)=>thumb(f,v.id,i)).join('')}</div>`:''}</li>`; });
+    if(mon) h+='</ol>'; if(!A.length) h='<p class="muted">找不到符合的文件。</p>';
+    h+=`<div class="actions pp-end">${A.length>S.length?`<button class="btn" type="button" id="ppMore">再看 ${Math.min(PAGE,A.length-S.length)} 份</button>`:''}<button class="btn" type="button" id="ppCsv">匯出清單</button><span class="note" id="ppMsg" role="status"></span></div>`;
+    box.innerHTML=h; const mo=$('#ppMore'); if(mo) mo.onclick=()=>{ shown+=PAGE; list(); }; $('#ppCsv').onclick=()=>csv(A);
+    box.querySelectorAll('.pp-i').forEach(b=>b.onclick=()=>{ const v=L.find(x=>x.id===b.dataset.id); if(v) open(v); });
+    box.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{ const v=L.find(x=>x.id===b.dataset.v); if(v) view(v.files[+b.dataset.f],v.title,b); }); }
+  const thumb=(f,id,i)=>f.id||f.url?`<button type="button" class="pp-t" data-v="${e(id)}" data-f="${i}" aria-label="看${f.pdf||f.pdfUrl?' PDF ':'照片 '}${i+1}"><img src="${e(imgSrc(f))}" alt="" loading="lazy">${f.pdf||f.pdfUrl?'<i>PDF</i>':''}</button>`:`<button type="button" class="pp-t" data-v="${e(id)}" data-f="${i}" aria-label="下載 PDF ${i+1}"><i class="only">PDF</i></button>`;
+  /* a photo opens large; a PDF is handed over as a file, so every page can be read */
+  async function view(f,title,b){ if(!(f.pdf||f.pdfUrl)){ if(f.id&&WEB&&WEB.isPending(imgSrc(f))){ toast('照片還在下載，等一下再點'); return; } openLightbox(imgSrc(f),title,true); return; }
+    b.disabled=true; toast('正在開啟 PDF…'); try{ let u=f.pdfUrl||imgSrc({id:f.pdf}); for(let i=0;i<120&&WEB&&WEB.isPending(u);i++){ await new Promise(r=>setTimeout(r,250)); u=imgSrc({id:f.pdf}); }
+      const bl=await (await fetch(u)).blob(); if(!/pdf/.test(bl.type)) throw 0; await save(bl,(f.name||title||'文件').replace(/[\\/:*?"<>|]/g,' ')+'.pdf'); }catch(x){ toast('PDF 打不開，請檢查網路再試一次'); } b.disabled=false; }
+  async function save(bl,fn){ const dl=MODE==='local'?null:await useCap('downloads'); if(dl){ await dl.save({filename:fn,data:bl}); return; } const u=URL.createObjectURL(bl), a=document.createElement('a'); a.href=u; a.download=fn; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),60000); }
+  async function csv(A){ const c=x=>{ let s=String(x==null?'':x); if(/^[=+\-@\t\r]/.test(s)) s="'"+s; return '"'+s.replace(/"/g,'""')+'"'; };   /* a cell that starts with = + - @ must not run as a formula in Excel */
+    const T=[['收到日期','種類','文件名稱','來文單位','文號','附件數','備註']].concat(A.map(v=>[v.day,v.kind,v.title,v.from,v.no,(v.files||[]).length,v.note])).map(r=>r.map(c).join(',')).join('\r\n'), m=$('#ppMsg');
+    try{ await save(new Blob(['\ufeff'+T],{type:'text/csv;charset=utf-8'}),`${(SITE&&SITE.name)||'工地'}_收文紀錄_${TODAY.replace(/-/g,'')}.csv`); m.textContent=`已匯出 ${A.length} 份，可以用 Excel 開`; }catch(x){ m.textContent='下載失敗，請再試一次'; } }
+  /* ---------- the form, in a panel from the bottom ---------- */
+  function sheet(){ let sh=$('#ppSheet'); if(sh) return sh; sh=document.createElement('div'); sh.className='sheet'; sh.id='ppSheet'; sh.hidden=true; sh.setAttribute('role','dialog'); sh.setAttribute('aria-modal','true'); sh.setAttribute('aria-labelledby','ppT');
+    sh.innerHTML='<div class="sheet-bg" data-ppclose></div><div class="sheet-in"><div class="sheet-hd"><h2 id="ppT"></h2><button type="button" class="mini" data-ppclose aria-label="關閉">✕</button></div><div class="form" id="ppB"></div></div>'; document.body.appendChild(sh);
+    sh.querySelectorAll('[data-ppclose]').forEach(b=>b.onclick=()=>{ sh.hidden=true; }); return sh; }
+  function open(v){ const ro=!can(), sh=sheet();
+    if(v||!D||D.old) D=v?Object.assign(JSON.parse(JSON.stringify(v)),{old:v}):{day:TODAY,kind:'',title:'',from:'',no:'',note:'',files:[]};   /* a new one that was closed half-way is still there */
+    D.files=D.files||[]; $('#ppT').textContent=v?'文件紀錄':'記一份文件';
+    const froms=[...new Set(L.map(x=>x.from).filter(Boolean))], dis=ro?' disabled':'';
+    $('#ppB').innerHTML=`<div class="field"><span class="lbl">種類</span><div class="seg" id="ppKind">${KINDS.map(k=>`<button type="button" data-k="${k}"${dis}>${k}</button>`).join('')}</div></div>
+      <div class="field"><label for="ppTi">文件名稱</label><input type="text" id="ppTi" maxlength="120" placeholder="例如：地樑鋼筋圖第二版" autocomplete="off"${dis}></div>
+      <div class="field"><label for="ppDay">收到日期</label><input type="date" id="ppDay" max="${TODAY}"${dis}></div>
+      <div class="field"><label for="ppFr">來文單位</label><input type="text" id="ppFr" list="ppFrL" maxlength="60" placeholder="例如：黃偉城建築師事務所" autocomplete="off"${dis}><datalist id="ppFrL">${froms.map(x=>`<option value="${e(x)}">`).join('')}</datalist></div>
+      <div class="field"><label for="ppNo">文號（沒有可以不填）</label><input type="text" id="ppNo" maxlength="60" autocomplete="off"${dis}></div>
+      <div class="field"><span class="lbl">照片或 PDF</span><div class="pp-f" id="ppFs"></div>${ro?'':'<div class="actions"><label class="btn"><input type="file" id="ppIn" accept="image/*,application/pdf" multiple hidden>拍照或選檔案</label><span class="note" id="ppUp" role="status"></span></div>'}</div>
+      <div class="field"><label for="ppNt">備註</label><textarea id="ppNt" rows="2" maxlength="300"${dis}></textarea></div>
+      ${ro?'':`<p class="note" id="ppErr" role="alert"></p><div class="actions"><button type="button" class="btn primary grow" id="ppOk">儲存</button>${v?'<button type="button" class="btn danger" id="ppDel">刪除</button>':''}</div>`}`;
+    const set=(id,k)=>{ const i=$(id); i.value=D[k]||''; i.oninput=()=>{ D[k]=i.value; }; }; set('#ppTi','title'); set('#ppDay','day'); set('#ppFr','from'); set('#ppNo','no'); set('#ppNt','note');
+    const kd=()=>$$('#ppKind [data-k]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===D.kind)); kd(); $$('#ppKind [data-k]').forEach(b=>b.onclick=()=>{ D.kind=b.dataset.k; kd(); $('#ppErr').textContent=''; });
+    files(ro); const inp=$('#ppIn'); if(inp) inp.onchange=ev=>add(ev);
+    const ok=$('#ppOk'); if(ok) ok.onclick=()=>put(ok); const del=$('#ppDel'); if(del) del.onclick=()=>drop(v);
+    sh.hidden=false; sh.querySelector('.sheet-in').scrollTop=0; }
+  function files(ro){ const b=$('#ppFs'); if(!b||!D) return; b.innerHTML=D.files.map((f,i)=>`<span class="pp-w">${thumb(f,'',i)}${ro?'':`<button type="button" class="pp-x" data-x="${i}" aria-label="移除附件 ${i+1}">✕</button>`}</span>`).join('');
+    b.querySelectorAll('[data-f]').forEach(x=>x.onclick=()=>view(D.files[+x.dataset.f],D.title||'文件',x)); b.querySelectorAll('[data-x]').forEach(x=>x.onclick=()=>{ D.files.splice(+x.dataset.x,1); files(); }); }
+  async function add(ev){ const F=[...ev.target.files], my=D; ev.target.value=''; if(!F.length) return; const say=t=>{ const m=$('#ppUp'); if(m&&D===my) m.innerHTML=t; }; let bad='';
+    busy++; let n=0; for(const f of F){ say(`<span class="spin"></span> 上傳中 ${n}／${F.length}`);
+      if(my.files.length>=6){ bad='一份文件最多 6 個附件'; break; }
+      const pdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name);
+      try{ if(pdf&&f.size>10e6){ bad='PDF 超過 10 MB，請分成小一點的檔案'; continue; }
+        const o={}; let im=f; if(pdf){ o.name=f.name.replace(/\.[^.]+$/,'').slice(0,80); if(MODE==='local') o.pdfUrl=URL.createObjectURL(f); else o.pdf=(await ASSETS.upload(f,{type:'application/pdf'})).id; im=null; try{ im=await pdfToImage(f); }catch(x){} }
+        if(im){ const bl=await shrink(im,pdf?900:2000,0.8); if(MODE==='local') o.url=URL.createObjectURL(bl); else o.id=(await ASSETS.upload(bl,{type:'image/jpeg'})).id; }
+        my.files.push(o); if(pdf&&!my.title.trim()&&D===my){ my.title=o.name; const t=$('#ppTi'); if(t&&!t.value) t.value=o.name; } }catch(x){ bad=x&&x.code?assetErr(x):'這個檔案讀不到，請選照片或 PDF'; }
+      n++; if(D===my) files(); }
+    busy--; say(e(bad)); }
+  async function put(b){ const er=t=>{ $('#ppErr').textContent=t; }; if(busy){ er('附件還在上傳，請等一下'); return; }
+    if(!D.kind){ er('請選文件種類'); $('#ppKind').scrollIntoView({block:'center'}); return; } if(!D.title.trim()){ er('請填文件名稱'); $('#ppTi').focus(); return; } if(!/^\d{4}-\d\d-\d\d$/.test(D.day)){ er('請選收到日期'); return; } if(D.day>TODAY){ er('收到日期不能晚於今天'); return; }
+    const now=new Date().toISOString(), o=D.old, v={paper:1,id:D.id||uid()+uid(),day:D.day,kind:D.kind,title:D.title.trim(),from:(D.from||'').trim(),no:(D.no||'').trim(),note:(D.note||'').trim(),files:D.files,by:o?o.by||null:ME||null,at:o?o.at||now:now};
+    if(o){ v.edited=now; v.editedBy=ME||null; } b.disabled=true;
+    try{ await write(v); D=null; $('#ppSheet').hidden=true; toast(o?'已更新文件紀錄':`已記錄「${v.title}」`); }catch(x){ er(writeFailed(x)); } b.disabled=false; }
+  async function write(v){ if(MODE==='local'){ L=localKey[site]=L.filter(x=>x.id!==v.id).concat([v]); draw(); return; }
+    const w=DB.doc(path(v.id)).set(JSON.parse(JSON.stringify(v))); const slow=await Promise.race([w.then(()=>false),new Promise(r=>setTimeout(()=>r(true),6000))]); if(slow) w.catch(x=>toast(writeFailed(x))); }   /* no signal: it is kept on the phone and sent later */
+  async function drop(v){ const id0=site; try{ if(MODE==='local'){ L=localKey[site]=L.filter(x=>x.id!==v.id); draw(); } else { const w=DB.doc(path(v.id)).delete(); await Promise.race([w,new Promise(r=>setTimeout(r,6000))]); } D=null; $('#ppSheet').hidden=true; toast('已刪除「'+v.title+'」',()=>{ if(site===id0) write(v).catch(x=>toast(writeFailed(x))); }); }catch(x){ $('#ppErr').textContent=writeFailed(x); } }
+  document.addEventListener('keydown',ev=>{ const sh=$('#ppSheet'); if(ev.key==='Escape'&&sh&&!sh.hidden&&$('#lightbox').hidden) sh.hidden=true; });
+  const CSS=`#ppTools{display:flex;flex-direction:column;gap:10px}#ppTools[hidden]{display:none}
+  .pp-m{display:flex;align-items:baseline;gap:8px;font-size:15px;font-weight:700;margin:14px 0 8px}.pp-m span{font-size:13px;font-weight:500;color:var(--muted)}#ppList>.pp-m:first-child{margin-top:0}
+  .pp-l{list-style:none;margin:0;padding:0 0 0 18px;position:relative}.pp-l::before{content:"";position:absolute;left:4px;top:9px;bottom:6px;width:2px;border-radius:1px;background:var(--line)}
+  .pp-l li{position:relative;padding:0 0 12px}.pp-l li.d::before{content:"";position:absolute;left:-18px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--us-acc,var(--ink));box-shadow:0 0 0 3px var(--panel)}
+  .pp-d{font-size:14px;font-weight:700;margin-bottom:4px}.pp-d b{margin-left:6px;font-weight:600;color:var(--muted)}
+  .pp-i{display:block;width:100%;min-height:44px;text-align:left;padding:10px 12px;border-radius:12px;background:var(--fill);color:var(--ink)}.pp-i b{display:block;font-size:16px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}.pp-i small{display:block;font-size:13px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere;margin-top:2px}
+  .pp-k{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:1px}
+  .pp-f{display:flex;flex-wrap:wrap;gap:8px}.pp-l .pp-f{margin-top:8px}#ppFs:empty{display:none}
+  .pp-t{position:relative;width:64px;height:64px;border-radius:10px;overflow:hidden;background:var(--fill);display:grid;place-items:center}.pp-t::after{content:"";position:absolute;inset:0;border-radius:inherit;border:1px solid color-mix(in srgb,var(--ink) 18%,transparent);pointer-events:none}.pp-t img{width:100%;height:100%;object-fit:cover}.pp-t i{position:absolute;left:4px;bottom:4px;font-size:11px;line-height:1;font-weight:600;font-style:normal;padding:3px 5px;border-radius:5px;background:rgba(12,21,31,.82);color:#fff}.pp-t i.only{position:static;font-size:13px}
+  .pp-w{position:relative}.pp-x{position:absolute;right:-6px;top:-6px;width:26px;height:26px;border-radius:50%;background:rgba(12,21,31,.86);color:#fff;font-size:12px;display:grid;place-items:center}.pp-x::after{content:"";position:absolute;inset:-7px}
+  .pp-end{margin-top:6px}#ppErr{color:#BC2424}#ppErr:empty{display:none}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #ppErr{color:#F0686C}}:root[data-theme="dark"] #ppErr{color:#F0686C}`;
+  { const st=document.createElement('style'); st.textContent=CSS; document.head.appendChild(st); }
+  return {mount,opened:()=>{ watch(); draw(); }};
+})();
+/*PP-END*/
 /* hook the pages: these are plain function declarations in the main script, so wrapping them here keeps the main code untouched */
 { const rt=renderToday; renderToday=function(){ const v=rt.apply(this,arguments); try{ XT.mountToday(); }catch(err){ console.error(err); } try{ fpWire(); }catch(err){ console.error(err); } return v; };
   const rh=renderHistory; renderHistory=function(){ const v=rh.apply(this,arguments); try{ XT.mountHistory(); XT.mountVals(); }catch(err){ console.error(err); } return v; };
@@ -7259,6 +7363,7 @@ const XT=(()=>{
     const v=rs2.apply(this,arguments); try{ const t=$('#p-tools'); if(t){ t.innerHTML=''; TOOL_IDS.forEach(id=>{ const c=document.getElementById(id); if(c) t.appendChild(c); });
       /* CAD 圖 (Danny 2026-12-22): opens cad.html, its own page, so the drawing engine is only downloaded by who opens a drawing */
       { const d=document.createElement('div'); d.className='card form'; d.id='cadCard'; d.innerHTML='<h2>CAD 圖</h2><p class="note">打開 DWG 或 DXF，不用裝 AutoCAD。可以換圖紙、開關圖層、找字、量距離和面積。檔案只在這台裝置上打開，不會上傳。</p><div class="actions"><a class="btn primary" href="cad.html" style="text-decoration:none">開啟 CAD 圖</a></div>'; d.querySelector('a').onclick=e=>{ if(draftDirty){ e.preventDefault(); toast('日報還沒儲存，請先儲存再開 CAD 圖'); } }; const f=t.querySelector('#drawCard'); if(f) f.after(d); else t.prepend(d); }
+      if(CUR) PP.mount(t);
       if(!t.children.length) t.innerHTML='<div class="card"><p class="muted">這個工地目前沒有可以用的功能。</p></div>'; } }catch(err){ console.error(err); } return v; };
   const fs=foldStatus; foldStatus=function(){ return Object.assign(fs.apply(this,arguments),XT.status()); };
   const rd=reportDiff; reportDiff=function(a,b){ const out=rd.apply(this,arguments); if(a){ const j=x=>JSON.stringify(x||null); if(j(a.mats)!==j(b.mats)) out.push('修改材料進場'); if(j(a.insp)!==j(b.insp)) out.push('修改巡檢紀錄'); if(j(a.prog)!==j(b.prog)) out.push('修改工項進度'); } return out; }; }
