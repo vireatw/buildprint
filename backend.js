@@ -14,7 +14,8 @@
  *               so the free Spark plan is enough; no Firebase Storage needed
  *   downloads → a normal browser download
  */
-import { FIREBASE_CONFIG } from './config.js';
+import * as CONF from './config.js';
+const FIREBASE_CONFIG = CONF.FIREBASE_CONFIG;
 
 const FB = window.BP_FB_BASE || 'https://www.gstatic.com/firebasejs/10.12.2/';
 const W = window.BP_WEB;                       // stub created in index.html <head>
@@ -189,7 +190,20 @@ async function fitImage(blob) {   // big drawings: keep them sharp but under ~2 
   }
   return out || blob;
 }
+/* Cloud Storage: about a seventh of the price of the database per GB. Used for new photos once config.js says PHOTO_STORE = true
+   (needs the Blaze plan, a bucket with CORS, and storage.rules published). The record in blobs/{id} stays in Firestore either way and
+   says where the bytes are (st: 1 = Storage at org/{org}/{id}); photos saved before that stay in the database and still load. */
+let S = null, bucket = null;
+async function store() { if (!S) { S = await import(FB + 'firebase-storage.js'); bucket = S.getStorage(app); bucket.maxUploadRetryTime = 60000; bucket.maxOperationRetryTime = 30000; } return S; }
+const bytesOf = b64 => { const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return u8; };
+const SAFE_TYPE = /^(image\/(jpeg|png|webp|gif|avif|bmp|heic|heif)|application\/pdf)$/;
 async function putBlob(id, type, b64) {
+  if (CONF.PHOTO_STORE === true && SAFE_TYPE.test(type || '')) {
+    const u8 = bytesOf(b64); let up = false;
+    try { await store(); await S.uploadBytes(S.ref(bucket, `org/${ORG}/${id}`), u8, { contentType: type, cacheControl: 'private,max-age=31536000' }); up = true; }
+    catch (e) { console.warn('photo storage refused, using the database', e.code || e); }
+    if (up) { await F.setDoc(F.doc(db, 'blobs/' + id), { type, n: 0, st: 1, size: u8.length, at: new Date().toISOString(), by: me ? me.uid : '', org: ORG }); return; }
+  }
   const n = Math.max(1, Math.ceil(b64.length / PART));
   for (let i = 0; i < n; i++) await F.setDoc(F.doc(db, `blobs/${id}/parts/${String(i).padStart(3, '0')}`), { d: b64.slice(i * PART, (i + 1) * PART) });
   await F.setDoc(F.doc(db, 'blobs/' + id), { type, n, at: new Date().toISOString(), by: me ? me.uid : '', org: ORG });   // written last: readers never see half a file
@@ -209,13 +223,16 @@ async function loadBlob(id) {
   try {
     const m = await F.getDoc(F.doc(db, 'blobs/' + id));
     if (!m.exists()) throw new Error('missing');
-    const { type, n } = m.data();
-    const ps = await F.getDocs(F.query(F.collection(db, `blobs/${id}/parts`), F.orderBy(F.documentId())));
-    const b64 = ps.docs.map(d => d.data().d || '').join('');
-    if (ps.size < n) throw new Error('incomplete');
-    const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const { type, n, st, org } = m.data();
     /* only picture and PDF types are honoured: a stored file must never open as a web page or script (SVG included) */
-    const safe = /^(image\/(jpeg|png|webp|gif|avif|bmp|heic|heif)|application\/pdf)$/.test(String(type || '')) ? type : (type ? 'application/octet-stream' : 'image/jpeg');
+    const safe = SAFE_TYPE.test(String(type || '')) ? type : (type ? 'application/octet-stream' : 'image/jpeg');
+    let u8;
+    if (st) { await store(); u8 = await S.getBytes(S.ref(bucket, `org/${org || HOME}/${id}`)); }
+    else {
+      const ps = await F.getDocs(F.query(F.collection(db, `blobs/${id}/parts`), F.orderBy(F.documentId())));
+      if (ps.size < n) throw new Error('incomplete');
+      u8 = bytesOf(ps.docs.map(d => d.data().d || '').join(''));
+    }
     blobUrl[id] = URL.createObjectURL(new Blob([u8], { type: safe }));
   } catch (e) { console.warn('blob', id, e); blobUrl[id] = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="4" height="3"><rect width="4" height="3" fill="#ddd"/></svg>'); }
   const ph = PLACEHOLDER + id;
@@ -435,7 +452,7 @@ W.membersCard = () => {
   if (!me) return '';
   const o = W.org();
   const plan = (!o.home && o.paidUntil) ? `<div class="card" id="bpPlan"><h2>方案</h2>
-    <p class="note">${esc(o.name)}${o.siteLimit ? ` · 最多 ${o.siteLimit} 個工地` : ''}</p>
+    <p class="note">${esc(o.name)}${o.siteLimit ? ` · 最多 ${o.siteLimit} 個工地` : ' · 工地數不限'}</p>
     <p>${o.active ? `使用到 <b>${esc(o.paidUntil)}</b>${o.daysLeft != null && o.daysLeft <= 30 ? `（還有 ${o.daysLeft} 天）` : ''}` : `已在 <b>${esc(o.paidUntil)}</b> 到期，目前只能查看`}</p>
     <p class="note">續約、加工地數或開發票，請聯絡築跡（綠建築建設股份有限公司，統一編號 27262511）。</p></div>` : '';
   if (!canManage()) return plan;
@@ -511,7 +528,7 @@ W.orgsCard = () => `<div class="card" id="bpOrgs"><h2>客戶公司<span class="k
   <details class="bp-neworg"><summary>＋ 新增客戶公司</summary>
     <div class="field"><label for="bpOName">公司名稱</label><input type="text" id="bpOName" maxlength="60" placeholder="例如：○○營造股份有限公司"></div>
     <div class="field"><label for="bpOTax">統一編號（開發票用，可以之後再填）</label><input type="text" id="bpOTax" inputmode="numeric" maxlength="8" placeholder="8 碼"></div>
-    <div class="field"><label for="bpOLimit">工地數上限</label><input type="number" id="bpOLimit" min="1" step="1" value="3"></div>
+    <div class="field"><label for="bpOLimit">工地數上限（填 0 就是不限）</label><input type="number" id="bpOLimit" min="0" step="1" value="3"></div>
     <div class="field"><label for="bpOTrial">免費試用天數</label><input type="number" id="bpOTrial" min="0" step="1" value="30"></div>
     <div class="actions"><button class="btn primary" type="button" id="bpOAdd">建立並產生負責人邀請碼</button></div>
   </details>
@@ -535,7 +552,7 @@ async function showOrgs() {
       const home = o.id === HOME, now = new Date(), left = o.until ? Math.ceil((o.until - now) / 864e5) : null;
       const st = home ? '自家公司・不會到期' : !o.until ? '沒有設定到期日' : left < 0 ? `已在 ${ymd(o.until)} 到期` : `到 ${ymd(o.until)}（還有 ${left} 天）`;
       return `<li data-o="${esc(o.id)}"><div class="who"><b>${esc(o.name || o.id)}</b>${o.id === ORG ? '<span class="me">目前</span>' : ''}
-        <div class="note">${o.taxId ? '統編 ' + esc(o.taxId) + ' · ' : ''}${!home && o.siteLimit ? '工地上限 ' + (+o.siteLimit) + ' · ' : ''}${esc(st)}</div></div>
+        <div class="note">${o.taxId ? '統編 ' + esc(o.taxId) + ' · ' : ''}${home ? '' : (+o.siteLimit ? '工地上限 ' + (+o.siteLimit) : '工地數不限') + ' · '}${esc(st)}</div></div>
         <div class="actions">
         ${home ? '' : `<button class="btn small" type="button" data-oext="${esc(o.id)}" data-m="1">＋1 個月</button><button class="btn small" type="button" data-oext="${esc(o.id)}" data-m="12">＋1 年</button>
         <button class="btn small" type="button" data-olim="${esc(o.id)}" data-v="${+o.siteLimit || 0}">工地上限</button>
@@ -547,7 +564,7 @@ async function showOrgs() {
       try { await F.updateDoc(F.doc(db, 'orgs/' + o.id), { paidUntil: to, extended: new Date().toISOString() }); } catch (e) { alert('延長失敗（' + (e.code || e.message) + '）'); }
       showOrgs(); });
     box.querySelectorAll('[data-olim]').forEach(b => b.onclick = async () => {
-      const v = prompt('這家公司最多可以有幾個工地？', b.dataset.v || '3'); if (v == null) return; const n = Math.max(1, Math.round(+v || 0));
+      const v = prompt('這家公司最多可以有幾個工地？（填 0 就是不限）', b.dataset.v || '3'); if (v == null || !/^\s*\d+\s*$/.test(v)) return; const n = +v;
       try { await F.updateDoc(F.doc(db, 'orgs/' + b.dataset.olim), { siteLimit: n }); } catch (e) { alert('改不了（' + (e.code || e.message) + '）'); } showOrgs(); });
     box.querySelectorAll('[data-oown]').forEach(b => b.onclick = async () => { try { await ownerCode(b.dataset.oown, b.dataset.n); } catch (e) { alert('產生失敗（' + (e.code || e.message) + '）'); } });
   } catch (e) { box.innerHTML = `<span class="note">讀取客戶公司失敗（${esc(e.code || e.message)}）。新的資料庫規則發布了嗎？</span>`; }
@@ -556,7 +573,7 @@ function wireOrgs() {
   if (!$('#bpOrgs')) return;
   showOrgs();
   const add = $('#bpOAdd'); if (add) add.onclick = async () => {
-    const name = $('#bpOName').value.trim(), tax = $('#bpOTax').value.replace(/\D/g, ''), lim = Math.max(1, Math.round(+$('#bpOLimit').value || 3)), trial = Math.max(0, Math.round(+$('#bpOTrial').value || 0));
+    const name = $('#bpOName').value.trim(), tax = $('#bpOTax').value.replace(/\D/g, ''), lim = $('#bpOLimit').value.trim() === '' ? 3 : Math.max(0, Math.round(+$('#bpOLimit').value || 0)), trial = Math.max(0, Math.round(+$('#bpOTrial').value || 0));
     if (!name) { alert('請填公司名稱'); return; }
     if (tax && tax.length !== 8) { alert('統一編號是 8 碼數字'); return; }
     add.disabled = true;

@@ -1,0 +1,22 @@
+rules_version = '2';
+// 築跡 Buildprint — who can read and add photos and drawings in Cloud Storage.
+// Firebase → Storage → 規則 (Rules): paste this whole file and publish. It reads the same members, admins and orgs records as firestore.rules
+// (at most two of them per request, which is the limit).
+// Files live at org/{company}/{random id}. They are only ever added: nobody edits or deletes them from the app.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function doc(p)    { return firestore.get(p).data; }
+    function mine()    { return doc(/databases/(default)/documents/members/$(request.auth.uid)); }
+    function isAdmin() { return firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid)); }
+    function active(o) { return o == 'greenbuild' || request.time < doc(/databases/(default)/documents/orgs/$(o)).paidUntil; }
+
+    match /org/{o}/{id} {
+      allow get: if request.auth != null
+        && (mine().get('org', 'greenbuild') == o || (o == 'greenbuild' && isAdmin()));
+      allow create: if request.auth != null && resource == null   /* a new file only: an upload over an existing one counts as create too */
+        && request.resource.size < 26 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp|gif|avif|bmp|heic|heif)|application/pdf')
+        && ((mine().get('org', 'greenbuild') == o && mine().role in ['owner', 'edit'] && active(o)) || (o == 'greenbuild' && isAdmin()));
+    }
+  }
+}

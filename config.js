@@ -9,3 +9,6 @@ export const FIREBASE_CONFIG = {
   messagingSenderId: "1023699368127",
   appId: "1:1023699368127:web:867a4ede63b94337336e0a",
 };
+// New photos and drawings go to Cloud Storage (cheaper) instead of the database. Turn on only after: the project is on the Blaze plan,
+// the bucket exists with CORS set, and storage.rules is published. Photos saved earlier keep loading from the database.
+export const PHOTO_STORE = false;
