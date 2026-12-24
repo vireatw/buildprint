@@ -606,12 +606,12 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
 <script src="vendor/ScrollTrigger.min.js"></script>
 <script src="vendor/lenis.min.js"></script>
 <script>
-/* How people reach us. Fill in what applies; anything left empty is not shown.
+/* How people reach us. A LINE id starting with @ is an official account (its own link form); any other is a person's. Fill in what applies; anything left empty is not shown.
    While all three are empty the 申請開通 buttons read 怎麼開始使用 (they lead to the three steps, which then have no contact button). */
-const CONTACT = { line:'', email:'', tel:'' };
+const CONTACT = { line:'@008wdyol', email:'', tel:'' };
 (function(){
   const box=document.getElementById('contactList'), add=(href,text)=>{ const a=document.createElement('a'); a.className='btn pri'; a.href=href; a.textContent=text; if(/^https/.test(href)){ a.target='_blank'; a.rel='noopener'; } box.appendChild(a); };
-  if(CONTACT.line) add('https://line.me/ti/p/~'+encodeURIComponent(CONTACT.line),'申請開通：用 LINE 聯絡');
+  if(CONTACT.line) add((CONTACT.line[0]==='@'?'https://line.me/R/ti/p/':'https://line.me/ti/p/~')+encodeURIComponent(CONTACT.line),'用 LINE 聯絡我們');
   if(CONTACT.email) add('mailto:'+CONTACT.email+'?subject='+encodeURIComponent('申請開通築跡 Buildprint'),'申請開通：寄信給我們');
   if(CONTACT.tel) add('tel:'+CONTACT.tel.replace(/[^\d+]/g,''),'申請開通：'+CONTACT.tel);
   if(!box.children.length){ box.remove(); document.querySelectorAll('[data-cta]').forEach(a=>{ a.textContent='怎麼開始使用'; }); }
