@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="bp-build" content="20261224150000">
+<meta name="bp-build" content="20261224160000">
 <title>築跡 Buildprint</title>
 <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0C0E12" media="(prefers-color-scheme: dark)">
@@ -7251,26 +7251,45 @@ const XT=(()=>{
 })();
 /*PP-START ============ 收文紀錄 (Danny 2026-12-24): every paper the site receives, by the day it came ============
    One record per paper at reports/paper_<id> (same collection as the daily reports, so the published rules already cover it: 可編輯 writes, 只能看 reads).
-   It carries `day`, never `date`: the report listener orders by `date`, and Firestore leaves out records without that field, so papers never appear as reports. */
+   It carries `day`, never `date`: the report listener orders by `date`, and Firestore leaves out records without that field, so papers never appear as reports.
+   A paper that needs an answer carries `due` (the last day to reply) ONLY while it is waiting; 已回覆 moves it to `replied` {due,day,by}. So orderBy('due') reads just the waiting ones,
+   and 今日 can remind everybody without downloading the whole list. */
 const PP=(()=>{ const e=esc, KINDS=['公文','圖說','合約','報價單','送審資料','送貨單','請款單','會議紀錄','其他'], FIRST=6, PAGE=30;   /* the newest few, so the other tools stay within reach */
   let L=[], site=null, un=null, state='idle', q='', kind='', shown=FIRST, D=null, busy=0;
   const localKey={}, can=()=>CAN_WRITE&&!!(ASSETS||MODE==='local');
   const path=id=>repCol(site)+'/paper_'+id;
+  /* ---------- 回覆期限 (Danny 2026-12-24): shown on 今日 from three days before the last day, until it is answered ---------- */
+  const SOON=3, SHOW=2, WAIT='待回覆'; let U=[], uSite=null, uUn=null;
+  const left=v=>daysBetween(TODAY,v.due), dueTxt=v=>{ const n=left(v); return n<0?`逾期 ${-n} 天`:n===0?'今天到期':n===1?'明天到期':`還有 ${n} 天`; }, dueCls=v=>left(v)<=0?'late':left(v)<=SOON?'soon':'';
+  const dayWd=k=>`${fmtShort(k)}（${WD[parseKey(k).getDay()]}）`;
+  function watchDue(){ if(uSite===CUR&&(uUn||MODE==='local')) return; if(uUn){ try{ uUn(); }catch(x){} uUn=null; } uSite=CUR; U=[]; if(!uSite||MODE==='local') return; const id0=uSite;
+    try{ const u=DB.collection(repCol(id0)).orderBy('due').limit(60).onSnapshot(s=>{ if(uSite!==id0) return; U=s.docs.map(d=>d.data()).filter(v=>v&&v.paper===1&&v.due); drawDue(); },()=>{ if(uSite===id0) uUn=null; }); uUn=typeof u==='function'?u:null; }catch(x){} }
+  function mountToday(){ if(!SITE) return; watchDue(); drawDue(); }
+  function drawDue(){ const p=$('#p-today'); if(!p) return; const old=$('#ppDue'), A=(MODE==='local'?(localKey[CUR]||[]).filter(v=>v.due):uSite===CUR?U:[]).filter(v=>left(v)<=SOON).sort((a,b)=>a.due.localeCompare(b.due)), at=p.querySelector('.datebar');
+    if(!at||selDate!==TODAY||!A.length){ if(old) old.remove(); return; }
+    const d=document.createElement('div'); d.className='card'; d.id='ppDue';
+    d.innerHTML=`<h2>要回覆的文件<span class="k">${A.length} 份</span></h2><ul class="pp-u">${A.slice(0,SHOW).map(v=>`<li><button type="button" class="pp-i" data-id="${e(v.id)}"><span class="pp-n ${dueCls(v)}">${dueTxt(v)}</span><b>${e(v.title)}</b><small>${v.from?e(v.from)+' · ':''}<span class="pp-nw">${dayWd(v.due)}前</span></small></button>${can()?`<button type="button" class="btn small" data-rp="${e(v.id)}" aria-label="「${e(v.title)}」已回覆">已回覆</button>`:''}</li>`).join('')}</ul>${A.length>SHOW?`<div class="actions"><button type="button" class="btn small" id="ppAll">看全部 ${A.length} 份</button></div>`:''}`;
+    if(old) old.replaceWith(d); else at.after(d);
+    d.querySelectorAll('.pp-i').forEach(b=>b.onclick=()=>{ const v=A.find(x=>x.id===b.dataset.id); watch(); if(v) open(v); });
+    d.querySelectorAll('[data-rp]').forEach(b=>b.onclick=()=>{ const v=A.find(x=>x.id===b.dataset.rp); if(!v) return; b.disabled=true; watch(); reply(v).catch(x=>{ b.disabled=false; toast(writeFailed(x)); }); });
+    const al=$('#ppAll'); if(al) al.onclick=()=>{ watch(); kind=WAIT; shown=PAGE; go('tools'); }; }
+  const answered=(v,on)=>{ const o=JSON.parse(JSON.stringify(v)); delete o.old; if(on){ o.replied={due:o.due,day:TODAY,by:ME||null}; delete o.due; } else { o.due=(o.replied||{}).due; delete o.replied; } o.edited=new Date().toISOString(); o.editedBy=ME||null; return o; };
+  async function reply(v){ const id0=site; await write(answered(v,true)); toast('已記錄「'+v.title+'」今天回覆',()=>{ if(site===id0) write(v).catch(x=>toast(writeFailed(x))); }); }
   function watch(){ if(site===CUR&&(un||MODE==='local'||state==='wait')) return; if(un){ try{ un(); }catch(x){} un=null; }
     site=CUR; q=''; kind=''; shown=FIRST; D=null; L=[]; { const sh=$('#ppSheet'); if(sh) sh.hidden=true; } if(!site){ state='idle'; return; }
     if(MODE==='local'){ L=localKey[site]||(localKey[site]=[]); state='ok'; return; }
     state='wait'; const id0=site;
     try{ const u=DB.collection(repCol(id0)).orderBy('day','desc').limit(1000).onSnapshot(s=>{ if(site!==id0) return; L=s.docs.map(d=>d.data()).filter(v=>v&&v.paper===1&&v.day); if(L.length||!s.metadata.fromCache) state='ok'; draw(); },()=>{ if(site===id0){ state='err'; un=null; draw(); } }); un=typeof u==='function'?u:null; }catch(x){ state='err'; } }
   const sorted=()=>L.slice().sort((a,b)=>b.day.localeCompare(a.day)||String(b.at||'').localeCompare(String(a.at||'')));
-  const hit=v=>(!kind||v.kind===kind)&&(!q||[v.title,v.from,v.no,v.note,v.kind].some(x=>String(x||'').toLowerCase().includes(q.toLowerCase())));
+  const hit=v=>(!kind||(kind===WAIT?!!v.due:v.kind===kind))&&(!q||[v.title,v.from,v.no,v.note,v.kind].some(x=>String(x||'').toLowerCase().includes(q.toLowerCase())));
   const card=()=>{ const d=document.createElement('div'); d.className='card form'; d.id='ppCard';
     d.innerHTML=`<h2>收文紀錄</h2><p class="note">收到公文、圖說、合約、送貨單時記一筆，之後查得到哪一天收到什麼。</p>${can()?'<div class="actions"><button class="btn primary" type="button" id="ppAdd">＋ 記一份文件</button></div>':''}<div id="ppTools" hidden></div><div id="ppList"></div>`; return d; };
   function mount(t){ const c=card(); t.prepend(c); if(page==='tools') watch(); const a=$('#ppAdd'); if(a) a.onclick=()=>open(null); draw(true); }
   function draw(fresh){ const box=$('#ppList'), tl=$('#ppTools'); if(!box) return;
     if(site!==CUR||state==='idle'||state==='wait'){ box.innerHTML='<p class="note"><span class="spin"></span> 讀取中…</p>'; return; }
     if(state==='err'){ box.innerHTML='<p class="note">讀不到收文紀錄，請檢查網路。</p><div class="actions"><button class="btn small" type="button" id="ppRe">再試一次</button></div>'; $('#ppRe').onclick=()=>{ site=null; watch(); draw(); }; return; }
-    const ks=KINDS.filter(k=>L.some(v=>v.kind===k)); if(kind&&!ks.includes(kind)) kind='';
-    tl.hidden=L.length<4;
+    const ks=(L.some(v=>v.due)?[WAIT]:[]).concat(KINDS.filter(k=>L.some(v=>v.kind===k))); if(kind&&!ks.includes(kind)) kind='';
+    tl.hidden=L.length<4&&!kind;
     if(!tl.hidden&&(fresh||!$('#ppQ')||tl.dataset.k!==ks.join())){ tl.dataset.k=ks.join(); tl.innerHTML=`<input type="search" id="ppQ" placeholder="找文件、單位、文號" aria-label="找文件" value="${e(q)}">${ks.length>1?`<div class="seg" role="group" aria-label="種類">${['',...ks].map(k=>`<button type="button" data-k="${e(k)}">${e(k||'全部')}</button>`).join('')}</div>`:''}`;
       $('#ppQ').oninput=ev=>{ q=ev.target.value.trim(); shown=PAGE; list(); }; tl.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ kind=b.dataset.k; shown=PAGE; list(); }); }
     list(); }
@@ -7280,7 +7299,7 @@ const PP=(()=>{ const e=esc, KINDS=['公文','圖說','合約','報價單','送�
     S.forEach(v=>{ const m=v.day.slice(0,7); if(m!==mon){ if(mon) h+='</ol>'; mon=m; day=''; const n=A.filter(x=>x.day.startsWith(m)).length; h+=`<h3 class="pp-m">${+m.slice(0,4)-1911} 年 ${+m.slice(5)} 月<span>${n} 份</span></h3><ol class="pp-l">`; }
       const first=v.day!==day; day=v.day; const F=v.files||[];
       h+=`<li class="${first?'d':''}">${first?`<div class="pp-d">${fmtShort(v.day)}（${WD[parseKey(v.day).getDay()]}）${v.day===TODAY?'<b>今天</b>':v.day===addDays(TODAY,-1)?'<b>昨天</b>':''}</div>`:''}
-        <button type="button" class="pp-i" data-id="${e(v.id)}"><span class="pp-k">${e(v.kind)}</span><b>${e(v.title)}</b>${v.from||v.no?`<small>${e([v.from,v.no&&('文號 '+v.no)].filter(Boolean).join(' · '))}</small>`:''}${v.note?`<small>${e(v.note)}</small>`:''}</button>
+        <button type="button" class="pp-i" data-id="${e(v.id)}"><span class="pp-k">${e(v.kind)}</span><b>${e(v.title)}</b>${v.from||v.no?`<small>${e([v.from,v.no&&('文號 '+v.no)].filter(Boolean).join(' · '))}</small>`:''}${v.note?`<small>${e(v.note)}</small>`:''}${v.due?`<small class="pp-r"><span class="pp-n ${dueCls(v)}">${dueTxt(v)}</span>${dayWd(v.due)}前回覆</small>`:v.replied?`<small>${dayWd(v.replied.day)}已回覆</small>`:''}</button>
         ${F.length?`<div class="pp-f">${F.map((f,i)=>thumb(f,v.id,i)).join('')}</div>`:''}</li>`; });
     if(mon) h+='</ol>'; if(!A.length) h='<p class="muted">找不到符合的文件。</p>';
     h+=`<div class="actions pp-end">${A.length>S.length?`<button class="btn" type="button" id="ppMore">再看 ${Math.min(PAGE,A.length-S.length)} 份</button>`:''}<button class="btn" type="button" id="ppCsv">匯出清單</button><span class="note" id="ppMsg" role="status"></span></div>`;
@@ -7294,7 +7313,7 @@ const PP=(()=>{ const e=esc, KINDS=['公文','圖說','合約','報價單','送�
       const bl=await (await fetch(u)).blob(); if(!/pdf/.test(bl.type)) throw 0; await save(bl,(f.name||title||'文件').replace(/[\\/:*?"<>|]/g,' ')+'.pdf'); }catch(x){ toast('PDF 打不開，請檢查網路再試一次'); } b.disabled=false; }
   async function save(bl,fn){ const dl=MODE==='local'?null:await useCap('downloads'); if(dl){ await dl.save({filename:fn,data:bl}); return; } const u=URL.createObjectURL(bl), a=document.createElement('a'); a.href=u; a.download=fn; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),60000); }
   async function csv(A){ const c=x=>{ let s=String(x==null?'':x); if(/^[=+\-@\t\r]/.test(s)) s="'"+s; return '"'+s.replace(/"/g,'""')+'"'; };   /* a cell that starts with = + - @ must not run as a formula in Excel */
-    const T=[['收到日期','種類','文件名稱','來文單位','文號','附件數','備註']].concat(A.map(v=>[v.day,v.kind,v.title,v.from,v.no,(v.files||[]).length,v.note])).map(r=>r.map(c).join(',')).join('\r\n'), m=$('#ppMsg');
+    const T=[['收到日期','種類','文件名稱','來文單位','文號','附件數','備註','回覆期限','回覆日期']].concat(A.map(v=>[v.day,v.kind,v.title,v.from,v.no,(v.files||[]).length,v.note,v.due||(v.replied||{}).due,(v.replied||{}).day])).map(r=>r.map(c).join(',')).join('\r\n'), m=$('#ppMsg');
     try{ await save(new Blob(['\ufeff'+T],{type:'text/csv;charset=utf-8'}),`${(SITE&&SITE.name)||'工地'}_收文紀錄_${TODAY.replace(/-/g,'')}.csv`); m.textContent=`已匯出 ${A.length} 份，可以用 Excel 開`; }catch(x){ m.textContent='下載失敗，請再試一次'; } }
   /* ---------- the form, in a panel from the bottom ---------- */
   function sheet(){ let sh=$('#ppSheet'); if(sh) return sh; sh=document.createElement('div'); sh.className='sheet'; sh.id='ppSheet'; sh.hidden=true; sh.setAttribute('role','dialog'); sh.setAttribute('aria-modal','true'); sh.setAttribute('aria-labelledby','ppT');
@@ -7309,14 +7328,20 @@ const PP=(()=>{ const e=esc, KINDS=['公文','圖說','合約','報價單','送�
       <div class="field"><label for="ppDay">收到日期</label><input type="date" id="ppDay" max="${TODAY}"${dis}></div>
       <div class="field"><label for="ppFr">來文單位</label><input type="text" id="ppFr" list="ppFrL" maxlength="60" placeholder="例如：黃偉城建築師事務所" autocomplete="off"${dis}><datalist id="ppFrL">${froms.map(x=>`<option value="${e(x)}">`).join('')}</datalist></div>
       <div class="field"><label for="ppNo">文號（沒有可以不填）</label><input type="text" id="ppNo" maxlength="60" autocomplete="off"${dis}></div>
+      <div class="field" id="ppDueF"></div>
       <div class="field"><span class="lbl">照片或 PDF</span><div class="pp-f" id="ppFs"></div>${ro?'':'<div class="actions"><label class="btn"><input type="file" id="ppIn" accept="image/*,application/pdf" multiple hidden>拍照或選檔案</label><span class="note" id="ppUp" role="status"></span></div>'}</div>
       <div class="field"><label for="ppNt">備註</label><textarea id="ppNt" rows="2" maxlength="300"${dis}></textarea></div>
       ${ro?'':`<p class="note" id="ppErr" role="alert"></p><div class="actions"><button type="button" class="btn primary grow" id="ppOk">儲存</button>${v?'<button type="button" class="btn danger" id="ppDel">刪除</button>':''}</div>`}`;
-    const set=(id,k)=>{ const i=$(id); i.value=D[k]||''; i.oninput=()=>{ D[k]=i.value; }; }; set('#ppTi','title'); set('#ppDay','day'); set('#ppFr','from'); set('#ppNo','no'); set('#ppNt','note');
+    const set=(id,k)=>{ const i=$(id); i.value=D[k]||''; i.oninput=()=>{ D[k]=i.value; }; }; set('#ppTi','title'); set('#ppDay','day'); set('#ppFr','from'); set('#ppNo','no'); set('#ppNt','note'); dueField(ro);
     const kd=()=>$$('#ppKind [data-k]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===D.kind)); kd(); $$('#ppKind [data-k]').forEach(b=>b.onclick=()=>{ D.kind=b.dataset.k; kd(); $('#ppErr').textContent=''; });
     files(ro); const inp=$('#ppIn'); if(inp) inp.onchange=ev=>add(ev);
     const ok=$('#ppOk'); if(ok) ok.onclick=()=>put(ok); const del=$('#ppDel'); if(del) del.onclick=()=>drop(v);
     sh.hidden=false; sh.querySelector('.sheet-in').scrollTop=0; }
+  function dueField(ro){ const b=$('#ppDueF'); if(!b||!D) return; const R=D.replied;
+    if(R){ b.innerHTML=`<span class="lbl">回覆期限</span><p class="pp-rd">${R.due?dayWd(R.due)+'前，':''}已在 ${dayWd(R.day)}回覆</p>${ro?'':'<div class="actions"><button type="button" class="btn small" id="ppUn">改回還沒回覆</button></div>'}`; const u=$('#ppUn'); if(u) u.onclick=()=>{ D.due=R.due||''; delete D.replied; dueField(); }; return; }
+    b.innerHTML=`<label for="ppDu">回覆期限（不用回覆可以不填）</label><input type="date" id="ppDu"${ro?' disabled':''}><p class="note">到期前 ${SOON} 天起，會在今日頁提醒。</p>${D.old&&D.old.due&&!ro?'<div class="actions"><button type="button" class="btn small" id="ppRp">已回覆</button><button type="button" class="btn small" id="ppNoD">不用回覆</button></div>':''}`;
+    const i=$('#ppDu'); i.value=D.due||''; i.oninput=()=>{ D.due=i.value; }; const a=$('#ppRp'), n=$('#ppNoD');
+    if(a) a.onclick=()=>{ if(!D.due) D.due=D.old.due; D.replied={due:D.due,day:TODAY,by:ME||null}; D.due=''; const ok=$('#ppOk'); if(ok) put(ok); }; if(n) n.onclick=()=>{ D.due=''; i.value=''; }; }
   function files(ro){ const b=$('#ppFs'); if(!b||!D) return; b.innerHTML=D.files.map((f,i)=>`<span class="pp-w">${thumb(f,'',i)}${ro?'':`<button type="button" class="pp-x" data-x="${i}" aria-label="移除附件 ${i+1}">✕</button>`}</span>`).join('');
     b.querySelectorAll('[data-f]').forEach(x=>x.onclick=()=>view(D.files[+x.dataset.f],D.title||'文件',x)); b.querySelectorAll('[data-x]').forEach(x=>x.onclick=()=>{ D.files.splice(+x.dataset.x,1); files(); }); }
   async function add(ev){ const F=[...ev.target.files], my=D; ev.target.value=''; if(!F.length) return; const say=t=>{ const m=$('#ppUp'); if(m&&D===my) m.innerHTML=t; }; let bad='';
@@ -7330,13 +7355,14 @@ const PP=(()=>{ const e=esc, KINDS=['公文','圖說','合約','報價單','送�
       n++; if(D===my) files(); }
     busy--; say(e(bad)); }
   async function put(b){ const er=t=>{ $('#ppErr').textContent=t; }; if(busy){ er('附件還在上傳，請等一下'); return; }
-    if(!D.kind){ er('請選文件種類'); $('#ppKind').scrollIntoView({block:'center'}); return; } if(!D.title.trim()){ er('請填文件名稱'); $('#ppTi').focus(); return; } if(!/^\d{4}-\d\d-\d\d$/.test(D.day)){ er('請選收到日期'); return; } if(D.day>TODAY){ er('收到日期不能晚於今天'); return; }
+    if(!D.kind){ er('請選文件種類'); $('#ppKind').scrollIntoView({block:'center'}); return; } if(!D.title.trim()){ er('請填文件名稱'); $('#ppTi').focus(); return; } if(!/^\d{4}-\d\d-\d\d$/.test(D.day)){ er('請選收到日期'); return; } if(D.day>TODAY){ er('收到日期不能晚於今天'); return; } if(D.due&&D.due<D.day){ er('回覆期限不能早於收到日期'); return; }
     const now=new Date().toISOString(), o=D.old, v={paper:1,id:D.id||uid()+uid(),day:D.day,kind:D.kind,title:D.title.trim(),from:(D.from||'').trim(),no:(D.no||'').trim(),note:(D.note||'').trim(),files:D.files,by:o?o.by||null:ME||null,at:o?o.at||now:now};
+    if(D.replied) v.replied=D.replied; else if(/^\d{4}-\d\d-\d\d$/.test(D.due||'')) v.due=D.due;
     if(o){ v.edited=now; v.editedBy=ME||null; } b.disabled=true;
     try{ await write(v); D=null; $('#ppSheet').hidden=true; toast(o?'已更新文件紀錄':`已記錄「${v.title}」`); }catch(x){ er(writeFailed(x)); } b.disabled=false; }
-  async function write(v){ if(MODE==='local'){ L=localKey[site]=L.filter(x=>x.id!==v.id).concat([v]); draw(); return; }
+  async function write(v){ if(MODE==='local'){ L=localKey[site]=L.filter(x=>x.id!==v.id).concat([v]); draw(); drawDue(); return; }
     const w=DB.doc(path(v.id)).set(JSON.parse(JSON.stringify(v))); const slow=await Promise.race([w.then(()=>false),new Promise(r=>setTimeout(()=>r(true),6000))]); if(slow) w.catch(x=>toast(writeFailed(x))); }   /* no signal: it is kept on the phone and sent later */
-  async function drop(v){ const id0=site; try{ if(MODE==='local'){ L=localKey[site]=L.filter(x=>x.id!==v.id); draw(); } else { const w=DB.doc(path(v.id)).delete(); await Promise.race([w,new Promise(r=>setTimeout(r,6000))]); } D=null; $('#ppSheet').hidden=true; toast('已刪除「'+v.title+'」',()=>{ if(site===id0) write(v).catch(x=>toast(writeFailed(x))); }); }catch(x){ $('#ppErr').textContent=writeFailed(x); } }
+  async function drop(v){ const id0=site; try{ if(MODE==='local'){ L=localKey[site]=L.filter(x=>x.id!==v.id); draw(); drawDue(); } else { const w=DB.doc(path(v.id)).delete(); await Promise.race([w,new Promise(r=>setTimeout(r,6000))]); } D=null; $('#ppSheet').hidden=true; toast('已刪除「'+v.title+'」',()=>{ if(site===id0) write(v).catch(x=>toast(writeFailed(x))); }); }catch(x){ $('#ppErr').textContent=writeFailed(x); } }
   document.addEventListener('keydown',ev=>{ const sh=$('#ppSheet'); if(ev.key==='Escape'&&sh&&!sh.hidden&&$('#lightbox').hidden) sh.hidden=true; });
   const CSS=`#ppTools{display:flex;flex-direction:column;gap:10px}#ppTools[hidden]{display:none}
   .pp-m{display:flex;align-items:baseline;gap:8px;font-size:15px;font-weight:700;margin:14px 0 8px}.pp-m span{font-size:13px;font-weight:500;color:var(--muted)}#ppList>.pp-m:first-child{margin-top:0}
@@ -7348,13 +7374,18 @@ const PP=(()=>{ const e=esc, KINDS=['公文','圖說','合約','報價單','送�
   .pp-f{display:flex;flex-wrap:wrap;gap:8px}.pp-l .pp-f{margin-top:8px}#ppFs:empty{display:none}
   .pp-t{position:relative;width:64px;height:64px;border-radius:10px;overflow:hidden;background:var(--fill);display:grid;place-items:center}.pp-t::after{content:"";position:absolute;inset:0;border-radius:inherit;border:1px solid color-mix(in srgb,var(--ink) 18%,transparent);pointer-events:none}.pp-t img{width:100%;height:100%;object-fit:cover}.pp-t i{position:absolute;left:4px;bottom:4px;font-size:11px;line-height:1;font-weight:600;font-style:normal;padding:3px 5px;border-radius:5px;background:rgba(12,21,31,.82);color:#fff}.pp-t i.only{position:static;font-size:13px}
   .pp-w{position:relative}.pp-x{position:absolute;right:-6px;top:-6px;width:26px;height:26px;border-radius:50%;background:rgba(12,21,31,.86);color:#fff;font-size:12px;display:grid;place-items:center}.pp-x::after{content:"";position:absolute;inset:-7px}
+  .pp-n{display:inline-block;font-size:13px;font-weight:700;line-height:1.4;color:var(--muted)}.pp-n.soon{color:var(--pp-soon)}.pp-n.late{color:var(--pp-late)}.pp-r .pp-n{margin-right:6px}
+  :root{--pp-soon:#8A5A00;--pp-late:#BC2424}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pp-soon:#F5B700;--pp-late:#F0686C}}:root[data-theme="dark"]{--pp-soon:#F5B700;--pp-late:#F0686C}
+  .pp-u{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}.pp-u li{display:flex;align-items:center;gap:10px}.pp-u .pp-i{flex:1;min-width:0}.pp-u .btn{flex:none;min-height:44px}
+  .pp-nw{display:inline-block}#ppDue .actions{margin-top:10px}
+  #p-today #ppDue{margin-bottom:12px}#ppDueF .note{margin:6px 0 0}#ppDueF .actions{margin-top:8px}.pp-rd{margin:0;font-size:15px}
   .pp-end{margin-top:6px}#ppErr{color:#BC2424}#ppErr:empty{display:none}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #ppErr{color:#F0686C}}:root[data-theme="dark"] #ppErr{color:#F0686C}`;
   { const st=document.createElement('style'); st.textContent=CSS; document.head.appendChild(st); }
-  return {mount,opened:()=>{ watch(); draw(); }};
+  return {mount,mountToday,opened:()=>{ watch(); draw(); }};
 })();
 /*PP-END*/
 /* hook the pages: these are plain function declarations in the main script, so wrapping them here keeps the main code untouched */
-{ const rt=renderToday; renderToday=function(){ const v=rt.apply(this,arguments); try{ XT.mountToday(); }catch(err){ console.error(err); } try{ fpWire(); }catch(err){ console.error(err); } return v; };
+{ const rt=renderToday; renderToday=function(){ const v=rt.apply(this,arguments); try{ XT.mountToday(); }catch(err){ console.error(err); } try{ PP.mountToday(); }catch(err){ console.error(err); } try{ fpWire(); }catch(err){ console.error(err); } return v; };
   const rh=renderHistory; renderHistory=function(){ const v=rh.apply(this,arguments); try{ XT.mountHistory(); XT.mountVals(); }catch(err){ console.error(err); } return v; };
   const rs=renderSettings; renderSettings=function(){ const v=rs.apply(this,arguments); try{ XT.mountSettings(); }catch(err){ console.error(err); } return v; };
   /* 功能 page (Danny 2026-12-15): the add-on cards are still built and wired by the settings render, then moved here, so 工地設定 keeps only the site's own settings */
