@@ -608,7 +608,7 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
 <script>
 /* How people reach us. A LINE id starting with @ is an official account (its own link form); any other is a person's. Fill in what applies; anything left empty is not shown.
    While all three are empty the 申請開通 buttons read 怎麼開始使用 (they lead to the three steps, which then have no contact button). */
-const CONTACT = { line:'@008wdyol', email:'', tel:'' };
+const CONTACT = { line:'@buildprint', email:'', tel:'' };
 (function(){
   const box=document.getElementById('contactList'), add=(href,text)=>{ const a=document.createElement('a'); a.className='btn pri'; a.href=href; a.textContent=text; if(/^https/.test(href)){ a.target='_blank'; a.rel='noopener'; } box.appendChild(a); };
   if(CONTACT.line) add((CONTACT.line[0]==='@'?'https://line.me/R/ti/p/':'https://line.me/ti/p/~')+encodeURIComponent(CONTACT.line),'用 LINE 聯絡我們');
