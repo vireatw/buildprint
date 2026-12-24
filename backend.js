@@ -497,7 +497,7 @@ async function showMembers() {
       ${fixed ? '<span class="note">負責人</span>' : `<div class="seg">${opts.map(([k, t]) => `<button type="button" data-mr="${m.uid}" data-v="${k}" aria-pressed="${m.role === k}">${t}</button>`).join('')}</div>
       ${m.uid === me.uid ? '' : `<button class="mini" type="button" data-mx="${m.uid}" data-n="${esc(m.name || m.email || '')}" aria-label="移除">✕</button>`}`}</li>`; }).join('')}</ul>`;
     box.querySelectorAll('[data-mr]').forEach(b => b.onclick = async () => { try { await F.updateDoc(F.doc(db, 'members/' + b.dataset.mr), { role: b.dataset.v }); } catch (e) { alert('改不了（' + (e.code || e.message) + '）'); } showMembers(); });
-    box.querySelectorAll('[data-mx]').forEach(b => b.onclick = async () => { if (!confirm(`把「${b.dataset.n}」移出？對方之後就看不到這個 app 了。`)) return; try { await F.deleteDoc(F.doc(db, 'members/' + b.dataset.mx)); } catch (e) { alert('移除不了（' + (e.code || e.message) + '）'); } showMembers(); });
+    box.querySelectorAll('[data-mx]').forEach(b => b.onclick = async () => { if (!confirm(`把「${b.dataset.n}」移出？對方之後就看不到這個 app 了。\n邀請碼會同時換新，舊的會失效；還沒加入的同事，請傳新的邀請碼給他。`)) return; try { await makeCodes(true); await F.deleteDoc(F.doc(db, 'members/' + b.dataset.mx)); showCodes();   /* the person knows the old code: change it first, or he could join again with it */ } catch (e) { alert('移除不了（' + (e.code || e.message) + '）'); } showMembers(); });
   } catch (e) { box.innerHTML = `<span class="note">讀取成員失敗（${esc(e.code || e.message)}）</span>`; }
 }
 

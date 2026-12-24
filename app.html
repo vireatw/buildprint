@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="bp-build" content="20261223170000">
+<meta name="bp-build" content="20261224133000">
 <title>築跡 Buildprint</title>
 <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0C0E12" media="(prefers-color-scheme: dark)">
@@ -4155,7 +4155,7 @@ function rngOf(seed){ let s=0; for(const c of seed) s=(s*131+c.charCodeAt(0))>>>
 // 工地動畫 is drawn in 3D (sim3d.js) on every device. The module starts loading as the page opens; until it is ready the
 // 2D canvas shows only the plain ground. The old 2D drawing in simDraw is kept only for a device whose WebGL cannot start.
 try{ localStorage.removeItem('bp3d'); }catch(e){}
-let G3_MOD=null; const G3_LOAD=import('./sim3d.js?v=54').then(m=>Promise.race([m.kitReady,new Promise(r=>setTimeout(r,2500))]).then(()=>(G3_MOD=m))).catch(e=>{ console.warn('3D off',e); return null; });
+let G3_MOD=null; const G3_LOAD=import('./sim3d.js?v=55').then(m=>Promise.race([m.kitReady,new Promise(r=>setTimeout(r,2500))]).then(()=>(G3_MOD=m))).catch(e=>{ console.warn('3D off',e); return null; });
 function g3Mount(){ if(!SIM.cv) return;
   const put=()=>{ if(!SIM.gl||!SIM.cv) return; const h=SIM.cv.parentElement; if(SIM.gl.canvas.parentElement!==h) h.insertBefore(SIM.gl.canvas,SIM.cv); h.classList.add('g3'); simDraw(); };
   if(SIM.gl){ put(); return; } if(SIM.glWait) return; SIM.glWait=true;
@@ -6476,10 +6476,13 @@ function drawMound(c,p){ if(p.soil) return drawSoil(c,p);
 function simLoop(ts){
   SIM.raf=0;
   if(!SIM.visible||SIM.paused||page!=='island') return;
+  /* nobody has touched the screen for 20 s: 30 pictures a second instead of 60, so a phone left on this page stays cool; the first touch brings 60 back */
+  if(SIM.last&&!ISL.playing&&performance.now()-(SIM.touch||(SIM.touch=performance.now()))>20000&&ts-SIM.last<28){ SIM.raf=requestAnimationFrame(simLoop); return; }
   const dt=SIM.last?Math.min(0.05,(ts-SIM.last)/1000):0; SIM.last=ts;
   if(ISL.edit){ simDraw(); } else { SIM.clock+=dt; simUpdate(dt); simDraw(); }   // 編輯: everything holds still so it can be picked up
   SIM.raf=requestAnimationFrame(simLoop);
 }
+['pointerdown','pointermove','wheel','keydown'].forEach(n=>addEventListener(n,()=>{ SIM.touch=performance.now(); },{passive:true,capture:true}));
 function simKick(){ if(!SIM.raf && SIM.visible && !SIM.paused){ SIM.last=0; SIM.raf=requestAnimationFrame(simLoop); } }
 function simResize(){
   if(!SIM.cv) return;
@@ -7285,6 +7288,6 @@ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closes
 init();
 })();
 </script>
-<script type="module" src="backend.js?v=9"></script>
+<script type="module" src="backend.js?v=10"></script>
 </body>
 </html>

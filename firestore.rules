@@ -60,7 +60,7 @@ service cloud.firestore {
         && request.resource.data.role in ['owner', 'edit', 'view']
         && shortText(request.resource.data.code, 20)
         && shortText(request.resource.data.get('name', ''), 80)
-        && shortText(request.resource.data.get('email', ''), 200)
+        && request.resource.data.get('email', '') in ['', request.auth.token.get('email', '')]   /* the owner sees this in the member list: it must be the address you signed in with */
         && shortText(request.resource.data.get('at', ''), 40)
         && exists(/databases/$(database)/documents/joinCodes/$(request.resource.data.code))
         && request.resource.data.role == get(/databases/$(database)/documents/joinCodes/$(request.resource.data.code)).data.role
@@ -74,7 +74,7 @@ service cloud.firestore {
     }
     // your own profile is just your display name (admins may also write the names carried over from the old version)
     match /profiles/{uid} {
-      allow read: if isAdmin() || isMember() || self(uid);
+      allow get: if isAdmin() || isMember() || self(uid);   /* one name at a time, by ID; nobody can list them, or one company could read every other company's names */
       allow delete: if isAdmin();
       allow create, update: if isAdmin()
         || (self(uid) && request.resource.data.keys().hasOnly(['name', 'legacy']) && shortText(request.resource.data.get('name', ''), 80));
@@ -115,7 +115,8 @@ service cloud.firestore {
       match /parts/{p} {
         allow read: if inOrg(get(/databases/$(database)/documents/blobs/$(id)).data.get('org', 'greenbuild'));
         allow create: if (isAdmin() || (isMember() && myRole() in ['owner', 'edit'] && active(myOrg())))
-          && request.resource.data.keys().hasOnly(['d']) && request.resource.data.d is string;
+          && (!exists(/databases/$(database)/documents/blobs/$(id)) || get(/databases/$(database)/documents/blobs/$(id)).data.get('org', 'greenbuild') == (isAdmin() ? 'greenbuild' : myOrg()))
+          && request.resource.data.keys().hasOnly(['d']) && shortText(request.resource.data.d, 1000000);
         allow update, delete: if isAdmin() && get(/databases/$(database)/documents/blobs/$(id)).data.get('org', 'greenbuild') == 'greenbuild';
       }
     }

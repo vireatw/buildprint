@@ -419,7 +419,7 @@ function animDog(g,d,t,dt){ const u=g.userData, T0=t+d.ph, walk=d.state==='walk'
 /* ---------------- the renderer ---------------- */
 export function create(){
   const canvas=document.createElement('canvas'); canvas.id='sim3d';
-  const R=new T.WebGLRenderer({canvas,antialias:true,alpha:false,stencil:true,powerPreference:'high-performance'}); R.shadowMap.enabled=true; R.localClippingEnabled=true; R.shadowMap.type=T.PCFSoftShadowMap; R.outputColorSpace=T.SRGBColorSpace;
+  const R=new T.WebGLRenderer({canvas,antialias:true,alpha:false,stencil:true,powerPreference:'high-performance'}); R.shadowMap.enabled=true; R.shadowMap.autoUpdate=false; R.localClippingEnabled=true; R.shadowMap.type=T.PCFSoftShadowMap; R.outputColorSpace=T.SRGBColorSpace;
   const scene=new T.Scene(), cam=new T.OrthographicCamera(-1,1,1,-1,1,600);
   const hemi=new T.HemisphereLight('#EAF6FF','#C9B48A',1.5), sun=new T.DirectionalLight('#FFF1D6',2.4); scene.add(hemi,sun,sun.target);
   sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.bias=-0.0006; sun.shadow.normalBias=0.03; sun.shadow.radius=3; const sc=sun.shadow.camera; sc.left=-22; sc.right=22; sc.top=22; sc.bottom=-22; sc.near=1; sc.far=140;
@@ -472,13 +472,13 @@ export function create(){
     // they may overlap each other and run past the fence line; each gets a floor at −depth and earth walls wherever it does not open into another dug zone
     { const pits=st.zones.filter(z=>z.pit), PP=z=>z.pitPts||zpts(z), inPoly=(P,x,y)=>{ let c=false; for(let i=0,k=P.length-1;i<P.length;k=i++){ const a=P[i], b=P[k]; if(((a.y>y)!==(b.y>y))&&(x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x)) c=!c; } return c; };
       const cut=o=>Object.assign(o,{stencilWrite:true,stencilRef:1,stencilFunc:T.NotEqualStencilFunc});
-      const wallMat=surfMat(wallTex(),'#D8C6A2',{side:T.DoubleSide});
+      const wallMat=surfMat(wallTex(),'#D8C6A2',{side:T.DoubleSide}), wallG=new T.PlaneGeometry(1,1);   /* one shape, scaled per piece, so batch() draws all pit walls at once */
       pits.forEach(z=>{ const P=PP(z);
         const mk=new T.Mesh(new T.ShapeGeometry(shapeOf(P)),new T.MeshBasicMaterial({colorWrite:false,depthWrite:false,stencilWrite:true,stencilRef:1,stencilFunc:T.AlwaysStencilFunc,stencilZPass:T.ReplaceStencilOp})); mk.rotation.x=-Math.PI/2; mk.position.y=0.012; mk.renderOrder=-10; stat.add(mk);
         { const fl=mesh(new T.ShapeGeometry(shapeOf(P)),surfMat(soilTex(),'#D2C2A2'),false); fl.rotation.x=-Math.PI/2; fl.position.y=-z.pit+0.004; fl.receiveShadow=true; stat.add(fl); }
         P.forEach((a,i)=>{ const b=P[(i+1)%P.length], ex=b.x-a.x, ey=b.y-a.y, L=Math.hypot(ex,ey)||1, n=Math.max(1,Math.ceil(L/0.5)), ry=-Math.atan2(ey,ex);
           for(let k=0;k<n;k++){ const mx=a.x+ex*(k+0.5)/n, my=a.y+ey*(k+0.5)/n; const ox=-ey/L*0.04, oy=ex/L*0.04, sg=inPoly(P,mx+ox,my+oy)?-1:1, qx=mx+ox*sg, qy=my+oy*sg; if(pits.some(o=>o!==z&&inPoly(PP(o),qx,qy))) continue; const l=L/n+0.004;   /* a wall is left out only where the ground just outside it is dug too (two pits sharing an edge line used to drop both walls: a gap) */
-            const w=mesh(new T.PlaneGeometry(l,z.pit),wallMat); w.position.set(mx,-z.pit/2,my); w.rotation.y=ry; stat.add(w); const lip=B(l,0.03,0.06,'#C7B48A',mx,0.0,my); lip.rotation.y=ry; lip.castShadow=false; stat.add(lip); } }); });
+            const w=mesh(wallG,wallMat); w.scale.set(l,z.pit,1); w.position.set(mx,-z.pit/2,my); w.rotation.y=ry; stat.add(w); const lip=B(l,0.03,0.06,'#C7B48A',mx,0.0,my); lip.rotation.y=ry; lip.castShadow=false; stat.add(lip); } }); });
       const gm=mesh(new T.ShapeGeometry(shapeOf(BND)),cut(surfMat(soilTex(),'#E4D7BC')),false); gm.rotation.x=-Math.PI/2; gm.position.y=0.012; gm.receiveShadow=true; stat.add(gm);
       // the grass round the site: a sheet with the site cut out of it (and the dug zones masked), in place of the big plane, which would show through the holes
       grassM=null; if(water){ water.position.y=pits.length?-3:-0.004; if(pits.length){ const R0=300, cxg=v.GW/2, cyg=v.GH/2, gs=new T.Shape(); gs.moveTo(cxg-R0,-(cyg-R0)); gs.lineTo(cxg+R0,-(cyg-R0)); gs.lineTo(cxg+R0,-(cyg+R0)); gs.lineTo(cxg-R0,-(cyg+R0)); gs.closePath(); const bh=new T.Path(); BND.forEach((q,i)=>i?bh.lineTo(q.x,-q.y):bh.moveTo(q.x,-q.y)); bh.closePath(); gs.holes.push(bh);
@@ -669,6 +669,19 @@ export function create(){
         const im=new T.InstancedMesh(G.box,wm,glass.length); glass.forEach((mx,i)=>im.setMatrixAt(i,mx)); im.instanceMatrix.needsUpdate=true; bldM.add(im); } }
     inst.forEach((L,col)=>{ const im=new T.InstancedMesh(K&&(col==='#B4573E'||col==='#66737E')?kg('hbeam'):G.box,M(col),L.length); L.forEach((mx,i)=>im.setMatrixAt(i,mx)); im.instanceMatrix.needsUpdate=true; im.castShadow=true; im.receiveShadow=im.geometry===G.box; bldM.add(im); });   /* the thin webs of an H section would shade themselves in stripes */
   }
+  /* Same shape + same material = one draw. Every frame the visible plain meshes under `root` are gathered by geometry and material, and
+     three or more alike (small InstancedMeshes included) are drawn as one InstancedMesh; the originals stay in the tree (so moving, hiding and freeing them works as before)
+     but are taken off the camera's layer. Transparent, multi-material and mirrored meshes are left alone, they need their own draw. */
+  const pools=new Map(), _im=new T.Matrix4(), _lm=new T.Matrix4(), _om=new T.Matrix4(); let shKey='', shSt=null, shB=null, shStat=null, shN=false;
+  function batch(root){ let P=pools.get(root); if(!P) pools.set(root,P=new Map()); root.updateMatrixWorld(true); _im.copy(root.matrixWorld).invert();
+    P.forEach(byM=>byM.forEach(q=>{ q.L.length=0; }));
+    root.traverseVisible(m=>{ if(!m.isMesh||m.userData.pool||(m.isInstancedMesh&&(m.count>24||m.instanceColor))) return; const mt=m.material; m.layers.mask=1; if(Array.isArray(mt)||mt.transparent||m.renderOrder||m.children.length) return;
+      let byM=P.get(m.geometry); if(!byM) P.set(m.geometry,byM=new Map()); const k=mt.uuid+(m.castShadow?'c':'')+(m.receiveShadow?'r':''); let q=byM.get(k); if(!q) byM.set(k,q={L:[],im:null,cap:0}); q.L.push(m); });
+    P.forEach((byM,geo)=>{ byM.forEach((q,k)=>{ let n=0; q.L.forEach(m=>{ n+=m.isInstancedMesh?m.count:1; });
+      if(q.L.length<3){ if(q.im) q.im.visible=false; if(!q.L.length){ if(q.im){ root.remove(q.im); q.im.dispose(); } byM.delete(k); } return; }
+      if(n>q.cap){ if(q.im){ root.remove(q.im); q.im.dispose(); } q.cap=Math.ceil(n*1.3); const o=q.L[0], im=q.im=new T.InstancedMesh(geo,o.material,q.cap); im.instanceMatrix.setUsage(T.DynamicDrawUsage); im.castShadow=o.castShadow; im.receiveShadow=o.receiveShadow; im.frustumCulled=false; im.userData.pool=true; im.matrixAutoUpdate=false; root.add(im); im.updateMatrixWorld(true); }
+      let c=0; q.L.forEach(m=>{ _lm.multiplyMatrices(_im,m.matrixWorld); if(_lm.determinant()<0) return; m.layers.mask=0; if(m.isInstancedMesh){ for(let i=0;i<m.count;i++){ m.getMatrixAt(i,_om); q.im.setMatrixAt(c++,_om.premultiply(_lm)); } } else q.im.setMatrixAt(c++,_lm); }); q.im.count=c; q.im.visible=c>0; q.im.instanceMatrix.needsUpdate=true; });
+      if(!byM.size) P.delete(geo); }); }
   function resize(W,H,dpr){ R.setPixelRatio(dpr); R.setSize(W,H,false); canvas.style.width=W+'px'; canvas.style.height=H+'px'; }
   let size={W:0,H:0,dpr:0};
   function render(st,v){ if(!st) return; const t=v.t, dt=Math.min(0.1,Math.max(0,t-lastT)); lastT=t;
@@ -711,6 +724,9 @@ export function create(){
     sprayM.forEach(({s,ds,g},si)=>{ g.visible=!v.noCrew; ds.forEach((d,i)=>{ const kk=((t*0.9)+i/14+si*0.3)%1, ang=i*2.39+si, rr=s.r*kk*0.6; d.position.set(s.x+Math.cos(ang)*rr,0.6+Math.sin(kk*Math.PI)*1.1-(st.pitAt?st.pitAt(s.x,s.y):0),s.y+Math.sin(ang)*rr); d.material.opacity=0.75*(1-kk); }); });   /* no crew in 剖面／預覽, so no sprinkler either */
     // 編輯: a ring under the machine or soil pile that is picked up
     selRing.visible=false; if(v.edit){ const mv=v.machSel&&st.vehicles.find(q=>q.key===v.machSel), so=v.soilSel&&st.props.find(o=>o.soil&&o.id===v.soilSel); const sk=v.stackSel&&st.stk&&st.stk.find(s=>s.k===v.stackSel), tg=mv||so||sk; if(tg){ selRing.visible=true; selRing.position.set(tg.x,0.05,tg.y); selRing.scale.setScalar(mv?(mv.type==='digger'?1.5:1.1):so?Math.max(0.7,(so.r||1)*1.0):Math.max(0.8,sk.r*1.0)); } }   /* sk: a material stack picked up in 編輯 — the ring follows the finger, the stack lands there on release */
+    batch(world); batch(back);
+    /* shadows are redrawn every other frame while the view is still; at once when anything big changes */
+    const sk=[a,v.S,v.top,N>0.25,v.edit&&v.t,built.zk,v.noCrew].join(), hard=sk!==shKey||shSt!==st||shB!==bldM||shStat!==stat; shKey=sk; shSt=st; shB=bldM; shStat=stat; R.shadowMap.needsUpdate=hard||(shN=!shN);
     R.render(scene,cam); }
   return {canvas,render,ok:true,dispose(){ R.dispose(); }};
 }
