@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="bp-build" content="20261225230000">
+<meta name="bp-build" content="20261226000000">
 <title>築跡 Buildprint</title>
 <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0C0E12" media="(prefers-color-scheme: dark)">
@@ -1737,8 +1737,9 @@ main > .page:not(#p-island) .card.form > p.muted{margin:0}
 :root.dash #p-today .tiles.xt-t .tile:last-child:nth-child(odd){grid-column:1/-1}
 :root.dash #p-today .xt-lag li .b i{background:#FF6B3D}
 /* 今日重點 */
-:root.dash main > #p-today.page .card.headline{padding:18px 16px 14px;color:var(--us-ink)}
-:root.dash .headline::after{display:none}
+/* blueprint blue with the drawing grid stays here (Danny 2026-12-25: "I like the blueprint background of 今日重點, don't remove that") */
+:root.dash main > #p-today.page .card.headline.headline{padding:18px 16px 14px;color:#F2F6FC;background:linear-gradient(160deg,#1A4796,#0F2C66);--us-hair:rgba(255,255,255,.14);--us-ink2:#C3D0E8}
+:root.dash main > #p-today.page .headline.headline .btn:not(.primary):not(.danger){background:rgba(255,255,255,.15)!important}
 :root.dash #p-today .headline .hl-t{opacity:1;color:var(--us-ink2)}
 :root.dash #p-today .headline .by{opacity:1;color:var(--us-ink2)}
 :root.dash #p-today .headline .hl-l li{color:var(--us-ink);padding-top:7px;padding-bottom:7px;border-top:1px solid var(--us-hair)}
