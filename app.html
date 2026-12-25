@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="bp-build" content="20261225160000">
+<meta name="bp-build" content="20261225161000">
 <title>築跡 Buildprint</title>
 <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0C0E12" media="(prefers-color-scheme: dark)">
@@ -605,6 +605,7 @@ body.island-mode main{padding:0;max-width:none}
 .isl-undo{position:absolute;right:12px;bottom:calc(var(--plH,96px) + 20px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:6px;min-height:44px;padding:0 16px 0 12px;border-radius:999px;border:0;background:rgba(16,26,36,.82);color:#fff;font:inherit;font-size:15px;font-weight:700;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 4px 16px rgba(0,0,0,.25);z-index:6}
 .isl-home{position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:7px;min-height:44px;padding:0 18px 0 14px;border-radius:999px;border:0;background:#fff;color:#14212E;font:inherit;font-size:15px;font-weight:700;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.28);cursor:pointer}
 .isl-home[hidden]{display:none}
+@media (max-width:760px) and (orientation:portrait){ body.isl-tools:not(.isl-land) .isl-home{visibility:hidden} }   /* the open tool list lies there; back as soon as it closes */
 .isl-home svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .isl-undo[hidden]{display:none}
 .isl-undo svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -5369,8 +5370,12 @@ function simView(){
       const ex=Q[0]-Math.max(cx-hw,Math.min(cx+hw,Q[0])), ey=Q[1]-Math.max(cy-hh,Math.min(cy+hh,Q[1]));
       if(ex||ey){ SIM.panX=(SIM.panX||0)-ex; SIM.panY=(SIM.panY||0)-ey; put(); }
       away=Math.abs(Q[0]-ex-cx)>hw*0.5||Math.abs(Q[1]-ey-cy)>hh*0.5; } }
-  const h=document.getElementById('islHome'); if(h&&h.hidden===away) h.hidden=!away;
+  const h=document.getElementById('islHome'); if(h&&h.hidden===away){ h.hidden=!away; if(away) homePlace(h); }
 }
+// 「回到工地」 goes under whatever is already in the middle at the top: the date pill, and the 上午／下午 row where that has a line of its own
+function homePlace(h){ h=h||document.getElementById('islHome'); if(!h||h.hidden) return; const box=h.parentElement; h.style.top=''; let y=box.offsetHeight; const w=h.offsetWidth, vis=e=>e.offsetWidth>0&&getComputedStyle(e).visibility!=='hidden', at=e=>{ let l=0,t=0,o=e; while(o&&!o.classList.contains('isl-full')){ l+=o.offsetLeft; t+=o.offsetTop; o=o.offsetParent; } const m=new DOMMatrix(getComputedStyle(e).transform==='none'?undefined:getComputedStyle(e).transform); return [l+m.e,t+m.f]; };
+  const [bx,by]=at(box), mid=bx+box.offsetWidth/2; document.querySelectorAll('.isl-full .isl-half,.isl-full .isl-off').forEach(e=>{ if(!vis(e)) return; const [l,t]=at(e); if(l<mid+w/2+6&&l+e.offsetWidth>mid-w/2-6&&t<by+160) y=Math.max(y,t+e.offsetHeight-by); }); h.style.top=(y+10)+'px'; }
+new MutationObserver(()=>homePlace()).observe(document.body,{attributes:true,attributeFilter:['class']});   /* the 時段 row opens and closes with a class on the page */
 // 「回到工地」: glide back to the usual view (the direction it is turned to stays; 轉正 is for that)
 function simHome(){ const f=[SIM.zoom||1,SIM.panX||0,SIM.panY||0], id=SIM.homing=(SIM.homing||0)+1; SIM.userZoom=false; simAutoView(); const g=[SIM.zoom,SIM.panX,SIM.panY];
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){ simDraw(); return; }
@@ -6570,6 +6575,7 @@ function simResize(){
   SIM.cv.width=Math.round(w*SIM.dpr); SIM.cv.height=Math.round(h*SIM.dpr); SIM.cv.style.height=h+'px'; SIM.cv.style.width=w+'px';
   simFit();
   if(!SIM.userZoom) simAutoView(); else simView();
+  homePlace();
   simDraw();
 }
 const ICO={zin:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.3-4.3M11 8v6M8 11h6"/></svg>',zout:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.3-4.3M8 11h6"/></svg>',pause:'<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>',play:'<svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>'};
