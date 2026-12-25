@@ -269,3 +269,6 @@ No network on Claude's side is guaranteed, so test with a fake Firebase: serve t
 
 ## 全站設計檢查（2026-12-24）
 - Last CSS block in app.html (`design check (2026-12-24)`). Rules learned: a row of 狀態 buttons never squeezes into vertical text; phone charts are drawn at phone size, never scaled down; tap areas of small buttons are widened with `::after`; every text ≥ 11px and 4.5:1.
+
+## 押送工：管尾／整平（2026-12-25）
+- `r.pour[工種]={h,s}`: 管尾 and 整平, always adding up to the crew (`pourFit`). It fills itself (管尾 1, the rest 整平) on today's and new reports; a past report shows 未填 until someone taps, so a guess is never written into the past. Shown on 今日重點, 出工明細, the report PDF's crew line, and in 3D (exactly that many men hold the hose / level).
