@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="bp-build" content="20261226020000">
+<meta name="bp-build" content="20261226040000">
 <title>築跡 Buildprint</title>
 <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0C0E12" media="(prefers-color-scheme: dark)">
@@ -1749,6 +1749,21 @@ main > .page:not(#p-island) .card.form > p.muted{margin:0}
 :root.dash #p-today .headline .hl-l li:first-child{border-top:0}
 :root.dash #p-today .headline .hl-l li::before{margin-top:5px}
 :root.dash .btabs,:root.dash .sticky-save{--glass:rgba(38,37,37,.72)}
+/* phone tab bar: a bead of liquid glass on the active tab (Danny 2026-12-26). tabbar.js draws the glass on a canvas inside .btabs and sets :root.flow; without WebGL the plain glass bar above stays */
+.flow-gl{display:none}
+@media (max-width:760px){
+  :root.flow .btabs::before{left:12px;right:12px;top:7px;bottom:auto;height:62px;border:0;border-radius:23px;background:none;box-shadow:none}
+  :root.flow .flow-gl{display:block;position:absolute;left:0;top:-64px;width:100%;height:calc(100% + 64px);pointer-events:none;z-index:0}
+  :root.flow .btabs button{height:57px;padding:0;color:#fff!important;transform:none!important;-webkit-tap-highlight-color:transparent}
+  :root.flow .btabs button::before{display:none!important}
+  :root.flow .btabs button svg{position:absolute;left:50%;top:11px;width:22px;height:22px;margin-left:-11px;stroke:#fff!important;stroke-width:1.7;transition:none;opacity:.66}
+  :root.flow .btabs .flow-l{position:absolute;left:0;right:0;top:36px;line-height:14px;text-align:center;white-space:nowrap;opacity:.74}
+  :root.flow .btabs button:focus-visible{outline:2px solid rgba(255,255,255,.5);outline-offset:-3px;border-radius:20px}
+  /* the bead stands 16px above the bar's box: what floats there moves up */
+  :root.flow .sticky-save{bottom:calc(var(--btabsH,76px) + 22px)}
+  :root.flow .toast{bottom:calc(104px + env(safe-area-inset-bottom))}
+  :root.flow body:not(.isl-fs):not(.isl-land) #p-island :is(.isl-legend,.isl-player,.isl-cut,.isl-bprev,.isl-undo,.isl-editbtn,#islTl,#islEdit2){translate:0 -14px}
+}
 /* a phone held sideways: the top bar stays put there, so it needs a ground; the panel is two columns like the film */
 @media (min-width:761px){
   :root.dash .top{background:rgba(15,14,13,.94)}
@@ -7583,6 +7598,7 @@ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closes
 init();
 })();
 </script>
+<script type="module" src="tabbar.js?v=1"></script>
 <script type="module" src="backend.js?v=16"></script>
 </body>
 </html>
