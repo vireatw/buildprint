@@ -138,6 +138,15 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
 .ans{display:flex;gap:10px;color:#C9D3DD;margin-top:16px}
 .ans .ic{width:20px;height:20px;margin-top:4px;color:var(--muted)}
 
+/* for the boss, who decides and pays (Danny, 2026-12-25): 進度 / 錢 / 保障, three lines each */
+.boss{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:56px}
+.boss .cell{grid-column:auto;padding:32px 32px 12px}
+.boss h3{font-size:24px}
+.boss ul{list-style:none;padding:0;margin:20px 0 0}
+.boss li{padding:18px 0;border-top:1px solid var(--line)}
+.boss b{display:block;font-size:17px;line-height:1.5}
+.boss li span{display:block;color:var(--muted);font-size:15px;line-height:1.65;margin-top:2px}
+
 /* the statement: one sentence, lit word by word while it is scrolled through */
 .say{padding:40px 0 152px}
 .say p{font-size:clamp(30px,5.6vw,76px);font-weight:700;line-height:1.28;max-width:14em}
@@ -298,6 +307,11 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
   .ask:first-child{border-top:0}
   .ask h3{margin-top:16px}
   .ans{margin-top:10px}
+  .boss{grid-template-columns:1fr;gap:16px;margin-top:40px}
+  .boss .cell{padding:24px 24px 6px}
+  .boss h3{font-size:21px}
+  .boss ul{margin-top:16px}
+  .boss li{padding:14px 0}
   .cmp{margin-top:40px}
   .cmp>div{grid-template-columns:1fr;gap:8px;padding:20px 0}
   .cmp .hd{display:none}
@@ -381,6 +395,7 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
   <div class="wrap">
     <a class="brand" href="#top" aria-label="築跡 Buildprint"><img src="logo-wordmark.svg?v=2" alt="築跡 BuildPrint" width="55" height="38"></a>
     <nav class="links" aria-label="頁面導覽">
+      <a class="tlink sec-link" href="#boss">給老闆</a>
       <a class="tlink sec-link" href="#story">怎麼運作</a>
       <a class="tlink sec-link" href="#cad">手機看 CAD</a>
       <a class="tlink sec-link" href="#tour">預覽剖面</a>
@@ -398,7 +413,7 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
     <div class="hero-t">
       <p class="for">給營造廠與裝修公司的工地日報</p>
       <h1><span class="ln"><span>日報填一次，</span></span><span class="ln"><span><em>報表、S 曲線</em><span class="nb">自動出來</span></span></span></h1>
-      <p class="sub">在手機上 5 分鐘以內填完今天的工班、工項和材料，週報、月報、進度儀表板和 3D 工地動畫都會跟著更新。<span class="nb">不必再傳 LINE 回報，</span><span class="nb">也不必回辦公室整理 Excel。</span></p>
+      <p class="sub">工地主任用手機 5 分鐘以內填完日報，週報、月報和 3D 工地動畫都會跟著更新。<span class="nb">老闆不用打電話問，</span>打開就看到進度、落後工項和已完成金額。</p>
       <div class="cta">
         <a class="btn pri" href="#start" data-cta>申請開通</a>
         <a class="tlink in" href="app.html">已有帳號？登入</a>
@@ -413,6 +428,34 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
     </div>
   </div>
   <div class="shot"><img src="product/img/hero.webp?v=8" width="2000" height="1015" alt="築跡的 3D 工地動畫：從開挖、綁筋模板、灌漿、回填到二樓鋼構，每個階段的工班和機具依照當天日報施工" fetchpriority="high"><video id="heroVid" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video><p class="cap" id="heroCap" aria-hidden="true"><b>開挖</b><span>怪手、土車</span></p></div>
+</section>
+
+<section class="sec" id="boss" style="padding-bottom:24px">
+  <div class="wrap">
+    <h2><span class="nb">老闆不在工地，</span><span class="nb">進度和錢也看得到</span></h2>
+    <p class="lead">日報由工地填，老闆打開手機看結果就好。</p>
+    <div class="boss">
+      <div class="cell"><h3><svg class="ic" aria-hidden="true"><use href="#i-gauge"/></svg>進度</h3>
+        <ul>
+          <li><b>今天誰進場、做什麼</b><span>不用打電話問，今日重點都列好了</span></li>
+          <li><b>哪幾項落後、差多少</b><span>還來得及的時候，先調人調料</span></li>
+          <li><b>手上每個工地</b><span>同一個帳號切換，不用一個一個跑</span></li>
+        </ul></div>
+      <div class="cell"><h3><svg class="ic" aria-hidden="true"><use href="#i-calculator"/></svg>錢</h3>
+        <ul>
+          <li><b>已經做到多少錢</b><span>契約金額、累計和本週完成金額</span></li>
+          <li><b>向業主請款</b><span>數量從日報帶入，直接下載估驗單</span></li>
+          <li><b>核對廠商請款</b><span>搜尋廠商，就知道哪天來幾個人</span></li>
+        </ul></div>
+      <div class="cell"><h3><svg class="ic" aria-hidden="true"><use href="#i-shield-check"/></svg>保障</h3>
+        <ul>
+          <li><b>要申請展延工期</b><span>下雨天數有紀錄，拿得出依據</span></li>
+          <li><b>日報被改過</b><span>誰在什麼時候改了什麼，都留著</span></li>
+          <li><b>主任離職或換人</b><span>日報、照片都在，接手的人直接看</span></li>
+        </ul></div>
+    </div>
+    <p class="fine">金額和估驗要先匯入有數量、單價的預算工項表。</p>
+  </div>
 </section>
 
 <section class="sec" id="why">
@@ -567,7 +610,7 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
     <h2>適合誰用</h2>
     <ul class="feat six">
       <li><svg class="ic" aria-hidden="true"><use href="#i-hard-hat"/></svg><div><b>工地主任、現場工程師</b><span>每天要填日報、回報進度</span></div></li>
-      <li><svg class="ic" aria-hidden="true"><use href="#i-building-2"/></svg><div><b>營造廠、承包商</b><span>同時好幾個案場，想統一格式</span></div></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-building-2"/></svg><div><b>營造廠、承包商老闆</b><span>同時好幾個案場，想掌握進度和金額</span></div></li>
       <li><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><div><b>工務、專案經理</b><span>要彙整週報月報給業主和主管</span></div></li>
       <li><svg class="ic" aria-hidden="true"><use href="#i-calculator"/></svg><div><b>估算、成本控管</b><span>要追已完成金額和進度差異</span></div></li>
       <li><svg class="ic" aria-hidden="true"><use href="#i-paint-roller"/></svg><div><b>室內設計、裝修</b><span>工項多，想讓業主看懂進度</span></div></li>
@@ -590,6 +633,8 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
   <div class="wrap">
     <h2>常見問題</h2>
     <div class="faq">
+      <details><summary>老闆自己要填東西嗎？<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p>不用。日報由工地主任或工程師填，老闆登入後直接看進度、金額和今日重點。</p></details>
+      <details><summary>員工離職，資料會不見嗎？<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p>不會。日報和照片都存在公司的工地裡，不在他的手機或 LINE。把他移出成員後，他就看不到了，紀錄還在。</p></details>
       <details><summary>要下載 App 嗎？<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p>不用。用手機的瀏覽器打開就能用，也可以加到主畫面，像 App 一樣點開。</p></details>
       <details><summary>誰來填？工班師傅也要註冊嗎？<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p>通常由工地主任或工程師填，師傅不用註冊。要一起填的同事，給他一組邀請碼就能加入。</p></details>
       <details><summary>業主和主管看得到什麼？<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p>給他們「只能看」的帳號：日報、進度和 3D 動畫都看得到，但不能改。</p></details>

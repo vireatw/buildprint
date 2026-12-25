@@ -293,3 +293,7 @@ No network on Claude's side is guaranteed, so test with a fake Firebase: serve t
 - `#dash` shows `product/img/laptop.mp4` / `laptop-m.mp4` (1080 and 780 square, 10 s silent loop, 30 fps) over the still `laptop.webp`: a graphite device with a backlit amber progress face and an orange folder, showing 今日進度 → 圖說 → 填日報 with made-up numbers. It replaced `dash.webp` there.
 - It is made from Uberdesigner's paid template "Stack Glass", style **Tactile** (Danny switched from the glass style the same day; Danny's plan covers commercial use). Their licence forbids sharing the template: **never put its source or prompt in this public repo**, only the finished film. Danny has the source as a zip.
 - The film is stylised, so the line under it says 示意動畫. Show only things the app really does (photos are added by tapping, not by dragging).
+
+## 首頁給老闆的內容（2026-12-25）
+- Danny: 「決定購買者是老闆」. `#boss` sits right under the hero: three panels 進度／錢／保障, three lines each. The hero text, the 給老闆 nav link, 適合誰用 and the first two FAQ answers also speak to the owner. Keep the buyer's benefits first when the homepage changes.
+- Every line there is a feature that exists (今日重點, 落後工項, 估驗計價 PDF, 廠商搜尋, 下雨天數, 修改紀錄, 移除成員). No savings figures or percentages without real customer data.
