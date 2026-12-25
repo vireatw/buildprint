@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="bp-build" content="20261225120000">
+<meta name="bp-build" content="20261225130000">
 <title>築跡 Buildprint</title>
 <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0C0E12" media="(prefers-color-scheme: dark)">
@@ -458,6 +458,7 @@ textarea{min-height:84px;resize:vertical}
 .ctasks .trow .seg button{width:auto;height:auto;padding:5px 12px;font-size:13px;white-space:nowrap;background:var(--panel);border-radius:999px}
 .ctasks .trow .ti,.ctasks .trow .tz,.ctasks .ctadd input{width:100%;padding:8px 10px;border-radius:10px;font-size:16px}
 .ctasks .trow .x{width:36px;height:36px;font-size:18px;text-align:center;background:none}
+.ctasks:has(.trow.tin) .mstrow{display:none}.ctasks .mstrow{margin:2px 0 10px}.ctasks .mstrow button{min-height:44px;padding:8px 16px;font-size:15px;text-align:center}
 .ctasks .ctadd .btn{flex:none;padding:8px 14px;font-weight:600;text-align:center}
 .ctasks .trow.tin{grid-template-columns:104px minmax(0,1fr) 36px;grid-template-areas:"s s x" "t t t" "h z z";padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
 .ctasks .trow.tin .seg{grid-area:s}.ctasks .trow.tin .ti{grid-area:t}.ctasks .trow.tin .tz{grid-area:z}.ctasks .trow.tin .x{grid-area:x}.ctasks .trow.tin .th{grid-area:h;width:100%;padding:8px 8px;border-radius:10px;font-size:16px}
@@ -1973,6 +1974,9 @@ function mixText(r,k){ const m=mixOf(r,k); if(!m) return ''; return '共 '+[m.m3
 const isPourK=k=>/押送|泵浦|幫浦/.test(baseT(k))&&!isMachTrade(k);
 const pourFit=(m,n)=>{ const h=Math.max(0,Math.min(n,m&&m.h!=null?Math.round(+m.h||0):1)); return {h,s:n-h}; };
 function pourOf(r,k){ const m=r&&r.pour&&r.pour[k], n=m?headcount(r,k,false):0; return n>0?pourFit(m,n):null; }
+/* 完成／進行中 of a machine that has no 工作事項 of its own (Danny 2026-12-25: 「預拌車沒有進行中和完成的選項」): r.mst[k]='doing'|'done'. Once it has a work item, that item's own status counts and this one is ignored */
+function mstOf(r,k){ const s=r&&r.mst&&r.mst[k]; return (s==='doing'||s==='done')&&!(r.tasks||[]).some(t=>t.trade===k&&t.status!=='next'&&String(t.text||'').trim())?s:''; }
+function mstDoing(r){ return Object.keys((r&&r.mst)||{}).filter(k=>+((r.machines||{})[k])>0&&mstOf(r,k)==='doing'); }
 function pourText(r,k){ const m=pourOf(r,k); return m?[m.h?`管尾 ${m.h} 人`:'',m.s?`整平 ${m.s} 人`:''].filter(Boolean).join('、'):''; }
 function vendList(v){ return String(v||'').split(/[、,，]/).map(x=>x.trim()).filter(Boolean); }
 function vendJoin(old,add){ const L=vendList(old); vendList(add).forEach(n=>{ if(!L.includes(n)) L.push(n); }); return L.join('、'); }
@@ -2193,6 +2197,7 @@ function reportDiff(a,b){
   const cmp=(A,B,unit,lbl)=>{ A=A||{}; B=B||{}; [...new Set([...Object.keys(A),...Object.keys(B)])].forEach(k=>{ const x=+A[k]||0, y=+B[k]||0; if(x!==y) out.push(`${k} ${fmtN(x)}→${fmtN(y)} ${unit}`); }); };
   cmp(a.workers,b.workers,'工'); cmp(a.machines,b.machines,'台');
   [...new Set([...Object.keys(a.mix||{}),...Object.keys(b.mix||{})])].forEach(k=>{ const x=mixText(a,k)||'未填', y=mixText(b,k)||'未填'; if(x!==y) out.push(`${k} ${x}→${y}`); });
+  { const M={doing:'進行中',done:'完成'}; [...new Set([...Object.keys(a.mst||{}),...Object.keys(b.mst||{})])].forEach(k=>{ const x=mstOf(a,k), y=mstOf(b,k); if(y&&x!==y) out.push(`${k} ${x?M[x]+'→':''}${M[y]}`); }); }
   Object.keys(b.pour||{}).forEach(k=>{ const x=pourText(a,k), y=pourText(b,k); if(y&&x!==y) out.push(`${k} ${x?x+'→':''}${y}`); });
   [...new Set([...Object.keys(a.workers||{}),...Object.keys(b.workers||{}),...Object.keys(a.machines||{}),...Object.keys(b.machines||{})])].forEach(k=>{ const ta=shiftText(a,k), tb=shiftText(b,k); if(ta!==tb&&(+(a.workers||{})[k]||0)===(+(b.workers||{})[k]||0)&&(+(a.machines||{})[k]||0)===(+(b.machines||{})[k]||0)) out.push(`${k} 時段 ${ta||'整日'}→${tb||'整日'}`); });
   const va=a.vendors||{}, vb=b.vendors||{}; [...new Set([...Object.keys(va),...Object.keys(vb)])].forEach(k=>{ if(va[k]&&vb[k]&&va[k]!==vb[k]) out.push(`${k}廠商 ${va[k]}→${vb[k]}`); });
@@ -2260,14 +2265,14 @@ function dayHighlights(r){
     return isM? `${shiftText(r,k)} 台` : `×${fmtN(workOf(x))} 人（${shiftText(r,k)}）`; };
   const cntM=k=>cnt(k,true)+(mixText(r,k)?'（'+mixText(r,k)+'）':'');
   // one line per crew or machine, never one line per vendor: 順益達's 鋼筋工 ×3 and 模板工 ×1 each keep their own count and work (Danny 2026-12-25). A vendor's lines stay together.
-  const rows=[], add=(k,o)=>{ let g=rows.find(x=>x.k===k); if(!g) rows.push(g={k,vd:V[k]||'',m:!!o.m,n:'',tasks:[]}); if(o.n) g.n=o.n; if(o.t) g.tasks.push(o.t); };
+  const rows=[], add=(k,o)=>{ let g=rows.find(x=>x.k===k); if(!g) rows.push(g={k,vd:V[k]||'',m:!!o.m,n:'',st:o.m?mstOf(r,k):'',tasks:[]}); if(o.n) g.n=o.n; if(o.t) g.tasks.push(o.t); };
   Object.entries(r.workers||{}).forEach(([k,v])=>{ if(!(+v>0)||isMachTrade(k)||/工程師|監工|主任/.test(k)) return;
     add(k,{n:cnt(k,false)+(pourText(r,k)?'（'+pourText(r,k)+'）':'')}); tasks.filter(t=>t.trade===k).forEach(t=>{ add(k,{t}); used.add(t); }); });
   Object.entries(machinesOf(r)).forEach(([k,v])=>add(k,{m:true,n:(r.machines&&k in r.machines)?cntM(k):`×${fmtN(+v)} 台`}));
   tasks.filter(t=>!used.has(t)&&t.trade&&!/工程師|監工|主任/.test(t.trade)).forEach(t=>{ add(t.trade,{t}); used.add(t); });
   const byV=new Map(); rows.forEach(g=>{ const q=g.vd||'\u0000'+g.k; byV.has(q)?byV.get(q).push(g):byV.set(q,[g]); });
   byV.forEach(gs=>gs.forEach(g=>{ const nm=esc(tShow(g.k,g.vd)), many=gs.length>1||g.m;   /* the trade is named when the vendor has more than one line, and always for a machine */
-    work.push(li(`<b>${g.vd?'（'+esc(g.vd)+'）'+(many?nm:''):nm}</b>${g.n?' '+g.n:''}${g.tasks.length?'：'+g.tasks.map(txt).join('、'):''}`, g.tasks.some(t=>t.status==='doing')?'doing':'')); }));
+    work.push(li(`<b>${g.vd?'（'+esc(g.vd)+'）'+(many?nm:''):nm}</b>${g.n?' '+g.n:''}${g.tasks.length?'：'+g.tasks.map(txt).join('、'):g.st==='doing'?'<span class="hl-st">進行中</span>':''}`, g.st==='doing'||g.tasks.some(t=>t.status==='doing')?'doing':'')); }));
   { const eg=tasks.filter(t=>!used.has(t)&&t.trade&&/工程師|監工|主任/.test(t.trade)); if(eg.length){ eg.forEach(t=>used.add(t)); work.unshift(li(`<b>${esc(eg[0].trade.split(/[／\/]/)[0])}</b>：${eg.map(txt).join('、')}`,eg.some(t=>t.status==='doing')?'doing':'')); } }   // the engineers' own work items, first in the list
   const rest=tasks.filter(t=>!used.has(t)); if(rest.length) work.push(li(rest.map(txt).join('、'),rest.some(t=>t.status==='doing')?'doing':''));
   (r.tasks||[]).filter(t=>t.status==='next').forEach(t=>next.push(li(`${esc(taskLabel(t))}${t.trade?`（${esc(V[t.trade]||t.trade)}）`:''}`)));
@@ -3006,10 +3011,10 @@ function addVendorCard(k,isM,vendor){ const v=String(vendor||'').trim(), b=baseT
   if(root&&!card(nk)){ const sib=[...root.querySelectorAll('.stepper.cs')].filter(c=>baseT(c.dataset.k)===b).pop(); if(sib) sib.insertAdjacentHTML('afterend',crewStepper(nk,isM)); else root.insertAdjacentHTML('beforeend',crewStepper(nk,isM)); if(REPORT_WIRE) REPORT_WIRE(); }
   refreshCrewPickers(); markDirty(); return nk; }
 function removeVendorCard(k,isM){ const D=draft, T=isM?MACH_TRADES:CREW_TRADES, box=isM?D.machines:D.workers, vd=D.vendors[k]||'', nm=tShow(k,vd)+(vd?' '+vd:'');
-  const keep={n:box[k],sp:(D.split||{})[k],v:D.vendors[k],mx:(D.mix||{})[k],pr:(D.pour||{})[k],i:T.indexOf(k)}, had=D.tasks.map((t,i)=>[t,i]).filter(([t])=>t.trade===k);
-  D.tasks=D.tasks.filter(t=>t.trade!==k); delete box[k]; if(D.split) delete D.split[k]; delete D.vendors[k]; if(D.mix) delete D.mix[k]; if(D.pour) delete D.pour[k]; D.vgone=D.vgone||{}; D.vgone[k]=1; if(keep.i>=0) T.splice(keep.i,1); markDirty();
+  const keep={n:box[k],sp:(D.split||{})[k],v:D.vendors[k],mx:(D.mix||{})[k],pr:(D.pour||{})[k],ms:(D.mst||{})[k],i:T.indexOf(k)}, had=D.tasks.map((t,i)=>[t,i]).filter(([t])=>t.trade===k);
+  D.tasks=D.tasks.filter(t=>t.trade!==k); delete box[k]; if(D.split) delete D.split[k]; delete D.vendors[k]; if(D.mix) delete D.mix[k]; if(D.pour) delete D.pour[k]; if(D.mst) delete D.mst[k]; D.vgone=D.vgone||{}; D.vgone[k]=1; if(keep.i>=0) T.splice(keep.i,1); markDirty();
   const L=()=>[...$$('#fCrew .stepper.cs,#fMach .stepper.cs')], key=x=>x.dataset.mach+x.dataset.k; MO.flip(L,()=>renderReport(false),key);
-  toast('已移除「'+nm+'」',()=>{ if(draft!==D){ toast('這份日報已經存檔或關閉，請重新加入'); return; } const B=isM?D.machines:D.workers; if(keep.n!=null) B[k]=keep.n; if(keep.sp){ D.split=D.split||{}; D.split[k]=keep.sp; } if(keep.v!=null) D.vendors[k]=keep.v; if(keep.mx){ D.mix=D.mix||{}; D.mix[k]=keep.mx; } if(keep.pr){ D.pour=D.pour||{}; D.pour[k]=keep.pr; }
+  toast('已移除「'+nm+'」',()=>{ if(draft!==D){ toast('這份日報已經存檔或關閉，請重新加入'); return; } const B=isM?D.machines:D.workers; if(keep.n!=null) B[k]=keep.n; if(keep.sp){ D.split=D.split||{}; D.split[k]=keep.sp; } if(keep.v!=null) D.vendors[k]=keep.v; if(keep.mx){ D.mix=D.mix||{}; D.mix[k]=keep.mx; } if(keep.pr){ D.pour=D.pour||{}; D.pour[k]=keep.pr; } if(keep.ms){ D.mst=D.mst||{}; D.mst[k]=keep.ms; }
     had.forEach(([t,i])=>D.tasks.splice(Math.min(i,D.tasks.length),0,t)); if(D.vgone) delete D.vgone[k]; if(keep.i>=0&&!T.includes(k)) T.splice(Math.min(keep.i,T.length),0,k); markDirty(); MO.flip(L,()=>renderReport(false),key); MO.appear(L().find(x=>x.dataset.k===k)); });
   return had.length; }
 function focusCard(k,isM){ const c=$(`${isM?'#fMach':'#fCrew'} .stepper.cs[data-k="${CSS.escape(k)}"]`); if(!c) return; c.hidden=false; if(c.scrollIntoView) c.scrollIntoView({block:'center',behavior:'smooth'}); c.classList.add('vnew'); setTimeout(()=>c.classList.remove('vnew'),1600); }
@@ -3053,7 +3058,7 @@ function renderReport(fresh){
   ${fold('crew','出工與工作',`
     <datalist id="vendorList">${knownVendors().map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
     ${prev?`<button class="btn carry" type="button" id="fCarry"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg>${prev.date===addDays(draft.date,-1)?'延續昨日工作':`延續 ${fmtShort(prev.date)} 的工作`}</button>`:''}
-    ${(n=>n?`<button class="btn carry alldone" type="button" id="fAllDone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12.5l4.5 4.5L15 8.5"/><path d="M11.5 16l1.5 1.5L22 8.5"/></svg>全部標為完成<small>${n} 項進行中</small></button>`:'')(draft.tasks.filter(t=>t.status==='doing'&&String(t.text||'').trim()).length)}
+    ${(n=>n?`<button class="btn carry alldone" type="button" id="fAllDone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12.5l4.5 4.5L15 8.5"/><path d="M11.5 16l1.5 1.5L22 8.5"/></svg>全部標為完成<small>${n} 項進行中</small></button>`:'')(draft.tasks.filter(t=>t.status==='doing'&&String(t.text||'').trim()).length+mstDoing(draft).length)}
     ${draft.auto&&!exists?`<p class="note autofill">已從 ${fmtShort(draft.auto.from)} 的「明日工作事項」自動帶入 ${draft.auto.nt} 項工作${draft.auto.nc?`和 ${draft.auto.nc} 個工班／機具（人數照前一天）`:''}，請確認後儲存。</p>`:''}
     <div class="crewq"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" id="fCrewQ" placeholder="搜尋工種或廠商" aria-label="搜尋工種或廠商" autocomplete="off"><button type="button" class="crewq-x" id="fCrewQx" aria-label="清除搜尋" hidden>✕</button></div>
     <div class="crewq-add" id="fCrewNew" hidden></div>
@@ -3147,7 +3152,7 @@ function crewStepper(k,isMach){
     ${!isMach&&isPourK(k)?pourRow(k):''}
     ${isMach&&isMixK(k)?(()=>{ const m=(draft.mix&&draft.mix[k])||{}; return `<div class="mixrow" data-mix="${e}"><label><span class="sl">總方數</span><span class="mixin"><input type="number" inputmode="decimal" min="0" step="0.5" data-mx="m3" value="${m.m3>0?fmtN(m.m3):''}" placeholder="0" aria-label="${e} 總方數"><i>方</i></span></label><label><span class="sl">總車數</span><span class="mixin"><input type="number" inputmode="numeric" min="0" step="1" data-mx="cars" value="${m.cars>0?fmtN(m.cars):''}" placeholder="0" aria-label="${e} 總車數"><i>車</i></span></label></div>`; })():''}
     ${eng?'':`<div class="vmore"${V0||headsOf(x)>0?'':' hidden'}><button type="button" class="vadd" data-vadd>＋ 其他廠商</button>${extra?`<button type="button" class="vadd del" data-vdel aria-label="移除 ${e}">移除</button>`:''}<span class="vnewrow" hidden><input type="text" list="vendorList" placeholder="另一家廠商" aria-label="${nmT} 的另一家廠商"><button type="button" class="btn small">加入</button></span></div>`}
-    <div class="ctasks" data-ctasks="${e}" ${(headsOf(x)>0)||draft.tasks.some(t=>t.trade===k&&t.status!=='next')?'':'hidden'}>${crewTasksHTML(k)}</div>
+    <div class="ctasks" data-ctasks="${e}" ${(headsOf(x)>0)||draft.tasks.some(t=>t.trade===k&&t.status!=='next')?'':'hidden'}>${isMach?`<div class="mstrow seg" role="group" aria-label="${e} 狀態">${['done','doing'].map(q=>`<button type="button" class="s-${q}" data-s="${q}" aria-pressed="${mstOf(draft,k)===q}">${STATUS[q]}</button>`).join('')}</div>`:''}${crewTasksHTML(k)}</div>
   </div>`; }
 function twOpts(t){ const ks=[...new Set([...(SITE.trades||[]),...Object.keys((draft&&draft.workers)||{}),...Object.keys((draft&&draft.machines)||{})])];
   if(t.trade&&!ks.includes(t.trade)) ks.push(t.trade);
@@ -3256,6 +3261,7 @@ function wireReport(){
     const pb=card.querySelector('.pourrow'), drawPour=touch=>{ if(!pb) return; const n=cntOf(k,false), m=pourD(k,touch); pb.hidden=!n; if(!n&&draft.pour) delete draft.pour[k]; pb.querySelectorAll('[data-pb]').forEach(b=>b.textContent=m?m[b.dataset.pb]+' 人':'未填'); pb.querySelectorAll('[data-pq]').forEach(b=>{ const q=b.dataset.pq, o=q==='h'?'s':'h'; b.disabled=!!m&&(+b.dataset.pv<0?!m[q]:!m[o]); }); };
     if(pb){ drawPour(false); pb.querySelectorAll('[data-pq]').forEach(b=>b.onclick=()=>{ const had=!!(draft.pour&&draft.pour[k]), m=pourD(k,true); if(!m) return; if(had){ const d=+b.dataset.pv*(b.dataset.pq==='h'?1:-1); draft.pour[k]=pourFit({h:m.h+d},m.h+m.s); } drawPour(true); markDirty(); }); }
     const ctb=card.querySelector('[data-ctasks]');
+    card.querySelectorAll('.mstrow [data-s]').forEach(b=>b.onclick=()=>{ const M=draft.mst=draft.mst||{}, q=b.dataset.s; if(M[k]===q) delete M[k]; else M[k]=q; card.querySelectorAll('.mstrow [data-s]').forEach(o=>o.setAttribute('aria-pressed',M[k]===o.dataset.s)); markDirty(); });
     const after=()=>{ apply(k,isM); const x=splitD(k,isM); tot.innerHTML=cstotHTML(x,isM); drawNames(); drawPour(true); { const m=card.querySelector('.vmore'); if(m&&headsOf(x)>0) m.hidden=false; }
       if(ctb){ const show=(headsOf(x)>0)||draft.tasks.some(t=>t.trade===k&&t.status!=='next'); if(show&&ctb.hidden){ ctb.hidden=false; } else if(!show) ctb.hidden=true; } };
     if(ctb){ const inp=ctb.querySelector('.ctin');
@@ -3325,9 +3331,9 @@ function wireReport(){
   $$('#fQuick [data-q]').forEach(b=>b.onclick=()=>addTask(b.dataset.q));
   // 延續昨日工作: copy the previous report's crews, machines and work items into today's form (only what today doesn't have yet)
   // 全部標為完成: every 進行中 work item becomes 完成 in one tap (明日預定 is left alone)
-  const ad=$('#fAllDone'); if(ad) ad.onclick=()=>{ const ts=draft.tasks.filter(t=>t.status==='doing'&&String(t.text||'').trim()); if(!ts.length) return;
+  const ad=$('#fAllDone'); if(ad) ad.onclick=()=>{ const ts=draft.tasks.filter(t=>t.status==='doing'&&String(t.text||'').trim()), ms=mstDoing(draft); if(!ts.length&&!ms.length) return; ms.forEach(k=>{ draft.mst[k]='done'; });
     ts.forEach(t=>{ t.status='done'; }); markDirty(); renderReport(false);
-    toast(`已把 ${ts.length} 項進行中的工作標為完成，還沒做完的請改回「進行中」`); };
+    toast(`已把 ${ts.length+ms.length} 項進行中的工作標為完成，還沒做完的請改回「進行中」`); };
   const cy=$('#fCarry'); if(cy) cy.onclick=()=>{
     const prev=prevReport(draft.date); if(!prev) return;
     draft.split=draft.split||{}; draft.vendors=draft.vendors||{}; draft.machines=draft.machines||{};
@@ -3374,6 +3380,7 @@ function wireReport(){
     // clean
     XT.clean(draft); if(draft.nshift&&!Object.keys(draft.nshift).length) delete draft.nshift;
     if(draft.mix){ Object.keys(draft.mix).forEach(k=>{ const m=draft.mix[k]||{}, o={}; if(+m.m3>0) o.m3=+m.m3; if(+m.cars>0) o.cars=Math.round(+m.cars); if(Object.keys(o).length) draft.mix[k]=o; else delete draft.mix[k]; }); if(!Object.keys(draft.mix).length) delete draft.mix; }
+    if(draft.mst){ Object.keys(draft.mst).forEach(k=>{ if(!(+(draft.machines||{})[k]>0)||!mstOf(draft,k)) delete draft.mst[k]; }); if(!Object.keys(draft.mst).length) delete draft.mst; }
     if(draft.pour){ Object.keys(draft.pour).forEach(k=>{ const n=k in draft.workers?cntOf(k,false):0; if(n>0) draft.pour[k]=pourFit(draft.pour[k],n); else delete draft.pour[k]; }); if(!Object.keys(draft.pour).length) delete draft.pour; }
     draft.tasks=draft.tasks.filter(t=>t.text.trim()).map(t=>Object.assign({id:t.id,text:t.text.trim(),zone:t.zone||'',status:t.status,trade:t.trade||''},t.n>0?{n:+t.n}:{},t.half?{half:t.half}:{}));
     Object.keys(draft.workers).forEach(k=>{ if(!(+draft.workers[k]>0)) delete draft.workers[k]; });
@@ -4675,7 +4682,7 @@ function simBuild(r){
   // today: crews leave once their work is done; after 「下班」 everyone leaves and the gate closes
   const isTodayR=(r?r.date:selDate)===TODAY, live=isTodayR&&!SIM.todayHalf, offNow=live&&isOffToday();   // 下班 closes the gate even before today's report is filled
   const allDone=live&&tasks.length>0&&!tasks.some(t=>t.status==='doing');
-  const tradeDone=k=>{ if(!live) return false; const ts=tasks.filter(t=>t.trade===k); return ts.length? !ts.some(t=>t.status==='doing') : false; };
+  const tradeDone=k=>{ if(!live) return false; const ts=tasks.filter(t=>t.trade===k); return ts.length? !ts.some(t=>t.status==='doing') : mstOf(r,k)==='done'; };
   const stageName=(currentStage()||{}).name||'';
   const asp=(SITE.drawing&&+SITE.drawing.aspect)||1.47;
   let bx0=1,by0=1,bx1=0,by1=0; const acc=(x,y)=>{ x=+x;y=+y; if(isNaN(x)||isNaN(y)) return; bx0=Math.min(bx0,x);by0=Math.min(by0,y);bx1=Math.max(bx1,x);by1=Math.max(by1,y); };
@@ -5074,7 +5081,8 @@ function simBuild(r){
     const R={x:gateOut.x+GT.t.x*2.6+GT.n.x*1.2,y:gateOut.y+GT.t.y*2.6+GT.n.y*1.2}, Ro={x:gateOut.x+GT.n.x*1.2,y:gateOut.y+GT.n.y*1.2};
     const inPath=facesIn?[A,R,Ro,gateOut,gateIn,feed]:[A,gateOut,gateIn,appr,feed];
     const outPath=facesIn?[gateIn,gateOut,Ro,B]:[gateIn,gateOut,B];
-    vehicles.push({type:'mixer',x:feed.x,y:feed.y,dir:Math.atan2(-u.y,-u.x),feeding:pumpV,cycle:true,inPath,outPath,backFrom:facesIn?2:inPath.length-1,phase:'feed',wait:30,wp:0,trip:1});
+    const mixGone=!nMix&&Object.keys(machinesOf(r)).some(k=>isMixK(k)&&tradeDone(k));   // the 日報 says today's 預拌車 are 完成: none behind the pump any more
+    if(!mixGone) vehicles.push({type:'mixer',x:feed.x,y:feed.y,dir:Math.atan2(-u.y,-u.x),feeding:pumpV,cycle:true,inPath,outPath,backFrom:facesIn?2:inPath.length-1,phase:'feed',wait:30,wp:0,trip:1});
   }
   for(let i=0;i<(pumpV?0:Math.min(2,nMix));i++){ const p=takeSpot(); vehicles.push({type:'mixer',x:p.x,y:p.y,dir:tdir}); }
   for(let i=1;i<Math.min(2,nPump);i++){ const p=takeSpot(); vehicles.push({type:'pump',x:p.x,y:p.y,dir:tdir,u:{x:Math.cos(tdir),y:Math.sin(tdir)},parked:true}); }
@@ -5112,7 +5120,7 @@ function simBuild(r){
            : v.type==='mcrane'?(v.mk0job||'吊掛作業') : v.type==='digger'?(v.dig?'挖土、整理土方':'待命') : v.type==='skid'?(v.work?'搬運土方':'待命') : (SMALL_JOB[v.sk]||'作業中');
       // what the 日報 says this machine is doing wins over the generic label
       const mt=((r&&r.tasks)||[]).filter(t=>t.trade===v.mk&&t.status!=='next'&&(t.text||'').trim()).sort((x,y)=>(x.status==='done')-(y.status==='done'));
-      if(mt.length) v.job=mt.map(t=>{ const zn=t.zone?zoneName(t.zone):''; return (zn?zn+' ':'')+t.text.trim()+halfTag(t)+(t.status==='done'?'（完成）':''); }).join('、'); });
+      if(mt.length) v.job=mt.map(t=>{ const zn=t.zone?zoneName(t.zone):''; return (zn?zn+' ':'')+t.text.trim()+halfTag(t)+(t.status==='done'?'（完成）':''); }).join('、'); else if(mstOf(r,v.mk)==='done') v.job+='（完成）'; });
     const seen={}, day=r?r.date:selDate;
     vehicles.forEach(v=>{ if(!v.mk) return; seen[v.mk]=(seen[v.mk]||0)+1; v.key=v.mk+'#'+seen[v.mk]; if(!machMovable(v)) return;
       const e=machPosOn(v.key,day); if(!e) return;
