@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="bp-build" content="20261225100000">
+<meta name="bp-build" content="20261225110000">
 <title>築跡 Buildprint</title>
 <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0C0E12" media="(prefers-color-scheme: dark)">
@@ -876,6 +876,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
   .cols{grid-template-columns:1fr}
   .headline p{font-size:17px}
   .trow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px;grid-template-areas:"s s x" "t t t" "z w w"}
+  .trow .tz{padding-left:8px;padding-right:8px}
   .trow select.tw{grid-area:w}
   .trow .seg{grid-area:s}
   .trow .x{grid-area:x}
@@ -1659,6 +1660,11 @@ body{background:var(--us-page)}
   :root[data-theme="dark"]{--glass:#1E222A!important}
 }
 @media (prefers-contrast:more) and (prefers-color-scheme:dark),(prefers-reduced-transparency:reduce) and (prefers-color-scheme:dark){ :root:not([data-theme="light"]){--glass:#1E222A!important} }
+/* ---------- words stay in their boxes (Danny 2026-12-25: 「字有跑出格子」) ---------- */
+#p-history > .tiles .tile .v{font-size:clamp(15px,21cqi,32px)}
+.tile .v{white-space:normal;display:flex;flex-wrap:wrap;align-items:baseline;overflow-wrap:anywhere}.tile .v small{white-space:nowrap}   /* a unit that does not fit drops to the next line as a whole */
+@media (max-width:400px){ #p-history > .tiles{gap:8px}main > #p-history.page:not(#p-island) > .tiles .tile{padding:12px 10px} .chart .b span{font-size:11px;letter-spacing:-.04em} }
+@media (max-width:480px){ .trow{grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr) 36px;grid-template-areas:"s s s x" "t t t t" "z z w w"} }
 /* ---------- design check (2026-12-24): every screen at 320, 390 and 1280 px, light and dark ---------- */
 .slist .seg{flex-wrap:nowrap}.slist .seg button{white-space:nowrap}
 @media (max-width:760px){ .slist .seg{flex:1 1 172px} }
@@ -2880,7 +2886,7 @@ function islLegend(){
   const mk=Object.keys(vm), mIco=`<svg class="lh lm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5h9a2 2 0 0 1 0 4H4a2 2 0 0 1 0-4z"/><path d="M3 16.5v-4h3.5l1-3.5H11v7.5"/><path d="M11 12.5l4.5-6 4.5 3.2"/><path d="M20 9.7v3.3l-2.6 1.2"/></svg>`;
   const tot=ks.reduce((a,k)=>a+by[k].n,0)+mk.reduce((a,k)=>a+vm[k].n,0);   // each machine counts as one person (its operator)
   el.classList.toggle('mini',mini);
-  el.innerHTML=`<button type="button" class="lg-tog" id="lgTog" aria-expanded="${!mini}" aria-label="${mini?'展開工種清單':'收起工種清單'}">${mini?`<span class="lg-hats">${ks.slice(0,6).map(k=>hat(hatOf(k))).join('')}</span><span class="lg-sum">${ks.length+mk.length} 工種 · ${tot} 人</span>`:'<span class="lg-sum">工種</span>'}<svg class="lg-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="${mini?'M6 15l6-6 6 6':'M6 9l6 6 6-6'}"/></svg></button>${mini?'':`<ul>${ks.map(k=>`<li>${hat(hatOf(k))}<span class="lt">${esc(k)}${by[k].v?`<small>${esc(by[k].v)}</small>`:''}</span><b>${by[k].n}</b></li>`).join('')}${mk.map(k=>`<li>${mIco}<span class="lt">${esc(k)}${vm[k].v?`<small>${esc(vm[k].v)}</small>`:''}</span><b>${vm[k].n}</b></li>`).join('')}</ul>`}`;
+  el.innerHTML=`<button type="button" class="lg-tog" id="lgTog" aria-expanded="${!mini}" aria-label="${mini?'展開工種清單':'收起工種清單'}">${mini?`<span class="lg-hats">${ks.slice(0,6).map(k=>hat(hatOf(k))).join('')}</span><span class="lg-sum">${ks.length+mk.length} 工種 · ${tot} 人</span>`:'<span class="lg-sum">工種</span>'}<svg class="lg-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="${mini?'M6 15l6-6 6 6':'M6 9l6 6 6-6'}"/></svg></button>${mini?'':`<ul>${ks.map(k=>`<li>${hat(hatOf(k))}<span class="lt">${esc(tShow(k,by[k].v))}${by[k].v?`<small>${esc(by[k].v)}</small>`:''}</span><b>${by[k].n}</b></li>`).join('')}${mk.map(k=>`<li>${mIco}<span class="lt">${esc(tShow(k,vm[k].v))}${vm[k].v?`<small>${esc(vm[k].v)}</small>`:''}</span><b>${vm[k].n}</b></li>`).join('')}</ul>`}`;
   el.hidden=false; fitLegend();
   $('#lgTog').onclick=()=>{ try{ localStorage.setItem('gongdi.legendMini',mini?'0':'1'); }catch(e){} islLegend(); };
 }
@@ -2903,7 +2909,7 @@ function tradeCardHTML(ro){
   return `<h2>工種與安全帽顏色</h2><p class="note">每個工種在工地動畫裡戴一種顏色的安全帽，顏色不會重複；工程師、監工、監造固定戴白色。${ro?'':'點安全帽可以換顏色，灰掉的顏色已經有工種在用。'}</p>
   <ul class="tradelist">${tr.map(t=>`<li><button type="button" class="hatbtn" data-tc="${esc(t)}" aria-expanded="${TC_OPEN===t}" ${ro||isWhiteHat(t)?'disabled':''} aria-label="${esc(t)}的安全帽顏色：${esc(hatName(m[t]))}${isWhiteHat(t)?'（固定）':''}">${hatSvg(m[t])}</button><span class="tn">${esc(t)}</span><span class="muted tcn">${esc(hatName(m[t]))}${isWhiteHat(t)?'（固定）':''}</span>${ro?'':`<button type="button" class="mini" data-tdel="${esc(t)}" aria-label="刪除工種 ${esc(t)}">✕</button>`}
     ${TC_OPEN===t&&!ro&&!isWhiteHat(t)?paletteHTML(t,m[t]):''}</li>`).join('')}</ul>
-  ${ro?'':`<div class="tradeadd"><span class="lbl">新增工種</span><div class="addmach"><input type="text" id="tcName" placeholder="例如：鋼構工、泥作、油漆、防水" aria-label="新工種名稱"><button type="button" class="btn" id="tcAdd">＋ 新增</button></div>
+  ${ro?'':`<div class="tradeadd"><span class="lbl">新增工種</span><div class="addmach"><input type="text" id="tcName" placeholder="例如：鋼構工" aria-label="新工種名稱"><button type="button" class="btn" id="tcAdd">＋ 新增</button></div>
     <span class="note">安全帽顏色：</span>${paletteHTML(null,TC_NEW).replace('class="hatpal"','class="hatpal" id="tcPal"')}</div>`}`;
 }
 function wireTradeCard(){
@@ -3063,7 +3069,7 @@ function renderReport(fresh){
     <div class="crewq"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" id="fMachQ" placeholder="搜尋機具或廠商" aria-label="搜尋機具或廠商" autocomplete="off"><button type="button" class="crewq-x" id="fMachQx" aria-label="清除搜尋" hidden>✕</button></div>
     <div class="crewq-add" id="fMachQNew" hidden></div>
     <div class="steppers" id="fMach">${mtypes.map(t=>crewStepper(t,true)).join('')}</div>
-    <div class="addmach"><input type="text" id="fMachNew" placeholder="其他機具，例如：高空作業車" aria-label="新增其他機具名稱"><button type="button" class="btn" id="fMachAdd">＋ 加入</button></div>
+    <div class="addmach"><input type="text" id="fMachNew" placeholder="其他機具名稱" aria-label="新增其他機具名稱"><button type="button" class="btn" id="fMachAdd">＋ 加入</button></div>
     <div class="form-total"><span class="muted">合計</span><span class="num" id="fMTotal">${Object.values(draft.machines).reduce((s,v)=>s+(+v||0),0)}</span><span class="muted">台</span></div>`)}
   ${fold('photos','現場照片',`
     <div class="field">
@@ -3077,7 +3083,7 @@ function renderReport(fresh){
     <p class="note">明天預定要做的工作。開頭打區域名稱（例如「一區 綁筋」或「一區、二區 綁筋」）會自動選好區域。明天打開填日報時，這些工作和負責的工班會自動填好。</p>
     <button class="btn carry" type="button" id="fNextCarry"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4h-4"/></svg>${draft.date===TODAY?'延續今日工作':`延續 ${fmtShort(draft.date)} 的工作`}</button>
     <div id="fNext">${draft.tasks.filter(t=>t.status==='next').map(nextRow).join('')}</div>
-    <div class="nadd"><input type="text" id="fNextIn" placeholder="＋ 明日工作，例如：一區 地樑模板組立" aria-label="新增明日工作" enterkeyhint="done">
+    <div class="nadd"><input type="text" id="fNextIn" placeholder="＋ 明日工作" aria-label="新增明日工作" enterkeyhint="done">
       <select id="fNextTw" aria-label="負責工種">${twOpts({trade:''})}</select>
       <button type="button" class="btn" id="fNextAdd">加入</button></div>`)}
   ${exists?`<div class="rep-del"><button type="button" class="btn danger" id="fDel2">按住刪除這份日報</button></div>`:''}
@@ -3431,8 +3437,8 @@ function renderHistory(){
   const sum=ds.reduce((s,d)=>s+total(REPORTS[d]),0);
   el.innerHTML=`<div class="tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))">
      <div class="tile"><span class="k">日報份數</span><span class="v num">${ds.length}<small>份</small></span></div>
-     <div class="tile"><span class="k">累計出工</span><span class="v num">${fmtN(sum)}<small>人次</small></span></div>
-     <div class="tile"><span class="k">平均每日</span><span class="v num">${fmtN(Math.round(sum/ds.length*10)/10)}<small>人</small></span></div>
+     <div class="tile"><span class="k">累計出工</span><span class="v num">${fmtN(sum)}<small>工</small></span></div>
+     <div class="tile"><span class="k">平均每日</span><span class="v num">${fmtN(Math.round(sum/ds.length*10)/10)}<small>工</small></span></div>
    </div>
    ${wxCardHTML()}
    <div class="card"><h2>每日日報</h2>${hqBoxHTML()}<ul class="hist" id="hqList">${hqDates(ds).map(d=>{const r=REPORTS[d]; const hv=hqRow(d); const main=hv?hv.main:mergeLabels(r.tasks.filter(t=>t.status!=='next')); return `<li><button data-d="${d}"><span class="d"><b>${fmtShort(d)}（${WD[parseKey(d).getDay()]}）</b><small>${esc(wxLabel(r)||'')}${r.photos&&r.photos.length?' · '+r.photos.length+' 張照片':''}</small></span><span class="sum">${esc(main.join('、')||'—')}</span><span class="w"><span class="num">${fmtN(hv&&hv.n!=null?hv.n:total(r))}</span><small>${hv&&hv.unit||'人'}</small></span></button></li>`;}).join('')||'<li class="hqnone">找不到符合的日報</li>'}</ul></div>`;
@@ -7469,6 +7475,6 @@ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closes
 init();
 })();
 </script>
-<script type="module" src="backend.js?v=14"></script>
+<script type="module" src="backend.js?v=15"></script>
 </body>
 </html>

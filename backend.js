@@ -362,7 +362,7 @@ function overlay(state, msg) {
   if (state === 'join') {
     g.innerHTML = `<div class="bx">${head}
       <p class="note">你好，<b>${esc(me.name)}</b>（${esc(me.email)}）。輸入工地管理員給你的邀請碼就能加入。</p>
-      <label for="bpCode">邀請碼</label><input id="bpCode" autocomplete="off" autocapitalize="characters" placeholder="例如 K7Q2-M9PX">
+      <label for="bpCode">邀請碼（管理員給你的）</label><input id="bpCode" autocomplete="off" autocapitalize="characters" placeholder="例如 K7Q2-M9PX">
       <button class="go" id="bpJoin">加入</button><p class="err" id="bpErr"></p>
       <p class="note" style="margin-top:28px">你是工地管理員嗎？第一次設定時，要把下面這串帳號 ID 加到 Firebase 的 admins 名單（設定說明第 8 步），再重新整理這頁。</p>
       <div class="uid"><code id="bpUid">${esc(me.uid)}</code><button id="bpCopy">複製</button></div>
@@ -387,7 +387,7 @@ function overlay(state, msg) {
       <label for="bpEmail">Email</label><input id="bpEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="off">
       <label for="bpPw">密碼</label><input id="bpPw" type="password" autocomplete="${tab === 'up' ? 'new-password' : 'current-password'}">
       ${tab === 'up' ? '<p class="pwr" id="bpPwR" aria-live="polite"><i></i><span>至少 8 個字</span></p>' : ''}
-      ${tab === 'up' ? '<label for="bpCode">邀請碼</label><input id="bpCode" autocomplete="off" autocapitalize="characters" placeholder="管理員給你的，例如 K7Q2-M9PX">' : ''}
+      ${tab === 'up' ? '<label for="bpCode">邀請碼（管理員給你的）</label><input id="bpCode" autocomplete="off" autocapitalize="characters" placeholder="例如 K7Q2-M9PX">' : ''}
       <button class="go" id="bpGo" type="submit">${tab === 'up' ? '註冊並加入' : '登入'}</button>
     </form>
     <p class="err" id="bpErr"></p>
@@ -585,7 +585,7 @@ W.orgsCard = () => `<div class="card" id="bpOrgs"><h2>客戶公司<span class="k
   <p class="note">每家公司只看得到自己的工地和資料。開一家公司後，把「負責人邀請碼」給對方的負責人，他註冊加入後就能自己發邀請碼給同事。到期後那家公司只能查看、不能新增。<br>你在這裡只能管方案、工地上限和邀請碼，看不到客戶的工地、日報和照片。</p>
   <div id="bpOrgList"><span class="note">讀取中…</span></div>
   <details class="bp-neworg"><summary>＋ 新增客戶公司</summary>
-    <div class="field"><label for="bpOName">公司名稱</label><input type="text" id="bpOName" maxlength="60" placeholder="例如：○○營造股份有限公司"></div>
+    <div class="field"><label for="bpOName">公司名稱</label><input type="text" id="bpOName" maxlength="60" placeholder="例如：○○營造"></div>
     <div class="field"><label for="bpOTax">統一編號（開發票用，可以之後再填）</label><input type="text" id="bpOTax" inputmode="numeric" maxlength="8" placeholder="8 碼"></div>
     <div class="field"><label for="bpOLimit">工地數上限（填 0 就是不限）</label><input type="number" id="bpOLimit" min="0" step="1" value="3"></div>
     <div class="field"><label for="bpOTrial">免費試用天數</label><input type="number" id="bpOTrial" min="0" step="1" value="30"></div>
