@@ -3,7 +3,7 @@
    The glass itself is .btabs::before (a real backdrop blur). This file draws icons, names, plate and lens on one canvas above it and sets :root.gbar.
    Without WebGL2 the class stays off and the plain bar in app.html is used. */
 const root=document.documentElement, nav=document.querySelector('.btabs');
-const PAD=12, SIDE=12, BAR_Y=7, BAR_H=62, REST=[64,54], LENS=[82,72], GROW=.045, ICON=25, ICON_Y=24, NAME_Y=46.5;   // px; canvas starts PAD above the bar's box
+const PAD=12, SIDE=12, BAR_Y=7, BAR_H=62, GAP=4, CLEAR=3, GROW=.045, ICON=25, ICON_Y=22, NAME_Y=44.5;   // px; canvas starts PAD above the bar's box; the plate keeps GAP to the bar on every side and CLEAR to the names beside it
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
 
 /* solid icons on a 24 grid: f filled, s drawn as a line, x cut out as a line */
@@ -75,7 +75,7 @@ function start(){
   const phone=matchMedia('(max-width:760px)'), less=matchMedia('(prefers-reduced-motion:reduce)');
   const sel=()=>Math.max(0,btns.findIndex(b=>b.getAttribute('aria-selected')==='true'));
   const on=()=>root.classList.contains('gbar');
-  let W=0, D=1, XS=[], cur=sel(), raf=0, last=0, light=false, pal=null;
+  let W=0, D=1, XS=[], PW=56, LW=76, cur=sel(), raf=0, last=0, light=false, pal=null;
   const m={x:0,vx:0,l:0,vl:0};                    // the lens: where it is, how far it is lifted
   let hold=null;                                   // the finger: {id,x0,x,slid,t}
   let liftTill=0, held=0;
@@ -91,7 +91,7 @@ function start(){
   const hex=s=>{ s=s.trim(); return [1,3,5].map(i=>parseInt(s.slice(i,i+2),16)/255); };
   const colours=()=>{ const c=getComputedStyle(root); light=!root.classList.contains('dash'); pal={ink:hex(c.getPropertyValue('--gbar-ink')),acc:hex(c.getPropertyValue('--gbar-on'))}; };
   const draw=()=>{ if(!W||!ok) return; const l=clamp(m.l,0,1.12), k=1+GROW*l, f=less.matches?0:clamp(Math.abs(m.vx)/900), cx=W/2, cy=PAD+BAR_Y+BAR_H/2;
-    const w=REST[0]+(LENS[0]-REST[0])*l+14*f*l, h=REST[1]+(LENS[1]-REST[1])*l-9*f*l;
+    const ph=BAR_H-2*GAP, w=PW+(LW-PW)*l+14*f*l, h=ph+18*l-9*f*l;
     gl.viewport(0,0,cv.width,cv.height); gl.uniform2f(U.uRes,cv.width,cv.height); gl.uniform1f(U.uDpr,D); gl.uniform1f(U.uLift,clamp(l)); gl.uniform1f(U.uK,k); gl.uniform1f(U.uLt,light?1:0);
     gl.uniform4f(U.uBar,cx,cy,W,BAR_H); gl.uniform4f(U.uL,cx+(m.x-cx)*k,cy,w/2,h/2); gl.uniform3fv(U.uInk,pal.ink); gl.uniform3fv(U.uAcc,pal.acc); gl.drawArrays(gl.TRIANGLES,0,3);
     nav.style.setProperty('--gk',k.toFixed(4)); };
@@ -108,9 +108,13 @@ function start(){
   const run=()=>{ if(!W) return; if(less.matches){ m.x=aim(); m.vx=m.l=m.vl=0; draw(); return; } if(!raf){ held=0; last=performance.now(); raf=requestAnimationFrame(tick); } };
   const rest=()=>{ cancelAnimationFrame(raf); raf=0; cur=sel(); hold=null; Object.assign(m,{x:XS[cur],vx:0,l:0,vl:0}); draw(); };
 
+  /* where the tabs stand: the first and last plate end GAP from the bar's ends, and no plate reaches the name of a neighbour */
+  const place=()=>{ const c=mask.getContext('2d'), n=btns.length, room=W-2*(SIDE+GAP); c.font=`600 11px ${getComputedStyle(btns[0]).fontFamily}`; const name=Math.max(...names.map(t=>c.measureText(t).width));
+    PW=clamp((room-(n-1)*(name/2+CLEAR))/(1+(n-1)/2),44,76); LW=Math.max(PW+16,76); const s=(room-PW)/(n-1); XS=btns.map((_,i)=>SIDE+GAP+PW/2+i*s);
+    nav.style.setProperty('--gp',(XS[0]-s/2).toFixed(2)+'px'); };
   const size=()=>{ const w=on()?nav.clientWidth:0; if(!w||!ok){ W=0; return; } const h=PAD+BAR_Y+BAR_H+PAD, r=Math.min(3,devicePixelRatio||1);
-    W=w; D=r; cv.width=Math.round(w*r); cv.height=Math.round(h*r); cv.style.height=h+'px'; XS=btns.map(b=>b.offsetLeft+b.offsetWidth/2); colours(); paint(); rest(); };
-  const mode=()=>{ const want=ok&&phone.matches; if(want!==on()){ root.classList.toggle('gbar',want); if(!want){ cancelAnimationFrame(raf); raf=0; hold=null; W=0; nav.style.removeProperty('--gk'); } }
+    W=w; D=r; cv.width=Math.round(w*r); cv.height=Math.round(h*r); cv.style.height=h+'px'; place(); colours(); paint(); rest(); };
+  const mode=()=>{ const want=ok&&phone.matches; if(want!==on()){ root.classList.toggle('gbar',want); if(!want){ cancelAnimationFrame(raf); raf=0; hold=null; W=0; nav.style.removeProperty('--gk'); nav.style.removeProperty('--gp'); } }
     if(want){ if(!W) size(); else if(light===root.classList.contains('dash')){ colours(); draw(); } } };
 
   /* the finger */
