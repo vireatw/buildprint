@@ -306,3 +306,6 @@ No network on Claude's side is guaranteed, so test with a fake Firebase: serve t
 - Link preview `og.jpg` (`?v=7`): the hero look (steel stage of the film, h1, BUILD footprint + wordmark; Danny wants the footprint on it). Redo it and bump `?v=` when the hero changes.
 - Order: hero (3D film) → 進度 dial (demo numbers, labelled as such) → five steps with a drawn 3D model → 老闆／工地主任 cards (`#boss`) → four figures → 每天只填一份日報 → 日報 ↔ 動畫 (`#film`) → 預覽／剖面 film → dashboard film → four screens → CAD (`#cad`) → three daily problems → LINE／Excel comparison → 18 features → 適合誰用 → FAQ → 三個步驟 (`#start`).
 - `html.plain` = no pinned scenes: reduced motion, or a phone held sideways (`html.side`), where pinned scenes would make the text too small. Test full pages by scrolling, not with a full-page screenshot in sideways mode (it resizes the window and the page reloads).
+
+## 登入畫面（2026-12-25）
+- Danny: 「把登入畫面也改成新版首頁的風格」. `authPane()` in backend.js: the homepage's film (`hero-m.mp4`／`hero.mp4`, still `hero.webp`) above the form on phones, beside it from 700px wide with the h1; ground #0C151F, underlined 登入／註冊 tabs, yellow pill button. The film stays while switching 登入／註冊. When the hero film or its `?v=` changes, change it here too. Raise `backend.js?v=` and `bp-build` in app.html on every change.

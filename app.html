@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="bp-build" content="20261225161000">
+<meta name="bp-build" content="20261225200000">
 <title>築跡 Buildprint</title>
 <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0C0E12" media="(prefers-color-scheme: dark)">
@@ -29,7 +29,7 @@ try{ window.bpTheme(localStorage.getItem('bp-theme')); }catch(e){}
 window.BP_WEB={ready:new Promise(function(r){window.__bpResolve=r;})};window.BP_WEB._resolve=function(){window.__bpResolve();};</script>
 <link rel="preload" as="image" href="logo-wordmark.png?v=2">
 <style>/* the splash is in the page itself, so it is the very first thing painted; backend.js takes it over (footprints, sign-in) once it loads */
-#bpGate{position:fixed;inset:0;z-index:9999;background:#15232E;color:#fff;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:calc(env(safe-area-inset-top) + 48px) 20px 40px;font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif}
+#bpGate{position:fixed;inset:0;z-index:9999;background:#0C151F;color:#fff;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:calc(env(safe-area-inset-top) + 48px) 20px 40px;font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif}
 #bpGate[hidden]{display:none}
 #bpGate .bx{width:100%;max-width:380px}
 #bpGate.splash{align-items:center;padding-top:env(safe-area-inset-top);padding-bottom:calc(env(safe-area-inset-bottom) + 40px)}
@@ -1468,8 +1468,6 @@ main input[type=number]{-moz-appearance:textfield;appearance:textfield}
 main input[type=number]::-webkit-inner-spin-button,main input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 
 /* sign-in: the same dark sheet with the drawing grid, blue button */
-#bpGate{background:#0C0E12!important}
-#bpGate .btn.primary,#bpGate button[type=submit]{background:#3D6BE0!important;color:#fff!important}
 
 /* the blue card on a day with no report yet: readable title, white main button */
 #p-today .card.headline .k{color:#fff;font-size:20px;font-weight:700;letter-spacing:0}
@@ -7514,6 +7512,6 @@ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closes
 init();
 })();
 </script>
-<script type="module" src="backend.js?v=15"></script>
+<script type="module" src="backend.js?v=16"></script>
 </body>
 </html>
