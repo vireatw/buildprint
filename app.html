@@ -3,16 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="bp-build" content="20261226000000">
+<meta name="bp-build" content="20261226020000">
 <title>築跡 Buildprint</title>
 <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0C0E12" media="(prefers-color-scheme: dark)">
 <script>
 /* 外觀 (自動／淺色／深色) is kept on this device and set before the first paint, so the page never flashes the wrong one */
-/* on a phone 今日 is always the graphite dashboard (:root.dash, Danny 2026-12-25), whatever the 外觀 setting; the other pages follow the setting */
+/* phones are graphite on every page (:root.dash, Danny 2026-12-25/26). 外觀 on a phone is its own choice, dark unless 淺色 was picked there (bp-theme-m) for reading in the sun; PC keeps 自動／淺色／深色 (bp-theme) */
+window.bpPhone=matchMedia('(max-width:760px),(max-height:480px) and (pointer:coarse)');
 window.bpTheme=function(v){ var r=document.documentElement, m=document.querySelectorAll('meta[name=theme-color]'), d=r.classList.contains('dash'); if(d) v='dark'; if(v==='light'||v==='dark') r.setAttribute('data-theme',v); else r.removeAttribute('data-theme'); if(m.length>1){ m[0].content=v==='dark'?'#0C0E12':'#F5F6F8'; m[1].content=v==='light'?'#F5F6F8':'#0C0E12'; if(d) m[0].content=m[1].content='#0F0E0D'; } };
-window.bpDash=function(today){ var v=null; try{ v=localStorage.getItem('bp-theme'); }catch(e){} document.documentElement.classList.toggle('dash',today&&matchMedia('(max-width:760px)').matches); window.bpTheme(v); };
-window.bpDash(true);
+window.bpDash=function(){ var v=null, m=null, ph=bpPhone.matches; try{ v=localStorage.getItem('bp-theme'); m=localStorage.getItem('bp-theme-m'); }catch(e){} document.documentElement.classList.toggle('dash',ph&&m!=='light'); window.bpTheme(ph?m:v); };
+window.bpDash();
 </script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1694,17 +1695,17 @@ main > .page:not(#p-island) .card.form > p.muted{margin:0}
 .othertasks .quick{margin-top:14px}.quick + .btn,.quick + .actions{margin-top:12px}
 .sg button{position:relative}.sg button::after{content:"";position:absolute;inset:-5px 0}
 @media (max-width:359px){ main #p-report .split3 .sp1{padding-left:1px;padding-right:1px} main #p-report .split3 .sg{padding-left:0;padding-right:0;gap:3px} }
-/* ---------- 今日 on a phone: the dashboard of the homepage's laptop film (Danny 2026-12-25). Graphite ground, amber backlit panel, raised keys, orange signal.
-   :root.dash is set by bpDash() only at 760px and narrower and only while 今日 is open; it always comes with data-theme="dark". ---------- */
+/* ---------- phones, every page (今日 first, the others 2026-12-26): the dashboard of the homepage's laptop film (Danny 2026-12-25). Graphite ground, amber backlit panel, raised keys, orange signal.
+   :root.dash is set by bpDash() on phones unless 淺色 was picked there; it always comes with data-theme="dark". ---------- */
 .lcd{display:none}
 :root.dash{--us-page:#0F0E0D;--us-card:#1D1D20;--us-raise:#303034;--us-ink:#F5F3F0;--us-ink2:#BDB8B1;--us-ink3:#A6A19A;--us-hair:rgba(255,240,220,.11);--us-acc:#FF7A2F;--us-acc-ink:#1A0F06;--us-link:#FFB27A;--us-bad:#FF8A70;--us-ok:#4FD58B;--us-warn:#F5C445;--focus:#FFC24A;
   --key:linear-gradient(180deg,#2D2D31,#212124);--key-sh:inset 0 1px 0 rgba(255,255,255,.1),inset 0 -1px 0 rgba(0,0,0,.35),0 1px 1px rgba(0,0,0,.6),0 12px 20px -12px rgba(0,0,0,.8)}
 :root.dash body{background:radial-gradient(75% 300px at 74% 90px,rgba(255,184,92,.17),transparent 72%) no-repeat,var(--us-page)}
 :root.dash .top{background:transparent;border-color:var(--us-hair)}
-:root.dash .btn.primary,:root.dash main > #p-today.page .btn.primary{background:linear-gradient(180deg,#FFCB3D,#F0B000);color:#1D1400;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 1px 2px rgba(0,0,0,.5)}
-:root.dash main > #p-today.page .btn:not(.primary):not(.danger),:root.dash main > #p-today.page .round{background:linear-gradient(180deg,#37373B,#29292C)!important;border:0!important;color:var(--us-ink)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 1px 2px rgba(0,0,0,.6)}
-:root.dash main > #p-today.page .btn:active,:root.dash main > #p-today.page .round:active{box-shadow:inset 0 2px 4px rgba(0,0,0,.55)}
-:root.dash main > #p-today.page .card:not(.xt-prog),:root.dash main > #p-today.page .offbar,:root.dash main > #p-today.page .tiles > .tile:not(#x){background:var(--key);border:0;border-radius:22px;box-shadow:var(--key-sh)}
+:root.dash .btn.primary,:root.dash main > .page:not(#p-island) .btn.primary{background:linear-gradient(180deg,#FFCB3D,#F0B000);color:#1D1400;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 1px 2px rgba(0,0,0,.5)}
+:root.dash main > .page:not(#p-island) .btn:not(.primary):not(.danger),:root.dash main > .page:not(#p-island) .round{background:linear-gradient(180deg,#37373B,#29292C)!important;border:0!important;color:var(--us-ink)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 1px 2px rgba(0,0,0,.6)}
+:root.dash main > .page:not(#p-island) .btn:active,:root.dash main > .page:not(#p-island) .round:active{box-shadow:inset 0 2px 4px rgba(0,0,0,.55)}
+:root.dash main > .page:not(#p-island) .card:not(.xt-prog):not(.headline),:root.dash main > .page:not(#p-island) > .tiles > .tile:not(#x),:root.dash main > #p-today.page .offbar,:root.dash main > #p-today.page .tiles > .tile:not(#x){background:var(--key);border:0;border-radius:22px;box-shadow:var(--key-sh)}
 /* the panel */
 :root.dash main > #p-today.page .xt-prog{background:none;border:0;padding:4px 0 0}
 :root.dash #p-today .xt-prog > svg,:root.dash #p-today .xt-prog > .xt-lg{display:none!important}
@@ -1723,10 +1724,12 @@ main > .page:not(#p-island) .card.form > p.muted{margin:0}
 :root.dash #p-today .lr span{display:flex;align-items:center;gap:7px}
 :root.dash #p-today .lr .on::before{content:"";width:11px;height:11px;border-radius:50%;background:#C2370A}
 :root.dash #p-today .lr .pl::before{content:"";width:3px;height:14px;border-radius:1px;background:#2B1808}
-:root.dash #p-today .lcd svg{margin-top:6px}
+:root.dash #p-today .lcd svg{margin-top:6px;overflow:visible}
 :root.dash #p-today .lcd svg text{fill:#4E3010;fill-opacity:1;font-size:13px}
 @media (max-width:359px){ :root.dash #p-today .lcd svg text{font-size:15px} }
 :root.dash{--bar:#4B4845}
+:root.dash .split3.s4 .sp1:last-child .sl{color:#A9B2FF}
+:root.dash main > .page:not(#p-island),:root.dash .sheet-in{--accent-ink:#1A0F06}
 /* keys: 實際 and 預定 are on the panel already */
 :root.dash #p-today .tiles.xt-t{gap:12px;margin-bottom:0}
 :root.dash #p-today .tiles.xt-t .tile:nth-child(-n+2){display:none}
@@ -1745,7 +1748,16 @@ main > .page:not(#p-island) .card.form > p.muted{margin:0}
 :root.dash #p-today .headline .hl-l li{color:var(--us-ink);padding-top:7px;padding-bottom:7px;border-top:1px solid var(--us-hair)}
 :root.dash #p-today .headline .hl-l li:first-child{border-top:0}
 :root.dash #p-today .headline .hl-l li::before{margin-top:5px}
-:root.dash .btabs{--glass:rgba(38,37,37,.72)}
+:root.dash .btabs,:root.dash .sticky-save{--glass:rgba(38,37,37,.72)}
+/* a phone held sideways: the top bar stays put there, so it needs a ground; the panel is two columns like the film */
+@media (min-width:761px){
+  :root.dash .top{background:rgba(15,14,13,.94)}
+  :root.dash #p-today .lcd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);grid-template-rows:repeat(5,auto) 1fr;column-gap:32px}
+  :root.dash #p-today .lcd > *{grid-column:1}
+  :root.dash #p-today .lcd > .lr ~ .k{grid-column:2;grid-row:1}
+  :root.dash #p-today .lcd > svg{grid-column:2;grid-row:2 / span 5}
+  :root.dash #p-today .lcd svg text{font-size:17px}
+}
 </style>
 </head>
 <body>
@@ -1988,7 +2000,7 @@ const MO=(()=>{ const E='cubic-bezier(.2,.8,.2,1)', off=()=>matchMedia('(prefers
   /* 工程階段: what moved on since 今日 was last looked at */
   const ST={}; const stages=el=>{ if(!el||el.hidden||!SITE) return; const k=CUR, now={}, was=ST[k]; (SITE.stages||[]).forEach(x=>now[x.id]=x.status); ST[k]=now; if(!was||off()) return; const L=el.querySelectorAll('#stages .stg'), rank={upcoming:0,doing:1,done:2}; (SITE.stages||[]).forEach((x,i)=>{ if(L[i]&&was[x.id]&&rank[x.status]>rank[was[x.id]]) L[i].classList.add('just'); }); };
   /* 外觀 */
-  const theme=(v,b)=>{ const set=()=>{ try{ v?localStorage.setItem('bp-theme',v):localStorage.removeItem('bp-theme'); }catch(e){} window.bpTheme(v); $$('#thSeg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.th===v)); }; if(off()||!document.startViewTransition||!b){ set(); return; }
+  const theme=(v,b)=>{ const set=()=>{ const K=bpPhone.matches?'bp-theme-m':'bp-theme'; try{ v?localStorage.setItem(K,v):localStorage.removeItem(K); }catch(e){} window.bpDash(); $$('#thSeg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.th===v)); }; if(off()||!document.startViewTransition||!b){ set(); return; }
     const q=b.getBoundingClientRect(), x=q.left+q.width/2, y=q.top+q.height/2, R=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y)), t=document.startViewTransition(set); t.ready.then(()=>document.documentElement.animate({clipPath:[`circle(0px at ${x}px ${y}px)`,`circle(${R}px at ${x}px ${y}px)`]},{duration:380,easing:'ease-out',pseudoElement:'::view-transition-new(root)'})).catch(()=>{}); };
   return {flip,appear,slide,nums,count,off,run,burst,reveal,stages,theme}; })();
 /* bottom panels follow the finger (2026-12-23). The header is the handle: 1:1 while dragging, soft resistance upwards, and on letting go the speed decides where it lands
@@ -2369,12 +2381,12 @@ document.addEventListener('fullscreenchange',()=>{ if(!document.fullscreenElemen
 // typing in the 新增工班／機具 sheet: turn back upright while it is open (the keyboard is upright)
 // (and while 圖說 is open, so the drawings are read upright)
 document.addEventListener('DOMContentLoaded',()=>{ const sh=$('#islCrewSheet'), dsh=$('#docSheet'); const mo=new MutationObserver(()=>{ if(!FS.on) return; FS.hold=!!((sh&&!sh.hidden)||(dsh&&!dsh.hidden)); fsApply(); }); [sh,dsh].forEach(x=>{ if(x) mo.observe(x,{attributes:true,attributeFilter:['hidden']}); }); });
-matchMedia('(max-width:760px)').addEventListener('change',()=>{ bpDash(page==='today'); if(page==='today') renderToday(); });   /* window made narrow or wide, iPad split view */
+bpPhone.addEventListener('change',()=>{ bpDash(); if(page==='today') renderToday(); if(page==='settings') renderSettings(); });   /* window made narrow or wide, iPad split view */
 function go(p){
   if(p!=='island'&&FS.on) fsSet(false);
   if(page==='report' && p!=='report' && draftDirty){ /* keep draft, it is restored when coming back */ }
   if(p!=='island'){ SIM.bPrev=null; SIM.cut=null; }
-  page=p; bpDash(p==='today');
+  page=p;
   document.body.classList.toggle('island-mode',p==='island');
   $$('[data-p]').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===p));
   ['today','island','report','history','tools','settings'].forEach(x=>$('#p-'+x).hidden=x!==p);
@@ -3617,8 +3629,8 @@ function fpWire(){
 /* ============ SETTINGS ============ */
 let zoneDrawMode=false;
 const LEGAL=`<div class="legal">築跡 Buildprint<br>© ${new Date().getFullYear()} 綠建築建設股份有限公司（統一編號 27262511）　版權所有<br>本軟體僅供授權使用者使用。未經綠建築建設股份有限公司書面同意，不得複製、修改、散布、轉售或進行逆向工程。<br>「CAD 圖」除外：它是自由軟體，依 <a href="cad/LICENSES.txt" target="_blank" rel="noopener">GNU GPL 第 3 版</a>授權。</div>`;
-function renderSettings(){ _renderSettings(); const el=$('#p-settings'); if(!el) return; if(!el.querySelector('#thSeg')&&el.firstElementChild){ let v=''; try{ v=localStorage.getItem('bp-theme')||''; }catch(e){}
-  (el.querySelector('.card.form')||el.lastElementChild).insertAdjacentHTML('afterend',`<div class="card form" id="thCard"><h2>外觀</h2><div class="seg" id="thSeg">${[['','自動'],['light','淺色'],['dark','深色']].map(([k,t])=>`<button type="button" data-th="${k}" aria-pressed="${k===v}">${t}</button>`).join('')}</div><p class="note">太陽下看不清楚時選「淺色」。自動會跟著手機設定。只改這台裝置。</p></div>`);
+function renderSettings(){ _renderSettings(); const el=$('#p-settings'); if(!el) return; if(!el.querySelector('#thSeg')&&el.firstElementChild){ const ph=bpPhone.matches; let v=''; try{ v=localStorage.getItem(ph?'bp-theme-m':'bp-theme')||''; }catch(e){} if(ph&&v!=='light') v='dark';
+  (el.querySelector('.card.form')||el.lastElementChild).insertAdjacentHTML('afterend',`<div class="card form" id="thCard"><h2>外觀</h2><div class="seg" id="thSeg">${(ph?[['dark','深色'],['light','淺色']]:[['','自動'],['light','淺色'],['dark','深色']]).map(([k,t])=>`<button type="button" data-th="${k}" aria-pressed="${k===v}">${t}</button>`).join('')}</div><p class="note">太陽下看不清楚時選「淺色」。${ph?'':'自動會跟著電腦設定。'}只改這台裝置。</p></div>`);
   el.querySelectorAll('#thSeg button').forEach(b=>b.onclick=()=>MO.theme(b.dataset.th,b)); } if(!el.querySelector('.legal')) el.insertAdjacentHTML('beforeend',LEGAL); if(WEB&&WEB.accountCard&&!el.querySelector('#bpAcct')){ el.insertAdjacentHTML('afterbegin',WEB.accountCard()); WEB.wireAccount(); if(WEB.pushCard){ const ac=el.querySelector('#bpAcct'); if(ac){ ac.insertAdjacentHTML('afterend',WEB.pushCard()); WEB.wirePush(); } }; } }
 function _renderSettings(){
   const el=$('#p-settings');
