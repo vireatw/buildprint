@@ -1,66 +1,136 @@
-const b=document.documentElement,m=document.querySelector(".btabs"),y=.5,N=64,X=38,te=62,j=12,K={today:[1,.5,.18],island:[.2,.75,1],report:[1,.72,.2],history:[.55,.4,1],tools:[1,.32,.6],settings:[.3,1,.7]},x=(r,t=0,p=1)=>Math.min(p,Math.max(t,r)),A=(r,t,p)=>r+(t-r)*p,J=r=>1-Math.pow(1-x(r),5),D=r=>(r=x(r),r<.5?4*r*r*r:1-Math.pow(-2*r+2,3)/2),Q=`#version 300 es
-in vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`,Z=`#version 300 es
+/* Phone tab bar in the manner of iOS 26 (Danny 2026-12-26): a capsule of blurred glass, a soft plate on the active tab.
+   Press and the plate becomes a clear lens that magnifies and bends the icons; hold and slide and it follows the finger; let go and that page opens.
+   The glass itself is .btabs::before (a real backdrop blur). This file draws icons, names, plate and lens on one canvas above it and sets :root.gbar.
+   Without WebGL2 the class stays off and the plain bar in app.html is used. */
+const root=document.documentElement, nav=document.querySelector('.btabs');
+const PAD=12, SIDE=12, BAR_Y=7, BAR_H=62, REST=[64,54], LENS=[82,72], GROW=.045, ICON=25, ICON_Y=24, NAME_Y=46.5;   // px; canvas starts PAD above the bar's box
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+
+/* solid icons on a 24 grid: f filled, s drawn as a line, x cut out as a line */
+const GLYPH={
+  today:{f:['M3.6 10.9L12 3.8l8.4 7.1V19.6a1.2 1.2 0 0 1-1.2 1.2H15v-6.3H9v6.3H4.8a1.2 1.2 0 0 1-1.2-1.2z']},
+  island:{f:['M12 2.8l7.6 4.1L12 11 4.4 6.9z','M3.5 8.900l7.5 4.050v8.100l-7.5-4.050z','M20.5 8.900l-7.5 4.050v8.100l7.5-4.050z']},
+  report:{f:['M6.5 2.800h7.200l5 5v11.900a1.5 1.5 0 0 1-1.5 1.500H6.500A1.5 1.5 0 0 1 5 19.700V4.300a1.5 1.5 0 0 1 1.5-1.500z'],x:['M8.6 10.700h6.600M8.6 14.100h6.600M8.6 17.500h3.6']},
+  history:{f:['M6 4.700h12a2.6 2.6 0 0 1 2.6 2.600V18.400A2.6 2.6 0 0 1 18 21H6a2.6 2.6 0 0 1-2.6-2.600V7.300A2.6 2.6 0 0 1 6 4.700z'],s:['M8 2.900v3M16 2.900v3'],x:['M3 9.900h18','M8 13.700h.01M12 13.700h.01M16 13.700h.01M8 17.300h.01M12 17.300h.01']},
+  tools:{f:['M5.4 3.700h3.700a1.7 1.7 0 0 1 1.7 1.700v3.700a1.7 1.7 0 0 1-1.7 1.700H5.400a1.7 1.7 0 0 1-1.7-1.700V5.400a1.7 1.7 0 0 1 1.7-1.700z','M14.9 3.700h3.700a1.7 1.7 0 0 1 1.7 1.700v3.700a1.7 1.7 0 0 1-1.7 1.700h-3.700a1.7 1.7 0 0 1-1.7-1.700V5.400a1.7 1.7 0 0 1 1.7-1.700z','M5.4 13.200h3.700a1.7 1.7 0 0 1 1.7 1.700v3.700a1.7 1.7 0 0 1-1.7 1.700H5.400a1.7 1.7 0 0 1-1.7-1.700v-3.700a1.7 1.7 0 0 1 1.7-1.700z','M14.9 13.200h3.700a1.7 1.7 0 0 1 1.7 1.700v3.700a1.7 1.7 0 0 1-1.7 1.700h-3.700a1.7 1.7 0 0 1-1.7-1.700v-3.700a1.7 1.7 0 0 1 1.7-1.700z']},
+  settings:{f:[],hole:3.3}      // the gear's outline is the one already in the page
+};
+
+const VS=`#version 300 es
+in vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
+const FS=`#version 300 es
 precision highp float;
-uniform vec2 uRes;uniform float uDpr,uSw,uHW,uCx,uTop,uAl,uLt;uniform vec3 uB,uAcc,uTap;
+uniform sampler2D uT;uniform vec2 uRes;uniform float uDpr,uLift,uK,uLt;uniform vec4 uBar,uL;uniform vec3 uInk,uAcc;
 out vec4 o;
-float sq(float x){return x*x;}
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);}
-float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*noise(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.1;a*=.5;}return s;}
-float sdBox(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
-float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
-vec2 bead(){return vec2(uB.x,572.-uB.y*46.);}
-float shape(vec2 p){
- float bar=sdBox(p-vec2(uCx,600.),vec2(uHW,62.),46.);
- vec2 q=p-bead();float sx=uB.z;q.x/=sx;q.y*=mix(1.,sx,.35);
- float bd=(length(q)-46.)*min(1.,1./mix(1.,sx,.35));
- return smin(bar,bd,38.);}
-vec3 glow(vec2 p){vec2 d=(p-vec2(uB.x,650.))*vec2(1.,1.5);return uAcc*exp(-dot(d,d)/(2.*170.*170.));}
-vec3 bg(vec2 p){
- vec3 c=vec3(.012,.012,.018)+vec3(.05,.06,.11)*smoothstep(.35,.85,fbm(p/1080.*2.2+vec2(.18,0.)))*.7;
- c+=glow(p)*.42;
- vec2 d2=p-vec2(2.*uCx-uB.x,430.);
- return c+uAcc.zxy*exp(-dot(d2,d2)/180000.)*.1;}
+/* uBar: centre, size of the texture's area; uL: the lens' centre and half size */
+float box(vec2 p,vec2 b){float r=min(b.x,b.y);vec2 q=abs(p)-b+r;return length(max(q,0.))-r+min(max(q.x,q.y),0.);}
+float ink(vec2 p){vec2 u=((p-uBar.xy)/uK)/uBar.zw+.5;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)return 0.;return texture(uT,u).a;}
+vec4 over(vec4 a,vec4 b){return a+b*(1.-a.a);}
 void main(){
- vec2 p=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y)/uDpr/${y.toFixed(2)}+vec2(0.,uTop);
- float d=shape(p),e=1.5;
- vec2 g=vec2(shape(p+vec2(e,0.))-d,shape(p+vec2(0.,e))-d)/e;
- float inM=smoothstep(.9,-.9,d);
- float fade=smoothstep(uTop,uTop+70.,p.y);
- vec3 col=(1.-exp(-glow(p)*.3))*fade*.55;
- float al=.55*exp(-max(d,0.)/30.)*fade;
- if(uLt>.5){float gw=dot(glow(p),vec3(1.))/dot(uAcc,vec3(1.))*.17*fade,sh=.2*exp(-max(d,0.)/20.)*fade;al=gw+sh*(1.-gw);col=uAcc*gw+vec3(.07,.1,.2)*sh*(1.-gw);}
- if(inM>0.){
-  float edge=exp(d/15.);vec2 off=-g*edge*46.;vec3 fr=vec3(0.);
-  for(int i=0;i<4;i++){float an=float(i)*1.5708+.6;fr+=bg(p+off+vec2(cos(an),sin(an))*40.);}
-  fr*=.25;
-  vec3 gl=fr*.5+vec3(.03,.03,.04)+fr*edge*.4;
-  vec2 b=bead(),q=p-vec2(b.x,b.y+10.);
-  float l=length(q*vec2(1./uB.z,1.15));
-  gl+=uAcc*(exp(-l/78.)*.5+exp(-l/26.)*.4*uB.y)+vec3(1.)*exp(-l/12.)*.06*uB.y;
-  float r=length(p-vec2(uTap.x,600.));
-  gl+=(uAcc*.6+.2)*exp(-sq((r-20.-uTap.y*90.)/3.))*max(0.,1.-uTap.y/.45)*.22*step(0.,uTap.y);
-  float rim=exp(-sq((d+1.8)/1.5));
-  float lit=.2+.8*pow(clamp(dot(normalize(g+1e-4),normalize(vec2(-.35,-.94))),0.,1.),1.4);
-  gl+=(vec3(1.)*.55+uAcc*.35)*rim*lit;
-  gl+=(.5+.5*cos(atan(g.y,g.x)*2.+p.x*.006+vec3(0.,2.1,4.2)))*rim*.16;
-  float sx=uCx-uHW+2.*uHW*uSw+(p.y-600.)*.7;
-  gl+=vec3(1.)*exp(-sq((p.x-sx)/46.))*sin(3.14159*uSw)*.06;
-  gl+=vec3(1.)*.05*smoothstep(-30.,-4.,d)*clamp((600.-p.y)/62.,0.,1.);
-  vec2 s=(p-(b+vec2(-14.,-20.)*uB.y))*vec2(.6,1.4);
-  gl+=vec3(1.)*exp(-dot(s,s)/60.)*.16*uB.y;
-  gl+=(h21(p)-.5)*.012;
-  gl=max(1.-exp(-gl*1.25),0.);
-  if(uLt>.5){
-   // the same glass on a light page: white, the light tints it instead of glowing, a soft dark hairline holds the edge
-   gl=mix(vec3(.975,.98,.99),vec3(.93,.945,.97),clamp((p.y-538.)/124.,0.,1.));
-   gl=mix(gl,mix(vec3(1.),uAcc,.72),clamp(exp(-l/95.)*.5+exp(-l/40.)*.6*uB.y,0.,1.));
-   gl=mix(gl,uAcc*.8,exp(-sq((r-20.-uTap.y*90.)/3.))*max(0.,1.-uTap.y/.45)*.4*step(0.,uTap.y));
-   gl+=exp(-sq((p.x-sx)/46.))*sin(3.14159*uSw)*.12;
-   gl+=exp(-sq((d+6.)/2.6))*lit*.4+exp(-dot(s,s)/60.)*.3*uB.y;
-   gl=mix(min(gl,1.),mix(vec3(.3,.36,.48),uAcc*.62,.3),rim*(.24+.2*(1.-lit)));
-  }
-  float ga=mix(uAl,1.,max(rim*lit*.6,smoothstep(96.,40.,length(p-b))*clamp(uB.y,0.,1.)));
-  col=mix(col,gl*ga,inM);al=mix(al,ga,inM);
+ vec2 p=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y)/uDpr,q=p-uL.xy;
+ float d=box(q,uL.zw),px=.75/uDpr,in_=smoothstep(px,-px,d);
+ float c0=ink(p);vec4 col=vec4(uInk,1.)*c0;
+ /* a lifted lens stands above the bar and drops a little shade */
+ col=over(col,vec4(0.,0.,0.,1.)*uLift*mix(.2,.1,uLt)*exp(-max(d,0.)/6.));
+ if(in_>0.){
+  vec2 n=normalize(vec2(box(q+vec2(.5,0.),uL.zw)-box(q-vec2(.5,0.),uL.zw),box(q+vec2(0.,.5),uL.zw)-box(q-vec2(0.,.5),uL.zw))+1e-5);
+  float e=pow(1.-clamp(-d/15.,0.,1.),2.);
+  vec2 s=uL.xy+q/mix(1.,1.17,uLift),b=n*e*25.*uLift;
+  /* the rim bends what lies beside the lens into it, each colour a little differently */
+  vec3 cv=vec3(ink(s+b*.93),ink(s+b),ink(s+b*1.07));
+  float ca=dot(cv,vec3(1./3.));
+  vec4 g=vec4(uAcc*cv,ca);
+  vec4 plate=uLt>.5?vec4(vec3(.07,.1,.17),1.)*.1:vec4(vec3(0.),1.)*.36;
+  vec4 clear=uLt>.5?vec4(1.)*.34:vec4(1.)*.055;
+  vec4 body=mix(plate,clear,uLift);
+  /* rim: bright where the light falls, a fine dark contour, a trace of rainbow along top and bottom */
+  float line=exp(-pow((d+1.1)/.8,2.)),up=.5+.5*dot(n,normalize(vec2(-.35,-.94)));
+  float li=line*(.2+.65*pow(abs(up-.5)*2.,2.))*uLift;
+  body=over(vec4(1.)*li,body);
+  float cont=exp(-pow((d+.1)/.55,2.))*uLift*mix(.5,.28,uLt);
+  body=over(vec4(0.,0.,0.,1.)*cont,body);
+  float ir=exp(-pow((d+3.2)/1.9,2.))*pow(abs(n.y),6.)*uLift*.34;
+  vec3 rb=.5+.5*cos(q.x*.22+vec3(0.,2.1,4.2)+n.y);
+  body=over(vec4(rb*ir,ir*.55),body);
+  col=mix(col,over(g,body),in_);
  }
- o=vec4(col+(h21(p)-.5)/255.*al,clamp(al,0.,1.));}`;function ee(){const r=document.createElement("canvas");r.className="flow-gl",r.setAttribute("aria-hidden","true");const t=r.getContext("webgl2",{alpha:!0,premultipliedAlpha:!0,antialias:!1,preserveDrawingBuffer:!0});if(!t)return;const p=[...m.querySelectorAll("button[data-p]")],q=p.map(e=>{const a=e.querySelector("svg"),s=[...e.childNodes].find(n=>n.nodeType===3&&n.data.trim()),o=document.createElement("span");return o.className="flow-l",o.textContent=s.data.trim(),s.replaceWith(o),{svg:a,sp:o,st:[...a.children]}});m.prepend(r);let l=null,g=!1;const k=()=>{const e=(o,n)=>{const f=t.createShader(o);return t.shaderSource(f,n),t.compileShader(f),f},a=t.createProgram();if(t.attachShader(a,e(t.VERTEX_SHADER,Q)),t.attachShader(a,e(t.FRAGMENT_SHADER,Z)),t.linkProgram(a),!t.getProgramParameter(a,t.LINK_STATUS))return t.isContextLost()||console.warn("tab bar",t.getProgramInfoLog(a)),!1;t.useProgram(a),t.bindBuffer(t.ARRAY_BUFFER,t.createBuffer()),t.bufferData(t.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),t.STATIC_DRAW);const s=t.getAttribLocation(a,"a");t.enableVertexAttribArray(s),t.vertexAttribPointer(s,2,t.FLOAT,!1,0,0),l={};for(const o of["uRes","uDpr","uSw","uHW","uCx","uTop","uAl","uLt","uB","uAcc","uTap"])l[o]=t.getUniformLocation(a,o);return!0};g=k();const F=matchMedia("(max-width:760px)"),U=matchMedia("(prefers-reduced-motion:reduce)"),C=matchMedia("(prefers-reduced-transparency:reduce),(prefers-contrast:more)"),_=e=>K[p[e].dataset.p]||[1,.5,.18],B=()=>Math.max(0,p.findIndex(e=>e.getAttribute("aria-selected")==="true"));let S=!1,u=0,h=[],P=94,d=B(),c=null,M=0,L=0,i=null;const E=e=>({x:h[e],rise:1,sx:1,acc:_(e),tap:[0,-1],sw:0,draw:1}),W=e=>{const{t:a,d:s,f:o,b:n}=e,f=x(a/s),O=D(f);let T=1-.9*Math.pow(Math.max(0,Math.sin(Math.PI*Math.min(1,f*1.08))),.7);e.cut&&f<.5&&(T=Math.min(T,o.rise)),f>=1&&(T=1+.06*Math.exp(-(a-s)*9)*Math.sin((a-s)*22));let R=1+.55*Math.sin(Math.PI*f)*(e.far?1.25:1);return e.cut&&f<.5&&(R=A(o.sx,R,D(f*2))),{x:A(o.x,h[n],O),rise:T,sx:R,acc:_(n).map((V,G)=>A(o.acc[G],V,O)),tap:[h[n],a],sw:x((a-s*.9)/.9),draw:f<.5?1-D((f-.25)/.25):J((a-s*.5)/.6)}},v=()=>{!u||!g||(t.viewport(0,0,r.width,r.height),t.uniform2f(l.uRes,r.width,r.height),t.uniform1f(l.uDpr,r.width/u),t.uniform1f(l.uSw,i.sw),t.uniform1f(l.uHW,(u/2-j)/y),t.uniform1f(l.uCx,u/2/y),t.uniform1f(l.uTop,600-(N+X)/y),t.uniform1f(l.uAl,C.matches?1:.92),t.uniform1f(l.uLt,S?1:0),t.uniform3f(l.uB,i.x,i.rise,i.sx),t.uniform3fv(l.uAcc,i.acc),t.uniform3f(l.uTap,i.tap[0],i.tap[1],0),t.drawArrays(t.TRIANGLES,0,3),q.forEach((e,a)=>{const s=Math.pow(x(1-Math.abs(i.x-h[a])/P),1.5)*x(i.rise);e.svg.style.transform=`translateY(${-29*s}px) scale(${1+.1*s})`,e.svg.style.opacity=A(.66,1,x(s*1.3)),e.sp.style.transform=`translateY(${-6*s}px)`,e.sp.style.opacity=A(.74,1,s);const o=a===d&&i.draw<1;o!==!!e.e&&(e.e=o,e.st.forEach(n=>{o?(n.setAttribute("pathLength",1),n.style.strokeDasharray="1"):(n.removeAttribute("pathLength"),n.style.strokeDasharray=n.style.strokeDashoffset="")})),o&&e.st.forEach(n=>n.style.strokeDashoffset=1-i.draw)}))},H=e=>{if(M=0,!c)return;let a=Math.max(0,(e-L)/1e3);L=e,a>.034&&c.held<.4&&(c.held+=a-.034,a=.034),c.t+=a,i=W(c),c.t>c.d+1&&(c=null,i=E(d)),v(),c&&(M=requestAnimationFrame(H))},I=()=>b.classList.contains("flow"),z=()=>{const e=I()?m.clientWidth:0;if(!e){u=0;return}const a=m.offsetHeight+N,s=Math.min(3,devicePixelRatio||1);u=e,(r.width!==Math.round(e*s)||r.height!==Math.round(a*s))&&(r.width=Math.round(e*s),r.height=Math.round(a*s)),h=p.map(o=>(o.offsetLeft+o.offsetWidth/2)/y),P=Math.min(96,h[1]-h[0]),c&&(c=null),d=B(),i=E(d),v()},Y=()=>{const e=B();if(e===d)return;const a=Math.abs(e-d);if(!u||U.matches||document.hidden){d=e,c=null,u&&(i=E(e),v());return}c={t:0,held:0,d:a<=1?.6:a<=3?.75:.85,f:i,b:e,far:a>1,cut:!!c&&c.t<c.d},d=e,L=performance.now(),M||(M=requestAnimationFrame(H))},$=()=>{q.forEach(e=>{e.e=!1,e.svg.style.cssText=e.sp.style.cssText="",e.st.forEach(a=>{a.removeAttribute("pathLength"),a.style.strokeDasharray=a.style.strokeDashoffset=""})})},w=()=>{const e=g&&F.matches,a=!b.classList.contains("dash"),s=a!==S;S=a,e!==I()&&(b.classList.toggle("flow",e),e||(c=null,u=0,$())),e&&(u?s&&v():z())};F.addEventListener("change",w),new MutationObserver(Y).observe(m,{subtree:!0,attributes:!0,attributeFilter:["aria-selected"]}),new MutationObserver(w).observe(b,{attributes:!0,attributeFilter:["class"]}),new ResizeObserver(z).observe(m),C.addEventListener("change",()=>{i&&v()}),r.addEventListener("webglcontextlost",e=>{e.preventDefault(),g=!1,w()}),r.addEventListener("webglcontextrestored",()=>{g=k(),w()}),window.__flow={jump:e=>{c&&(c.t=e,i=W(c),v(),c=null)}},w()}if(m)try{ee()}catch(r){b.classList.remove("flow"),console.warn("tab bar",r)}
+ o=col;}`;
+
+function start(){
+  const cv=document.createElement('canvas'); cv.className='gbar-gl'; cv.setAttribute('aria-hidden','true');
+  const gl=cv.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false}); if(!gl) return;
+  const btns=[...nav.querySelectorAll('button[data-p]')], names=btns.map(b=>b.textContent.trim()), mask=document.createElement('canvas');
+  GLYPH.settings.f=[btns[5].querySelector('path').getAttribute('d')];
+  btns.forEach(b=>{ const t=[...b.childNodes].find(n=>n.nodeType===3&&n.data.trim()), s=document.createElement('span'); s.textContent=t.data.trim(); t.replaceWith(s); });
+  nav.append(cv);
+  let U=null, ok=false, tex=null;
+  const setup=()=>{ const mk=(t,s)=>{ const x=gl.createShader(t); gl.shaderSource(x,s); gl.compileShader(x); if(!gl.getShaderParameter(x,gl.COMPILE_STATUS)&&!gl.isContextLost()) console.warn('tab bar',gl.getShaderInfoLog(x)); return x; };
+    const pr=gl.createProgram(); gl.attachShader(pr,mk(gl.VERTEX_SHADER,VS)); gl.attachShader(pr,mk(gl.FRAGMENT_SHADER,FS)); gl.linkProgram(pr); if(!gl.getProgramParameter(pr,gl.LINK_STATUS)) return false;
+    gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+    const a=gl.getAttribLocation(pr,'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+    tex=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,tex); for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D,k,v);
+    U={}; for(const n of ['uRes','uDpr','uLift','uK','uLt','uBar','uL','uInk','uAcc']) U[n]=gl.getUniformLocation(pr,n); return true; };
+  ok=setup();
+
+  const phone=matchMedia('(max-width:760px)'), less=matchMedia('(prefers-reduced-motion:reduce)');
+  const sel=()=>Math.max(0,btns.findIndex(b=>b.getAttribute('aria-selected')==='true'));
+  const on=()=>root.classList.contains('gbar');
+  let W=0, D=1, XS=[], cur=sel(), raf=0, last=0, light=false, pal=null;
+  const m={x:0,vx:0,l:0,vl:0};                    // the lens: where it is, how far it is lifted
+  let hold=null;                                   // the finger: {id,x0,x,slid,t}
+  let liftTill=0, held=0;
+
+  /* icons and names, drawn once per size */
+  const paint=()=>{ mask.width=Math.round(W*D); mask.height=Math.round(BAR_H*D); const c=mask.getContext('2d'), k=ICON/24;
+    btns.forEach((b,i)=>{ const G=GLYPH[b.dataset.p]; c.setTransform(D*k,0,0,D*k,(XS[i]-ICON/2)*D,(ICON_Y-ICON/2)*D); c.globalCompositeOperation='source-over'; c.fillStyle=c.strokeStyle='#fff'; c.lineJoin=c.lineCap='round';
+      c.lineWidth=.9; G.f.forEach(d=>{ const q=new Path2D(d); c.fill(q); c.stroke(q); });
+      c.lineWidth=2; (G.s||[]).forEach(d=>c.stroke(new Path2D(d)));
+      c.globalCompositeOperation='destination-out'; c.lineWidth=1.6; (G.x||[]).forEach(d=>c.stroke(new Path2D(d))); if(G.hole){ c.beginPath(); c.arc(12,12,G.hole,0,7); c.fill(); }
+      c.globalCompositeOperation='source-over'; c.setTransform(D,0,0,D,0,0); c.font=`600 11px ${getComputedStyle(b).fontFamily}`; c.textAlign='center'; c.textBaseline='alphabetic'; c.fillText(names[i],XS[i],NAME_Y+3.9); });
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,mask); };
+  const hex=s=>{ s=s.trim(); return [1,3,5].map(i=>parseInt(s.slice(i,i+2),16)/255); };
+  const colours=()=>{ const c=getComputedStyle(root); light=!root.classList.contains('dash'); pal={ink:hex(c.getPropertyValue('--gbar-ink')),acc:hex(c.getPropertyValue('--gbar-on'))}; };
+  const draw=()=>{ if(!W||!ok) return; const l=clamp(m.l,0,1.12), k=1+GROW*l, f=less.matches?0:clamp(Math.abs(m.vx)/900), cx=W/2, cy=PAD+BAR_Y+BAR_H/2;
+    const w=REST[0]+(LENS[0]-REST[0])*l+14*f*l, h=REST[1]+(LENS[1]-REST[1])*l-9*f*l;
+    gl.viewport(0,0,cv.width,cv.height); gl.uniform2f(U.uRes,cv.width,cv.height); gl.uniform1f(U.uDpr,D); gl.uniform1f(U.uLift,clamp(l)); gl.uniform1f(U.uK,k); gl.uniform1f(U.uLt,light?1:0);
+    gl.uniform4f(U.uBar,cx,cy,W,BAR_H); gl.uniform4f(U.uL,cx+(m.x-cx)*k,cy,w/2,h/2); gl.uniform3fv(U.uInk,pal.ink); gl.uniform3fv(U.uAcc,pal.acc); gl.drawArrays(gl.TRIANGLES,0,3);
+    nav.style.setProperty('--gk',k.toFixed(4)); };
+
+  const near=x=>{ let b=0; XS.forEach((v,i)=>{ if(Math.abs(v-x)<Math.abs(XS[b]-x)) b=i; }); return b; };
+  const aim=()=>{ if(!hold) return XS[cur]; if(!hold.slid) return XS[near(hold.x)];
+    const a=XS[0], b=XS[XS.length-1], x=hold.x, soft=v=>3*(1-Math.exp(-v/40)); return x<a?a-soft(a-x):x>b?b+soft(x-b):x; };
+  const step=dt=>{ const t=aim(), up=hold||performance.now()<liftTill||Math.abs(t-m.x)>7?1:0;
+    const n=Math.ceil(dt/.004), h=dt/n, kx=hold&&hold.slid?900:330, cx=hold&&hold.slid?52:29, kl=up?420:300, cl=up?30:26;
+    for(let i=0;i<n;i++){ m.vx+=(kx*(t-m.x)-cx*m.vx)*h; m.x+=m.vx*h; m.vl+=(kl*(up-m.l)-cl*m.vl)*h; m.l+=m.vl*h; }
+    return !!hold&&Math.abs(m.x-t)>.05||!hold&&up>0||Math.abs(t-m.x)>.05||Math.abs(m.vx)>1||Math.abs(up-m.l)>.002||Math.abs(m.vl)>.02; };
+  /* a page being built stops the frames for a moment: the lens waits for it instead of jumping, but not for longer than .4 s */
+  const tick=now=>{ raf=0; const real=(now-last)/1000, dt=real>.034&&held<.4?(held+=real-.034,.034):clamp(real,0,.12); last=now; const more=step(dt||.001); if(!more){ m.x=aim(); m.vx=m.vl=0; m.l=hold?1:0; } draw(); if(more) raf=requestAnimationFrame(tick); };
+  const run=()=>{ if(!W) return; if(less.matches){ m.x=aim(); m.vx=m.l=m.vl=0; draw(); return; } if(!raf){ held=0; last=performance.now(); raf=requestAnimationFrame(tick); } };
+  const rest=()=>{ cancelAnimationFrame(raf); raf=0; cur=sel(); hold=null; Object.assign(m,{x:XS[cur],vx:0,l:0,vl:0}); draw(); };
+
+  const size=()=>{ const w=on()?nav.clientWidth:0; if(!w||!ok){ W=0; return; } const h=PAD+BAR_Y+BAR_H+PAD, r=Math.min(3,devicePixelRatio||1);
+    W=w; D=r; cv.width=Math.round(w*r); cv.height=Math.round(h*r); cv.style.height=h+'px'; XS=btns.map(b=>b.offsetLeft+b.offsetWidth/2); colours(); paint(); rest(); };
+  const mode=()=>{ const want=ok&&phone.matches; if(want!==on()){ root.classList.toggle('gbar',want); if(!want){ cancelAnimationFrame(raf); raf=0; hold=null; W=0; nav.style.removeProperty('--gk'); } }
+    if(want){ if(!W) size(); else if(light===root.classList.contains('dash')){ colours(); draw(); } } };
+
+  /* the finger */
+  const X=e=>e.clientX-nav.getBoundingClientRect().left;
+  let lift=0;
+  nav.addEventListener('pointerdown',e=>{ if(!on()||hold||e.pointerType==='mouse'&&e.button!==0) return; hold={id:e.pointerId,x0:X(e),x:X(e),slid:false}; liftTill=performance.now()+170; try{ nav.setPointerCapture(e.pointerId); }catch(_){} run(); });
+  nav.addEventListener('pointermove',e=>{ if(!hold||e.pointerId!==hold.id) return; hold.x=X(e); if(Math.abs(hold.x-hold.x0)>6) hold.slid=true; run(); });
+  const end=(e,go)=>{ if(!hold||e.pointerId!==hold.id) return; const i=near(hold.x); hold=null; lift=performance.now(); if(go){ cur=i; window.bpTab(btns[i].dataset.p); } run(); };
+  nav.addEventListener('pointerup',e=>end(e,true)); nav.addEventListener('pointercancel',e=>end(e,false)); nav.addEventListener('lostpointercapture',e=>end(e,false));
+  /* the click that follows a finger was already answered; clicks from a keyboard or VoiceOver go through */
+  nav.addEventListener('click',e=>{ if(on()&&performance.now()-lift<700){ e.stopPropagation(); e.preventDefault(); } },true);
+  nav.addEventListener('contextmenu',e=>{ if(on()) e.preventDefault(); });
+
+  new MutationObserver(()=>{ const i=sel(); if(i===cur) return; cur=i; if(!hold) run(); }).observe(nav,{subtree:true,attributes:true,attributeFilter:['aria-selected']});
+  new MutationObserver(mode).observe(root,{attributes:true,attributeFilter:['class']});
+  new ResizeObserver(()=>{ if(on()&&nav.clientWidth!==W) size(); }).observe(nav);
+  phone.addEventListener('change',mode);
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&W) rest(); });
+  cv.addEventListener('webglcontextlost',e=>{ e.preventDefault(); ok=false; mode(); });      // iPhone may take the context back in the background: the plain bar shows meanwhile
+  cv.addEventListener('webglcontextrestored',()=>{ ok=setup(); mode(); });
+  mode();
+}
+if(nav&&window.bpTab) try{ start(); }catch(e){ root.classList.remove('gbar'); console.warn('tab bar',e); }
