@@ -309,3 +309,7 @@ No network on Claude's side is guaranteed, so test with a fake Firebase: serve t
 
 ## 登入畫面（2026-12-25）
 - Danny: 「把登入畫面也改成新版首頁的風格」. `authPane()` in backend.js: the homepage's film (`hero-m.mp4`／`hero.mp4`, still `hero.webp`) above the form on phones, beside it from 700px wide with the h1; ground #0C151F, underlined 登入／註冊 tabs, yellow pill button. The film stays while switching 登入／註冊. When the hero film or its `?v=` changes, change it here too. Raise `backend.js?v=` and `bp-build` in app.html on every change.
+
+## 手機的今日＝首頁筆電動畫的樣子（2026-12-25）
+- Danny: "Turn my mobile version dashboard into the same style as the pc version", and he picked the laptop picture on the homepage. On a phone (≤760px) 今日 is always graphite: amber backlit panel (`.lcd`: 實際進度, bar with the 預定 mark, S 曲線), raised keys, orange signal colour, yellow main button. PC and the other pages keep their look and the 外觀 setting.
+- `bpDash(on)` (first script in `<head>`, called by `go()` and when the width crosses 760px) sets `:root.dash` + `data-theme="dark"`. All its styles are in the last block of the main `<style>` and start with `:root.dash`. `.lcd` is in `mountToday` for every width and hidden outside `.dash`; the 實際／預定 tiles and the second curve are hidden inside it.

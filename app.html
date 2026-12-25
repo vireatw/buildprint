@@ -3,14 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="bp-build" content="20261225200000">
+<meta name="bp-build" content="20261225230000">
 <title>築跡 Buildprint</title>
 <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0C0E12" media="(prefers-color-scheme: dark)">
 <script>
 /* 外觀 (自動／淺色／深色) is kept on this device and set before the first paint, so the page never flashes the wrong one */
-window.bpTheme=function(v){ var r=document.documentElement, m=document.querySelectorAll('meta[name=theme-color]'); if(v==='light'||v==='dark') r.setAttribute('data-theme',v); else r.removeAttribute('data-theme'); if(m.length>1){ m[0].content=v==='dark'?'#0C0E12':'#F5F6F8'; m[1].content=v==='light'?'#F5F6F8':'#0C0E12'; } };
-try{ window.bpTheme(localStorage.getItem('bp-theme')); }catch(e){}
+/* on a phone 今日 is always the graphite dashboard (:root.dash, Danny 2026-12-25), whatever the 外觀 setting; the other pages follow the setting */
+window.bpTheme=function(v){ var r=document.documentElement, m=document.querySelectorAll('meta[name=theme-color]'), d=r.classList.contains('dash'); if(d) v='dark'; if(v==='light'||v==='dark') r.setAttribute('data-theme',v); else r.removeAttribute('data-theme'); if(m.length>1){ m[0].content=v==='dark'?'#0C0E12':'#F5F6F8'; m[1].content=v==='light'?'#F5F6F8':'#0C0E12'; if(d) m[0].content=m[1].content='#0F0E0D'; } };
+window.bpDash=function(today){ var v=null; try{ v=localStorage.getItem('bp-theme'); }catch(e){} document.documentElement.classList.toggle('dash',today&&matchMedia('(max-width:760px)').matches); window.bpTheme(v); };
+window.bpDash(true);
 </script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1692,6 +1694,57 @@ main > .page:not(#p-island) .card.form > p.muted{margin:0}
 .othertasks .quick{margin-top:14px}.quick + .btn,.quick + .actions{margin-top:12px}
 .sg button{position:relative}.sg button::after{content:"";position:absolute;inset:-5px 0}
 @media (max-width:359px){ main #p-report .split3 .sp1{padding-left:1px;padding-right:1px} main #p-report .split3 .sg{padding-left:0;padding-right:0;gap:3px} }
+/* ---------- 今日 on a phone: the dashboard of the homepage's laptop film (Danny 2026-12-25). Graphite ground, amber backlit panel, raised keys, orange signal.
+   :root.dash is set by bpDash() only at 760px and narrower and only while 今日 is open; it always comes with data-theme="dark". ---------- */
+.lcd{display:none}
+:root.dash{--us-page:#0F0E0D;--us-card:#1D1D20;--us-raise:#303034;--us-ink:#F5F3F0;--us-ink2:#BDB8B1;--us-ink3:#A6A19A;--us-hair:rgba(255,240,220,.11);--us-acc:#FF7A2F;--us-acc-ink:#1A0F06;--us-link:#FFB27A;--us-bad:#FF8A70;--us-ok:#4FD58B;--us-warn:#F5C445;--focus:#FFC24A;
+  --key:linear-gradient(180deg,#2D2D31,#212124);--key-sh:inset 0 1px 0 rgba(255,255,255,.1),inset 0 -1px 0 rgba(0,0,0,.35),0 1px 1px rgba(0,0,0,.6),0 12px 20px -12px rgba(0,0,0,.8)}
+:root.dash body{background:radial-gradient(75% 300px at 74% 90px,rgba(255,184,92,.17),transparent 72%) no-repeat,var(--us-page)}
+:root.dash .top{background:transparent;border-color:var(--us-hair)}
+:root.dash .btn.primary,:root.dash main > #p-today.page .btn.primary{background:linear-gradient(180deg,#FFCB3D,#F0B000);color:#1D1400;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 1px 2px rgba(0,0,0,.5)}
+:root.dash main > #p-today.page .btn:not(.primary):not(.danger),:root.dash main > #p-today.page .round{background:linear-gradient(180deg,#37373B,#29292C)!important;border:0!important;color:var(--us-ink)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 1px 2px rgba(0,0,0,.6)}
+:root.dash main > #p-today.page .btn:active,:root.dash main > #p-today.page .round:active{box-shadow:inset 0 2px 4px rgba(0,0,0,.55)}
+:root.dash main > #p-today.page .card:not(.xt-prog),:root.dash main > #p-today.page .offbar,:root.dash main > #p-today.page .tiles > .tile:not(#x){background:var(--key);border:0;border-radius:22px;box-shadow:var(--key-sh)}
+/* the panel */
+:root.dash main > #p-today.page .xt-prog{background:none;border:0;padding:4px 0 0}
+:root.dash #p-today .xt-prog > svg,:root.dash #p-today .xt-prog > .xt-lg{display:none!important}
+:root.dash #p-today .lcd{display:block;margin:0 0 24px;padding:18px 18px 12px;border-radius:20px;color:#2B1808;--accent:#C2370A;
+  background:linear-gradient(180deg,#DFA04A 0%,#EDB968 34%,#FAD68F 74%,#FFE3A6 100%);box-shadow:0 0 0 1px rgba(255,240,205,.35) inset,0 0 0 7px #050505,0 0 0 8px rgba(255,240,220,.13),0 14px 44px 4px rgba(255,170,70,.16)}
+:root.dash main > #p-today.page .card.xt-prog{margin-inline:7px!important}
+:root.dash #p-today .xt-prog > h2,:root.dash #p-today .xt-prog > :not(h2):not(.lcd){margin-inline:-7px}
+:root.dash #p-today .xt-prog > h2{margin-bottom:18px}
+:root.dash #p-today .lcd .k{display:block;font-size:14px;font-weight:600;color:#4E3010}
+:root.dash #p-today .lcd .big{display:block;font-size:clamp(50px,17vw,68px);line-height:1.08;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+:root.dash #p-today .lb{position:relative;height:12px;margin-top:10px;border-radius:4px;background:rgba(70,38,5,.24);box-shadow:inset 0 1px 2px rgba(60,30,0,.35)}
+:root.dash #p-today .lb i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:#D9481B}
+:root.dash #p-today .lb u{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;border-radius:1px;background:#2B1808}
+:root.dash #p-today .lt{height:8px;margin-top:7px;background:repeating-linear-gradient(90deg,#2B1808 0 1.5px,transparent 1.5px calc((100% - 1.5px)/4)) 0 0/100% 8px no-repeat,repeating-linear-gradient(90deg,rgba(43,24,8,.6) 0 1px,transparent 1px calc((100% - 1px)/20)) 0 0/100% 5px no-repeat}
+:root.dash #p-today .lr{display:flex;flex-wrap:wrap;gap:4px 22px;margin:8px 0 16px;font-size:14px;font-weight:600;color:#2B1808}
+:root.dash #p-today .lr span{display:flex;align-items:center;gap:7px}
+:root.dash #p-today .lr .on::before{content:"";width:11px;height:11px;border-radius:50%;background:#C2370A}
+:root.dash #p-today .lr .pl::before{content:"";width:3px;height:14px;border-radius:1px;background:#2B1808}
+:root.dash #p-today .lcd svg{margin-top:6px}
+:root.dash #p-today .lcd svg text{fill:#4E3010;fill-opacity:1;font-size:13px}
+@media (max-width:359px){ :root.dash #p-today .lcd svg text{font-size:15px} }
+:root.dash{--bar:#4B4845}
+/* keys: 實際 and 預定 are on the panel already */
+:root.dash #p-today .tiles.xt-t{gap:12px;margin-bottom:0}
+:root.dash #p-today .tiles.xt-t .tile:nth-child(-n+2){display:none}
+:root.dash main > #p-today.page .tiles.xt-t > .tile:not(#x){padding:14px 14px 15px}
+:root.dash #p-today .tiles.xt-t .tile .k{font-size:13px;color:var(--us-ink2)}
+:root.dash #p-today .tiles.xt-t .tile .v:not(.xt-m){font-size:28px;line-height:32px}
+:root.dash #p-today .tiles.xt-t .tile .v.xt-m{font-size:clamp(16px,5.2vw,21px);line-height:32px;letter-spacing:-.02em}
+:root.dash #p-today .tiles.xt-t .tile:last-child:nth-child(odd){grid-column:1/-1}
+:root.dash #p-today .xt-lag li .b i{background:#FF6B3D}
+/* 今日重點 */
+:root.dash main > #p-today.page .card.headline{padding:18px 16px 14px;color:var(--us-ink)}
+:root.dash .headline::after{display:none}
+:root.dash #p-today .headline .hl-t{opacity:1;color:var(--us-ink2)}
+:root.dash #p-today .headline .by{opacity:1;color:var(--us-ink2)}
+:root.dash #p-today .headline .hl-l li{color:var(--us-ink);padding-top:7px;padding-bottom:7px;border-top:1px solid var(--us-hair)}
+:root.dash #p-today .headline .hl-l li:first-child{border-top:0}
+:root.dash #p-today .headline .hl-l li::before{margin-top:5px}
+:root.dash .btabs{--glass:rgba(38,37,37,.72)}
 </style>
 </head>
 <body>
@@ -2315,11 +2368,12 @@ document.addEventListener('fullscreenchange',()=>{ if(!document.fullscreenElemen
 // typing in the 新增工班／機具 sheet: turn back upright while it is open (the keyboard is upright)
 // (and while 圖說 is open, so the drawings are read upright)
 document.addEventListener('DOMContentLoaded',()=>{ const sh=$('#islCrewSheet'), dsh=$('#docSheet'); const mo=new MutationObserver(()=>{ if(!FS.on) return; FS.hold=!!((sh&&!sh.hidden)||(dsh&&!dsh.hidden)); fsApply(); }); [sh,dsh].forEach(x=>{ if(x) mo.observe(x,{attributes:true,attributeFilter:['hidden']}); }); });
+matchMedia('(max-width:760px)').addEventListener('change',()=>{ bpDash(page==='today'); if(page==='today') renderToday(); });   /* window made narrow or wide, iPad split view */
 function go(p){
   if(p!=='island'&&FS.on) fsSet(false);
   if(page==='report' && p!=='report' && draftDirty){ /* keep draft, it is restored when coming back */ }
   if(p!=='island'){ SIM.bPrev=null; SIM.cut=null; }
-  page=p;
+  page=p; bpDash(p==='today');
   document.body.classList.toggle('island-mode',p==='island');
   $$('[data-p]').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===p));
   ['today','island','report','history','tools','settings'].forEach(x=>$('#p-'+x).hidden=x!==p);
@@ -6990,6 +7044,10 @@ const XT=(()=>{
       const D=selDate||TODAY, P=progAt(D), a=actualPct(D,P), hp=hasPlan(), p=hp?planPct(D):null, gap=hp?a-p:null, lag=lagging(D), m=mode();
       const wk0=addDays(weekOf(D)[0],-1), wkAmt=m==='amt'?Math.max(0,doneAmt(D,P)-doneAmt(wk0)):0, total=items().reduce((s,it)=>s+amtOf(it),0), open=openInsp(D);
       html+=`<div class="card xt-card xt-prog"><h2>進度儀表板<small class="muted">　至 ${fmtShort(D)}</small></h2>
+        <div class="lcd"><span class="k">實際進度</span><b class="big">${pct(a)}</b>
+          <div class="lb" aria-hidden="true"><i style="width:${Math.min(100,a*100).toFixed(1)}%"></i>${hp?`<u style="left:${Math.min(100,p*100).toFixed(1)}%"></u>`:''}</div><div class="lt" aria-hidden="true"></div>
+          <p class="lr"><span class="on">實際</span>${hp?`<span class="pl">預定 ${pct(p)}</span>`:''}</p>
+          <span class="k">S 曲線</span>${curveSVG(D,false)}</div>
         <div class="tiles xt-t">
           <div class="tile"><span class="k">實際進度</span><span class="v num">${pct(a)}</span></div>
           <div class="tile"><span class="k">預定進度</span><span class="v num">${hp?pct(p):'—'}</span></div>
