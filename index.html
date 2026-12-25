@@ -160,6 +160,8 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
 .lead{color:var(--muted);margin-top:20px;max-width:30em}
 .dshot{border-radius:24px;overflow:hidden;border:1px solid var(--line)}
 .dshot img{width:100%;height:auto}
+#dash .duo{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:72px}
+.film.lap{aspect-ratio:1;margin-top:0;background:#1c2f45}
 .chain{list-style:none;padding:0;margin:72px 0 0;display:flex;flex-wrap:wrap;gap:12px 0;font-weight:700}
 .chain li{display:flex;align-items:center;color:#C9D3DD}
 .chain li+li::before{content:"";width:28px;height:1px;background:var(--dim);margin:0 14px}
@@ -302,6 +304,7 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
   .cmp .t{margin-bottom:4px}
   .cmp .no,.cmp .yes{padding-left:4px;gap:18px}
   .duo,.duo.flip{grid-template-columns:1fr;gap:40px}
+  #dash .duo{grid-template-columns:1fr;gap:40px}
   .duo.flip .dshot{order:1}
   .feat.one{gap:24px;margin-top:32px}
   .feat.one li{flex-direction:row;gap:12px}
@@ -337,6 +340,7 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
   .feat{grid-template-columns:1fr 1fr;gap:32px 20px;margin-top:48px}
   .feat.three{grid-template-columns:1fr;gap:20px;margin-top:32px}
   .film{margin:32px calc(var(--pad)*-1) 0;border-radius:0;border-left:0;border-right:0}
+  .film.lap{margin-top:0}
   .fine{margin-top:12px}
   .who{grid-template-columns:1fr;gap:56px;margin-top:48px}
   .flow{grid-template-columns:1fr;gap:28px}
@@ -483,12 +487,12 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
           <li><svg class="ic" aria-hidden="true"><use href="#i-clipboard-check"/></svg><div><b>未改善缺失</b><span>巡檢的缺失還剩幾項沒處理</span></div></li>
         </ul>
       </div>
-      <div class="dshot"><img src="product/img/dash.webp?v=2" alt="築跡的進度儀表板：實際與預定進度、契約與已完成金額、落後工項、未改善缺失和 S 曲線" loading="lazy" width="716" height="1348"></div>
+      <div class="film lap"><img src="product/img/laptop.webp?v=1" alt="築跡的示意動畫：今日進度有實際與預定進度、S 曲線和今日重點，接著打開圖說資料夾，再到填日報加入現場照片" loading="lazy" width="1080" height="1080"><video id="lapVid" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video></div>
     </div>
     <ol class="chain" aria-label="資料怎麼串起來">
       <li>預算工項</li><li>預定進度</li><li class="hi">每天的日報</li><li>週報、月報</li><li>進度儀表板</li><li>S 曲線</li><li>3D 動畫</li>
     </ol>
-    <p class="fine">預算工項和預定進度先設定好，之後每天只要填日報，後面的都會自動更新。示範數字來自內建的範例工地。</p>
+    <p class="fine">預算工項和預定進度先設定好，之後每天只要填日報，後面的都會自動更新。上面是示意動畫，數字是範例。</p>
   </div>
 </section>
 
@@ -623,11 +627,11 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
   const play=()=>{ const p=v.play(); if(p&&p.catch) p.catch(()=>{}); };
   if('IntersectionObserver' in window) new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting) play(); else v.pause(); }),{threshold:.1}).observe(v); else play();
 })();
-/* the 預覽／剖面 walkthrough: same rules as the hero film */
-(function(){ const v=document.getElementById('tourVid'); if(!v||matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window)) return; let set=false;
+/* the laptop film and the 預覽／剖面 walkthrough: same rules as the hero film */
+[['lapVid','laptop',1],['tourVid','tour',3]].forEach(([id,f,n])=>{ const v=document.getElementById(id); if(!v||matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window)) return; let set=false;
   v.addEventListener('playing',()=>v.classList.add('on'),{once:true});
-  new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ if(!set){ set=true; v.src=innerWidth<=980?'product/img/tour-m.mp4?v=3':'product/img/tour.mp4?v=3'; } const p=v.play(); if(p&&p.catch) p.catch(()=>{}); } else v.pause(); }),{threshold:.25}).observe(v);
-})();
+  new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ if(!set){ set=true; v.src=`product/img/${f}${innerWidth<=980?'-m':''}.mp4?v=${n}`; } const p=v.play(); if(p&&p.catch) p.catch(()=>{}); } else v.pause(); }),{threshold:.25}).observe(v);
+});
 </script>
 <script src="vendor/gsap.min.js"></script>
 <script src="vendor/ScrollTrigger.min.js"></script>
