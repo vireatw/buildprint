@@ -142,6 +142,8 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
 .boss{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:56px}
 .boss .cell{grid-column:auto;padding:32px 32px 12px}
 .boss h3{font-size:24px}
+.boss .wide{grid-column:1/-1}
+.boss .wide ul{display:grid;grid-template-columns:repeat(3,1fr);gap:0 90px}   /* 90 = padding + gap + padding + borders, so its columns stand under the three panels */
 .boss ul{list-style:none;padding:0;margin:20px 0 0}
 .boss li{padding:18px 0;border-top:1px solid var(--line)}
 .boss b{display:block;font-size:17px;line-height:1.5}
@@ -310,6 +312,7 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
   .boss{grid-template-columns:1fr;gap:16px;margin-top:40px}
   .boss .cell{padding:24px 24px 6px}
   .boss h3{font-size:21px}
+  .boss .wide ul{grid-template-columns:1fr}
   .boss ul{margin-top:16px}
   .boss li{padding:14px 0}
   .cmp{margin-top:40px}
@@ -452,6 +455,12 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
           <li><b>要申請展延工期</b><span>下雨天數有紀錄，拿得出依據</span></li>
           <li><b>日報被改過</b><span>誰在什麼時候改了什麼，都留著</span></li>
           <li><b>主任離職或換人</b><span>日報、照片都在，接手的人直接看</span></li>
+        </ul></div>
+      <div class="cell wide"><h3><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>時間</h3>
+        <ul>
+          <li><b>日報在現場就填完</b><span>用手機填，不用回辦公室再打</span></li>
+          <li><b>請款少跑幾趟</b><span>數量、照片打開手機就查得到</span></li>
+          <li><b>月底不用趕報表</b><span>週報、月報選好日期就下載</span></li>
         </ul></div>
     </div>
     <p class="fine">金額和估驗要先匯入有數量、單價的預算工項表。</p>

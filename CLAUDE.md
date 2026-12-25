@@ -295,5 +295,5 @@ No network on Claude's side is guaranteed, so test with a fake Firebase: serve t
 - The film is stylised, so the line under it says 示意動畫. Show only things the app really does (photos are added by tapping, not by dragging).
 
 ## 首頁給老闆的內容（2026-12-25）
-- Danny: 「決定購買者是老闆」. `#boss` sits right under the hero: three panels 進度／錢／保障, three lines each. The hero text, the 給老闆 nav link, 適合誰用 and the first two FAQ answers also speak to the owner. Keep the buyer's benefits first when the homepage changes.
+- Danny: 「決定購買者是老闆」. `#boss` sits right under the hero: three panels 進度／錢／保障, three lines each, and a full-width 時間 panel under them whose columns line up with the three. The hero text, the 給老闆 nav link, 適合誰用 and the first two FAQ answers also speak to the owner. Keep the buyer's benefits first when the homepage changes.
 - Every line there is a feature that exists (今日重點, 落後工項, 估驗計價 PDF, 廠商搜尋, 下雨天數, 修改紀錄, 移除成員). No savings figures or percentages without real customer data.
