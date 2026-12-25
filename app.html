@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="bp-build" content="20261225113000">
+<meta name="bp-build" content="20261225120000">
 <title>築跡 Buildprint</title>
 <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0C0E12" media="(prefers-color-scheme: dark)">
@@ -2259,13 +2259,15 @@ function dayHighlights(r){
     if(!x.f&&[x.am,x.pm,x.ng].filter(Boolean).length===1) return `${shiftText(r,k)} ${u}`;   // 只有上午或只有下午
     return isM? `${shiftText(r,k)} 台` : `×${fmtN(workOf(x))} 人（${shiftText(r,k)}）`; };
   const cntM=k=>cnt(k,true)+(mixText(r,k)?'（'+mixText(r,k)+'）':'');
-  const vset=new Set(Object.values(V).filter(Boolean)), groups=new Map(), add=(key,o)=>{ if(!groups.has(key)) groups.set(key,{crews:[],tasks:[]}); const g=groups.get(key); if(o.crew) g.crews.push(o.crew); if(o.task) g.tasks.push(o.task); };
-  Object.entries(r.workers||{}).forEach(([k,v])=>{ if(!(+v>0)||isMachTrade(k)||/工程師|監工|主任/.test(k)) return; const vd=V[k]||'';
-    add(vd||k,{crew:(vd?'':'')+cnt(k,false)+(pourText(r,k)?'（'+pourText(r,k)+'）':'')}); tasks.filter(t=>t.trade===k).forEach(t=>{ add(vd||k,{task:t}); used.add(t); }); });
-  Object.entries(machinesOf(r)).forEach(([k,v])=>{ const vd=V[k]||'', c=(r.machines&&k in r.machines)?cntM(k):`×${fmtN(+v)} 台`; add(vd||k,{crew:(vd?esc(tShow(k,vd))+' ':'')+c}); });   /* the name once: it is already the bold label when there is no vendor */
-  tasks.filter(t=>!used.has(t)&&t.trade&&!/工程師|監工|主任/.test(t.trade)).forEach(t=>{ add(V[t.trade]||t.trade,{task:t}); used.add(t); });
-  groups.forEach((g,key)=>{ const doing=g.tasks.some(t=>t.status==='doing');
-    work.push(li(`<b>${vset.has(key)?'（'+esc(key)+'）':esc(key)}</b>${g.crews.length?' '+g.crews.join('・'):''}${g.tasks.length?'：'+g.tasks.map(txt).join('、'):''}`, doing?'doing':'')); });
+  // one line per crew or machine, never one line per vendor: 順益達's 鋼筋工 ×3 and 模板工 ×1 each keep their own count and work (Danny 2026-12-25). A vendor's lines stay together.
+  const rows=[], add=(k,o)=>{ let g=rows.find(x=>x.k===k); if(!g) rows.push(g={k,vd:V[k]||'',m:!!o.m,n:'',tasks:[]}); if(o.n) g.n=o.n; if(o.t) g.tasks.push(o.t); };
+  Object.entries(r.workers||{}).forEach(([k,v])=>{ if(!(+v>0)||isMachTrade(k)||/工程師|監工|主任/.test(k)) return;
+    add(k,{n:cnt(k,false)+(pourText(r,k)?'（'+pourText(r,k)+'）':'')}); tasks.filter(t=>t.trade===k).forEach(t=>{ add(k,{t}); used.add(t); }); });
+  Object.entries(machinesOf(r)).forEach(([k,v])=>add(k,{m:true,n:(r.machines&&k in r.machines)?cntM(k):`×${fmtN(+v)} 台`}));
+  tasks.filter(t=>!used.has(t)&&t.trade&&!/工程師|監工|主任/.test(t.trade)).forEach(t=>{ add(t.trade,{t}); used.add(t); });
+  const byV=new Map(); rows.forEach(g=>{ const q=g.vd||'\u0000'+g.k; byV.has(q)?byV.get(q).push(g):byV.set(q,[g]); });
+  byV.forEach(gs=>gs.forEach(g=>{ const nm=esc(tShow(g.k,g.vd)), many=gs.length>1||g.m;   /* the trade is named when the vendor has more than one line, and always for a machine */
+    work.push(li(`<b>${g.vd?'（'+esc(g.vd)+'）'+(many?nm:''):nm}</b>${g.n?' '+g.n:''}${g.tasks.length?'：'+g.tasks.map(txt).join('、'):''}`, g.tasks.some(t=>t.status==='doing')?'doing':'')); }));
   { const eg=tasks.filter(t=>!used.has(t)&&t.trade&&/工程師|監工|主任/.test(t.trade)); if(eg.length){ eg.forEach(t=>used.add(t)); work.unshift(li(`<b>${esc(eg[0].trade.split(/[／\/]/)[0])}</b>：${eg.map(txt).join('、')}`,eg.some(t=>t.status==='doing')?'doing':'')); } }   // the engineers' own work items, first in the list
   const rest=tasks.filter(t=>!used.has(t)); if(rest.length) work.push(li(rest.map(txt).join('、'),rest.some(t=>t.status==='doing')?'doing':''));
   (r.tasks||[]).filter(t=>t.status==='next').forEach(t=>next.push(li(`${esc(taskLabel(t))}${t.trade?`（${esc(V[t.trade]||t.trade)}）`:''}`)));

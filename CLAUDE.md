@@ -282,3 +282,4 @@ No network on Claude's side is guaranteed, so test with a fake Firebase: serve t
 - Accuracy: 預算工項 and 預定進度 are set up once by hand, only what follows the 日報 is automatic; what fills itself in is the work planned the day before, and the person still saves.
 - Filling a 日報 takes 「5 分鐘以內」 (Danny 2026-12-25), never 三分鐘; same words everywhere on the homepage.
 - `.say` now reads 「每天只填一份日報，週報、月報、時程表和 3D 動畫都有了。」 with 「都有了。」 in yellow; keep the section's `aria-label` the same as the text.
+- 今日重點 (`dayHighlights`): one line per crew or machine, each with its own count and work, even when the vendor is the same (Danny 2026-12-25: 「同一個廠商但不同工項請個別填寫人數」). The trade is named after the vendor when that vendor has more than one line.
