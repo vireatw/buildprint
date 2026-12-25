@@ -272,3 +272,4 @@ No network on Claude's side is guaranteed, so test with a fake Firebase: serve t
 
 ## 押送工：管尾／整平（2026-12-25）
 - `r.pour[工種]={h,s}`: 管尾 and 整平, always adding up to the crew (`pourFit`). It fills itself (管尾 1, the rest 整平) on today's and new reports; a past report shows 未填 until someone taps, so a guess is never written into the past. Shown on 今日重點, 出工明細, the report PDF's crew line, and in 3D (exactly that many men hold the hose / level).
+- 3D machines stand on the poured 一樓地坪 (`pitAt(x,y,true)` in `animVehicle`), never at the bottom of the old pit. 押送工 + 預拌車 without a 押送車 on the 日報: the pump is drawn anyway (`pumpV.implied`), but is not counted in the 工種 list and never written into the 日報.

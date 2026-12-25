@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="bp-build" content="20261225090000">
+<meta name="bp-build" content="20261225100000">
 <title>築跡 Buildprint</title>
 <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0C0E12" media="(prefers-color-scheme: dark)">
@@ -2875,7 +2875,7 @@ function islLegend(){
   if(!ks.length&&!anyM){ el.hidden=true; el.innerHTML=''; return; }
   const hat=c=>`<svg class="lh" viewBox="0 0 20 14" aria-hidden="true"><path d="M3 11C3 5.5 6 2.5 10 2.5S17 5.5 17 11Z" fill="${c}" stroke="rgba(0,0,0,.35)" stroke-width="1"/><rect x="1" y="10.5" width="18" height="2.6" rx="1.3" fill="${c}" stroke="rgba(0,0,0,.35)" stroke-width="1"/></svg>`;
   let mini=false; try{ mini=localStorage.getItem('gongdi.legendMini')==='1'; }catch(e){}
-  const vm={}; ((SIM.st&&SIM.st.vehicles)||[]).forEach(v=>{ if(v.hidden&&v.type!=='mixer') return; const k=v.mk||''; if(!k) return; (vm[k]=vm[k]||{n:0,v:v.vendor||''}).n++; });
+  const vm={}; ((SIM.st&&SIM.st.vehicles)||[]).forEach(v=>{ if(v.implied||(v.hidden&&v.type!=='mixer')) return; const k=v.mk||''; if(!k) return; (vm[k]=vm[k]||{n:0,v:v.vendor||''}).n++; });
   { const MC=(SIM.st&&SIM.st.machCount)||{}; Object.keys(MC).forEach(k=>{ const n=Math.ceil(+MC[k]||0); if(n>0){ (vm[k]=vm[k]||{n:0,v:''}).n=Math.max(vm[k].n,n); } }); }   // the count on the 日報 (a truck that is out on the road still counts)
   const mk=Object.keys(vm), mIco=`<svg class="lh lm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5h9a2 2 0 0 1 0 4H4a2 2 0 0 1 0-4z"/><path d="M3 16.5v-4h3.5l1-3.5H11v7.5"/><path d="M11 12.5l4.5-6 4.5 3.2"/><path d="M20 9.7v3.3l-2.6 1.2"/></svg>`;
   const tot=ks.reduce((a,k)=>a+by[k].n,0)+mk.reduce((a,k)=>a+vm[k].n,0);   // each machine counts as one person (its operator)
@@ -4196,7 +4196,7 @@ function rngOf(seed){ let s=0; for(const c of seed) s=(s*131+c.charCodeAt(0))>>>
 // 工地動畫 is drawn in 3D (sim3d.js) on every device. The module starts loading as the page opens; until it is ready the
 // 2D canvas shows only the plain ground. The old 2D drawing in simDraw is kept only for a device whose WebGL cannot start.
 try{ localStorage.removeItem('bp3d'); }catch(e){}
-let G3_MOD=null; const G3_LOAD=import('./sim3d.js?v=55').then(m=>Promise.race([m.kitReady,new Promise(r=>setTimeout(r,2500))]).then(()=>(G3_MOD=m))).catch(e=>{ console.warn('3D off',e); return null; });
+let G3_MOD=null; const G3_LOAD=import('./sim3d.js?v=56').then(m=>Promise.race([m.kitReady,new Promise(r=>setTimeout(r,2500))]).then(()=>(G3_MOD=m))).catch(e=>{ console.warn('3D off',e); return null; });
 function g3Mount(){ if(!SIM.cv) return;
   const put=()=>{ if(!SIM.gl||!SIM.cv) return; const h=SIM.cv.parentElement; if(SIM.gl.canvas.parentElement!==h) h.insertBefore(SIM.gl.canvas,SIM.cv); h.classList.add('g3'); simDraw(); };
   if(SIM.gl){ put(); return; } if(SIM.glWait) return; SIM.glWait=true;
@@ -5019,7 +5019,9 @@ function simBuild(r){
     const dc={x:drop.x+drop.w/2,y:drop.y+drop.d/2}; yStackPt=[[0,0.85],[0,-0.85],[0.95,0],[-0.95,0]].map(([a,b])=>({x:dc.x+a,y:dc.y+b})).find(c=>inSite(c.x,c.y)&&dProp(c.x,c.y)>0.3&&vehicles.every(v=>Math.hypot(c.x-v.x,c.y-v.y)>1.2))||{x:dc.x,y:dc.y+0.85};
     if(cr&&craneLifts(r,/模板|吊運|吊走|運出|拆模/)){ cr.hoist=drop; cr.aim=Math.atan2(dc.y-cr.y,dc.x-cr.x); cr.mk0job='吊運拆下的模板'; } }
   let pumpV=null;
-  if(nPump>0){
+  /* a 押送工 crew and 預拌車 on the 日報 but no 押送車 typed in: the pump is there all the same, so it is drawn (not counted in the 工種 list, never written into the 日報) */
+  const impPump=!nPump&&nMix>0&&!!(r&&Object.entries(r.workers||{}).some(([k,v])=>isPourK(k)&&present(k,v,false)>0));
+  if(nPump>0||impPump){
     let p=(transport||vehicles.some(v=>v.park===park))? takeSpot() : (used.push(park),park);
     const ax0=Math.abs(GT.t.x)>=Math.abs(GT.t.y), cand=ax0?[{x:Math.sign(GT.t.x)||1,y:0},{x:-(Math.sign(GT.t.x)||1),y:0}]:[{x:0,y:Math.sign(GT.t.y)||1},{x:0,y:-(Math.sign(GT.t.y)||1)}];
     const inY=(q)=>!yard||inZone(yard,q.x,q.y);
@@ -5053,7 +5055,7 @@ function simBuild(r){
       if(Q.length>=2){ pts=Q; pOut=true; } }
     if(pts.length<2) pts=[{x:GW/2-1,y:GH/2},{x:GW/2+1,y:GH/2}];
     { let acc=0; pts.forEach((q,i)=>{ if(i) acc+=Math.hypot(q.x-pts[i-1].x,q.y-pts[i-1].y)*(pOut?0.7:1); q.s=acc; }); }   /* a perimeter run is long: the hose moves along it a little faster, but never faster than the crew can walk */
-    pumpV={type:'pump',x:p.x,y:p.y,dir:Math.atan2(u.y,u.x),u,targets:pts,cur:null,ph:0,zone:pOut?null:pz,outside:pOut};
+    pumpV={type:'pump',x:p.x,y:p.y,dir:Math.atan2(u.y,u.x),u,implied:impPump,targets:pts,cur:null,ph:0,zone:pOut?null:pz,outside:pOut};
     vehicles.push(pumpV);
     // one mixer at a time backs up to the pump, unloads ~30 s, drives out; the next one comes in
     const fi=Math.hypot(u.x+GT.n.x,u.y+GT.n.y)<0.5?2.2:2.35, feed={x:p.x-u.x*fi,y:p.y-u.y*fi}, appr={x:p.x-u.x*4.9,y:p.y-u.y*4.9}, span=GW+GH;
@@ -5096,7 +5098,7 @@ function simBuild(r){
     const mkFor=v=>{ if(v.mk0) return v.mk0; if(v.type==='truck'&&!v.crane&&haulL.length) return haulL[hi++%haulL.length]; const re=v.type==='truck'?(v.crane?/吊卡/:/卡車|土車|土方車|傾卸|砂石|貨車|未分類|吊卡/):v.type==='mcrane'?/吊車|起重/:v.type==='mixer'?/預拌|攪拌/:v.type==='pump'?/泵浦|幫浦|押送/:v.type==='digger'?/怪手|挖/:v.type==='skid'?/山貓/:v.type==='small'?/堆高|鏟|高空/:/./;
       return Object.keys(MM).find(k=>re.test(k)&&!(v.type==='mcrane'&&/吊卡/.test(k)))||({truck:v.crane?'吊卡車':'卡車',mcrane:'吊車',mixer:'預拌車',pump:'押送車',digger:'怪手',skid:'山貓',small:'機具'})[v.type]; };
     vehicles.forEach(v=>{ v.mk=mkFor(v); v.vendor=((r&&r.vendors)||{})[v.mk]||''; v.count=MM[v.mk]||''; v.shift=shiftText(r||{},v.mk);
-      v.job= v.type==='pump'?`泵送混凝土${pumpV&&pumpV.outside?'至外圍':pumpV&&pumpV.zone?'至'+pumpV.zone.name:''}`
+      v.job= v.type==='pump'?`泵送混凝土${pumpV&&pumpV.outside?'至外圍':pumpV&&pumpV.zone?'至'+pumpV.zone.name:''}${v.implied?'（日報沒填押送車）':''}`
            : v.type==='mixer'?(v.feeding?'將混凝土倒入押送車':'等待卸料')+(mixText(r,v.mk)?'（'+mixText(r,v.mk)+'）':'')
            : v.type==='truck'?(v.static?'待命':(transport&&/模板|拆模/.test(transport.text)?'載運拆下的模板':(transport?transport.text:'載運')))
            : v.type==='mcrane'?(v.mk0job||'吊掛作業') : v.type==='digger'?(v.dig?'挖土、整理土方':'待命') : v.type==='skid'?(v.work?'搬運土方':'待命') : (SMALL_JOB[v.sk]||'作業中');
