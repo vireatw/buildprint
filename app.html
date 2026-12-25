@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="bp-build" content="20261225140000">
+<meta name="bp-build" content="20261225150000">
 <title>築跡 Buildprint</title>
 <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0C0E12" media="(prefers-color-scheme: dark)">
@@ -6900,10 +6900,12 @@ const setBt=()=>{ const b=document.querySelector('.btabs'); if(b) document.docum
 let vvGap=0;
 const fixBar=()=>{ const b=document.querySelector('.btabs'), vv=window.visualViewport; if(!b||!vv||getComputedStyle(b).display==='none') return;
   if(vv.scale&&Math.abs(vv.scale-1)>0.01) return;   /* pinched in: leave it */
+  /* pulled past the end of the page (the iPhone's rubber band): the visible area slides for a moment and then springs back. Following it pushed the bar off the screen (Danny 2026-12-25), so only measure at rest */
+  const y=window.scrollY, end=Math.max(0,document.documentElement.scrollHeight-window.innerHeight); if(Math.abs(vv.offsetTop)>1||y<-1||y>end+1) return;
   const g=(vv.offsetTop+vv.height)-b.getBoundingClientRect().bottom; if(Math.abs(g)<1) return;
   vvGap=Math.max(0,Math.min(140,Math.round(vvGap+g))); document.documentElement.style.setProperty('--vvGap',vvGap+'px'); };
 const fixBarSoon=()=>{ fixBar(); requestAnimationFrame(fixBar); [120,400,900].forEach(t=>setTimeout(fixBar,t)); };
-if(window.visualViewport){ visualViewport.addEventListener('resize',fixBarSoon); visualViewport.addEventListener('scroll',fixBar); } addEventListener('resize',fixBarSoon); addEventListener('orientationchange',fixBarSoon); fixBarSoon();
+if(window.visualViewport){ visualViewport.addEventListener('resize',fixBarSoon); { let st=0; visualViewport.addEventListener('scroll',()=>{ clearTimeout(st); st=setTimeout(fixBar,300); }); } } addEventListener('resize',fixBarSoon); addEventListener('orientationchange',fixBarSoon); fixBarSoon();
 /*XT-BEGIN*/
 /* ============ XT: 預算工項與進度（S 曲線）、材料進場、巡檢、週報／月報、行政表單 ============
    Data: SITE.budget=[{id,no,name,unit,qty,price,w,ps,pe}] · SITE.forms=[{id,type,date,f}]
