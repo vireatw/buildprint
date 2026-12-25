@@ -290,6 +290,6 @@ No network on Claude's side is guaranteed, so test with a fake Firebase: serve t
 - Home-screen app: iOS makes the non-scrolling 3D page about one status bar too short, so the tab bar sat high with a black strip under it. `html{min-height:calc(100% + env(safe-area-inset-top))}` in standalone, plus `fixBar` measuring against `screen.height` on that page. Not checked on a real iPhone from Claude's side.
 
 ## 首頁的筆電動畫（2026-12-25）
-- `#dash` shows `product/img/laptop.mp4` / `laptop-m.mp4` (1080 and 780 square, 10 s silent loop, 30 fps) over the still `laptop.webp`: a glass laptop showing 今日進度 → 圖說 → 填日報 with made-up numbers. It replaced `dash.webp` there.
-- It is made from Uberdesigner's paid template "Stack Glass" (Danny's plan covers commercial use). Their licence forbids sharing the template: **never put its source or prompt in this public repo**, only the finished film. Danny has the source as a zip.
+- `#dash` shows `product/img/laptop.mp4` / `laptop-m.mp4` (1080 and 780 square, 10 s silent loop, 30 fps) over the still `laptop.webp`: a graphite device with a backlit amber progress face and an orange folder, showing 今日進度 → 圖說 → 填日報 with made-up numbers. It replaced `dash.webp` there.
+- It is made from Uberdesigner's paid template "Stack Glass", style **Tactile** (Danny switched from the glass style the same day; Danny's plan covers commercial use). Their licence forbids sharing the template: **never put its source or prompt in this public repo**, only the finished film. Danny has the source as a zip.
 - The film is stylised, so the line under it says 示意動畫. Show only things the app really does (photos are added by tapping, not by dragging).
