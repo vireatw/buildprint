@@ -264,10 +264,9 @@ const AUTH_ERR = {
   'auth/missing-password': '請輸入密碼',
 };
 const authMsg = e => AUTH_ERR[e && e.code] || ('發生錯誤：' + ((e && (e.code || e.message)) || e));
-const LOGO = '<img class="bplogo" src="logo-icon.png?v=2" alt="" aria-hidden="true">';   // the BUILD footprint logo (same file as the home-screen icon)
 
 const CSS = `
-#bpGate{position:fixed;inset:0;z-index:9999;background:#15232E;color:#fff;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:calc(env(safe-area-inset-top) + 48px) 20px 40px;font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif}
+#bpGate{position:fixed;inset:0;z-index:9999;background:#0C151F;color:#fff;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:calc(env(safe-area-inset-top) + 48px) 20px 40px;font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif}
 #bpGate[hidden]{display:none}
 #bpGate .pwr{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:14px;color:#9fb0bf;transition:color .15s}
 #bpGate .pwr i{width:18px;height:18px;border-radius:50%;border:2px solid #5c7080;box-sizing:border-box;display:grid;place-items:center;flex:none;transition:background .15s,border-color .15s}
@@ -309,6 +308,43 @@ const CSS = `
 @keyframes bpdot{0%,60%,100%{opacity:.2}30%{opacity:1}}
 @media (prefers-reduced-motion:reduce){#bpGate .walk i{animation:none;opacity:.85}#bpGate .ld span{animation:none}}
 #bpGate.splash .err{text-align:center;margin-top:28px}
+/* sign-in and join: the look of the homepage (2026-12-25). Phone: the site film on top, the form under it; from 700px wide: film left, form right */
+#bpGate.auth{display:block;padding:0}
+#bpGate .au{min-height:100%;display:flex;flex-direction:column}
+#bpGate .au-film{position:relative;flex:none;height:calc(clamp(120px,27vh,270px) + env(safe-area-inset-top));overflow:hidden;background:#0C151F}
+#bpGate .au-film img.pic,#bpGate .au-film video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:47% 50%}
+#bpGate .au-film video{opacity:0;transition:opacity .4s}#bpGate .au-film video.on{opacity:1}
+#bpGate .au-film::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(12,21,31,.82),rgba(12,21,31,0) 46%),linear-gradient(0deg,#0C151F,rgba(12,21,31,0) 45%)}
+#bpGate .au-logo{position:absolute;z-index:1;left:20px;top:calc(env(safe-area-inset-top) + 10px);display:block;padding:6px 0}
+#bpGate .au-logo img{display:block;height:38px;width:auto}
+#bpGate .au-say{display:none}
+#bpGate .au-form{flex:1;padding:18px 20px calc(env(safe-area-inset-bottom) + 32px)}
+#bpGate .au-form .bx{margin:0 auto}
+#bpGate.auth h1{margin:0 0 20px;font-size:32px;line-height:1.25;font-weight:700;letter-spacing:0;color:#fff}
+#bpGate.auth .tabs{background:none;border-radius:0;padding:0;gap:24px;margin:0 0 20px;border-bottom:1px solid #263442}
+#bpGate.auth .tabs button{flex:none;min-height:44px;padding:0;border-radius:0;color:#A3B1BE;font-size:18px;margin-bottom:-1px;border-bottom:2px solid transparent}
+#bpGate.auth .tabs button[aria-pressed=true]{background:none;color:#fff;border-bottom-color:#fff}
+#bpGate.auth label{color:#C6D0D9}
+#bpGate.auth input{min-height:50px;background:#14202C;border-color:#5C6E7E}
+#bpGate.auth input:focus{outline:2px solid #fff;outline-offset:0}
+#bpGate.auth .go{min-height:52px;margin-top:24px;border-radius:999px;background:#F5B700;color:#0C151F;transition:background .15s}
+#bpGate.auth .go:active{background:#D9A200}
+@media (hover:hover){#bpGate.auth .go:hover{background:#FFC61A}}
+#bpGate.auth .err:empty{display:none}
+#bpGate.auth .lnk{color:#fff;min-height:44px;margin-top:8px;text-underline-offset:4px}
+#bpGate.auth .note{color:#A3B1BE}#bpGate.auth form~.note{margin-top:18px}#bpGate.auth .note a{display:inline-block;padding:11px 0;margin:-6px 0;color:#fff;text-underline-offset:4px}
+#bpGate.auth .go:focus-visible,#bpGate.auth button:focus-visible,#bpGate.auth a:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@media (min-width:700px){
+  #bpGate .au{flex-direction:row}
+  #bpGate .au-film{flex:1;height:100vh;height:100dvh;position:sticky;top:0}
+  #bpGate .au-film::after{background:linear-gradient(rgba(12,21,31,.8),rgba(12,21,31,0) 24%),linear-gradient(0deg,rgba(12,21,31,.95),rgba(12,21,31,.6) 30%,rgba(12,21,31,0) 62%)}
+  #bpGate .au-form{flex:0 0 min(46%,520px);box-sizing:border-box;padding:40px;display:flex}
+  #bpGate .au-form .bx{margin:auto}
+  #bpGate .au-logo{left:max(32px,env(safe-area-inset-left));top:24px}#bpGate .au-logo img{height:46px}
+  #bpGate .au-say{display:block;position:absolute;z-index:1;left:max(32px,env(safe-area-inset-left));right:24px;bottom:32px;margin:0;font-size:clamp(26px,3.7vw,56px);line-height:1.25;font-weight:700}
+  #bpGate .au-say span{display:block;white-space:nowrap}#bpGate .au-say em{font-style:normal;color:#F5B700}
+}
+@media (min-width:700px) and (max-height:480px){#bpGate .au-form{padding:20px 32px}}
 @keyframes bpspin{to{transform:rotate(360deg)}}
 .bp-codes{display:grid;gap:10px;margin:10px 0}
 .bp-code{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -347,11 +383,26 @@ function ensureGate() {
   document.body.appendChild(g); return g;
 }
 let tab = 'in';
+/* the sign-in frame: the homepage's site film beside (or above) the form. Kept while switching 登入／註冊, so the film does not start again */
+function authPane(g) {
+  g.scrollTop = 0;
+  let p = g.querySelector('.au-form'); if (p) return p;
+  g.innerHTML = `<div class="au"><div class="au-film"><img class="pic" src="product/img/hero.webp?v=8" alt=""><video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+    <a class="au-logo" href="./?home=1" aria-label="築跡首頁"><img src="logo-wordmark.svg" alt="築跡 BuildPrint" width="63" height="42"></a>
+    <p class="au-say"><span>日報填一次，</span><span><em>報表、S 曲線</em></span><span>自動出來</span></p></div><div class="au-form"></div></div>`;
+  const v = g.querySelector('video');
+  if (!matchMedia('(prefers-reduced-motion:reduce)').matches) {
+    v.muted = true; v.src = innerWidth <= 980 ? 'product/img/hero-m.mp4?v=8' : 'product/img/hero.mp4?v=8';
+    v.addEventListener('playing', () => v.classList.add('on'), { once: true });
+    const pl = v.play(); if (pl) pl.catch(() => {});   // low power mode: the still picture stays
+  }
+  return g.querySelector('.au-form');
+}
 function overlay(state, msg) {
   const g = ensureGate();
   if (!state) { g.hidden = true; g.innerHTML = ''; return; }
   g.hidden = false;
-  const head = `<div class="hd">${LOGO}<div><b>築跡</b><small>Buildprint · 工地日報</small></div></div>`;
+  g.classList.toggle('auth', state === 'signin' || state === 'join');
   g.classList.toggle('splash', state === 'loading' || state === 'error');   // loading: big centred logo, 築跡 underneath
   const lock = `<img class="lockup" src="logo-wordmark.png?v=2" alt="築跡 BuildPrint" width="600" height="386">`;   // 築跡 + BuildPrint in white (Danny 2026-12-04: no big BUILD footprint on the splash; the walking footprints stay)
   if (state === 'loading') {   // footprints walking from right to left under the logo, one step at a time (築跡: the traces of building); toes turned slightly out, never in
@@ -360,7 +411,7 @@ function overlay(state, msg) {
     clearTimeout(overlay.slowT); overlay.slowT = setTimeout(() => { const n = g.querySelector('.slow'); if (n && g.classList.contains('splash') && !g.hidden) n.hidden = false; }, 15000); return; }
   if (state === 'error') { g.innerHTML = `<div class="bx">${lock}<p class="err">${esc(msg)}</p><button class="go" onclick="location.reload()">重新整理</button></div>`; return; }
   if (state === 'join') {
-    g.innerHTML = `<div class="bx">${head}
+    authPane(g).innerHTML = `<div class="bx"><h1>輸入邀請碼</h1>
       <p class="note">你好，<b>${esc(me.name)}</b>（${esc(me.email)}）。輸入工地管理員給你的邀請碼就能加入。</p>
       <label for="bpCode">邀請碼（管理員給你的）</label><input id="bpCode" autocomplete="off" autocapitalize="characters" placeholder="例如 K7Q2-M9PX">
       <button class="go" id="bpJoin">加入</button><p class="err" id="bpErr"></p>
@@ -380,7 +431,7 @@ function overlay(state, msg) {
     return;
   }
   // signin
-  g.innerHTML = `<div class="bx">${head}
+  authPane(g).innerHTML = `<div class="bx">
     <div class="tabs" role="group" aria-label="登入或註冊"><button data-t="in" aria-pressed="${tab === 'in'}">登入</button><button data-t="up" aria-pressed="${tab === 'up'}">註冊</button></div>
     <form id="bpForm" novalidate>
       ${tab === 'up' ? '<label for="bpName">名字（同事會看到）</label><input id="bpName" autocomplete="name" placeholder="例如 王小明">' : ''}
@@ -391,7 +442,7 @@ function overlay(state, msg) {
       <button class="go" id="bpGo" type="submit">${tab === 'up' ? '註冊並加入' : '登入'}</button>
     </form>
     <p class="err" id="bpErr"></p>
-    ${tab === 'in' ? '<button class="lnk" id="bpReset">忘記密碼</button>' : '<p class="note">工地管理員第一次註冊時，邀請碼可以留空。</p>'}
+    ${tab === 'in' ? '<button class="lnk" id="bpReset">忘記密碼</button>' : '<p class="note">工地管理員第一次註冊時，邀請碼可以留空。<br>公司還沒開通？<a href="./?home=1#start">看怎麼申請</a></p>'}
   </div>`;
   g.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; overlay('signin'); });
   /* the rule turns green while typing, not after 註冊 is pressed */
