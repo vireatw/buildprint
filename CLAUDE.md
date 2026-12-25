@@ -276,3 +276,8 @@ No network on Claude's side is guaranteed, so test with a fake Firebase: serve t
 
 ## 字不可以跑出格子（2026-12-25）
 - Every number tile must hold a long value at 320 px with iPhone letters (a little wider than desktop Chrome: test with letter-spacing +.035em). A unit that does not fit drops to the next line as a whole; long names end in 「…」. 累計出工 counts 工 (half days are 0.5), so its unit is 工, not 人次.
+
+## 首頁文字潤稿（2026-12-25）
+- Danny approved 23 wording changes made with the skills speak-human-tw, humanizer-tw, good-writing-tw and zh-tw-writing. Rules for new homepage text: no 「自動」 in every line, no repeated 用／看 in one sentence, no English where a Chinese word works, and say exactly what the app does.
+- Accuracy: 預算工項 and 預定進度 are set up once by hand, only what follows the 日報 is automatic; what fills itself in is the work planned the day before, and the person still saves.
+- `.say` now reads 「每天只填一份日報，週報、月報、時程表和 3D 動畫都有了。」 with 「都有了。」 in yellow; keep the section's `aria-label` the same as the text.
