@@ -396,7 +396,7 @@ function ensureGate() {
   g = document.createElement('div'); g.id = 'bpGate'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-label', '登入築跡');
   document.body.appendChild(g); return g;
 }
-let tab = 'in';
+let tab = /[?&]up=1(&|$)/.test(location.search) ? 'up' : 'in';   /* 免費開始 on the homepage opens 註冊 */
 /* the sign-in frame: the homepage's site film beside (or above) the form. Kept while switching 登入／註冊, so the film does not start again */
 function authPane(g) {
   g.scrollTop = 0;

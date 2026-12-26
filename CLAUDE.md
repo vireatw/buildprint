@@ -329,9 +329,10 @@ No network on Claude's side is guaranteed, so test with a fake Firebase: serve t
 - The big number is the tax-included price (營業稅法 §32: 標示的定價應內含營業稅), the before-tax price sits right under it: 單一工地 1,040／月, 10,395／年 (未稅 990／9,900); 不限工地 6,290／月, 62,895／年 (未稅 5,990／59,900). Never show only the before-tax price.
 - Styles are at the end of `home.css` (`.prices`, `.price`). These edits were made directly in index.html／home.css: carry them into the homepage source zip before any rebuild.
 
-## 免費方案（2026-12-26，還沒打開）
+## 免費方案（2026-12-26 打開）
 - Danny: 填日報 and some features free, the rest paid; **3D is never free, not in the trial either**; trial = 7 days. Free: 填日報, 今日重點, CAD 看圖, 天氣, 以前的日報, 打卡, 圖說; limits 1 site, 3 people, 3 photos a report (8 files a day for the company). Paid: 3D, 週報／月報／表單／照片 PDF, 匯出, 預算工項／S 曲線／估驗, 收文紀錄, 只能看 accounts, more sites／people／photos. The trial week opens everything except 3D, with the free limits.
 - Data: a self-made company is `orgs/u_{uid}` {free:true, freeSite:'f_{uid}', siteLimit:1, paidUntil: the moment it was made, trialUntil} with `seats/1..3`; members carry `seat`. 客戶公司 →「＋1 個月／＋1 年」 turns it into a paid one (then set 工地上限); when that lapses it drops back to free, not to read-only. Companies 築跡 opened have no `free` and work as before.
 - Code: `W.plan()` (backend.js) → `planCan(f)` (app.html, f = 3d／pdf／prog／paper); locked cards `.lockd`/`.lockc`, 3D page `.lk3`, `upSheet(f)`. A new paid feature must be added there. 3D and PDF run in the browser, so for those the lock is only in the app; sites, people, photos, budget, 估驗, forms and 收文 are enforced by firestore.rules.
 - Switches, in this order: Blaze plan + budget alert → publish firestore.rules (ask Danny) → `settings/plans` {open:true} → `FREE_PLAN = true` in config.js → the free plan on the homepage price section.
 - Rules tests: `free.mjs` (60 cases) against the emulator, together with the older suites.
+- Opened 2026-12-26 after Danny upgraded to Blaze (budget alert NT$160). To close sign-up quickly: set `settings/plans` {open:false}; people already on the free plan keep working. Homepage: 免費方案 is the first card in `#price`, every main button is 免費開始 → `app.html?up=1` (opens 註冊).

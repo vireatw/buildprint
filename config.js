@@ -14,4 +14,4 @@ export const FIREBASE_CONFIG = {
 export const PHOTO_STORE = false;
 // 免費方案 (Danny 2026-12-26): lets people open a company themselves from the sign-up screen. Turn on only after firestore.rules is
 // published, settings/plans has { open: true }, and the project is on the Blaze plan (the free quota would run out and stop everyone).
-export const FREE_PLAN = false;
+export const FREE_PLAN = true;
