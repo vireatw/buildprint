@@ -322,41 +322,41 @@ const CSS = `
 @keyframes bpdot{0%,60%,100%{opacity:.2}30%{opacity:1}}
 @media (prefers-reduced-motion:reduce){#bpGate .walk i{animation:none;opacity:.85}#bpGate .ld span{animation:none}}
 #bpGate.splash .err{text-align:center;margin-top:28px}
-/* sign-in and join: the look of the homepage (2026-12-25). Phone: the site film on top, the form under it; from 700px wide: film left, form right */
-#bpGate.auth{display:block;padding:0}
+/* sign-in and join: the look of the homepage (2026-12-26: black and violet). Phone: the site film on top, the form under it; from 700px wide: film left, form right */
+#bpGate.auth{display:block;padding:0;background:#040406}
 #bpGate .au{min-height:100%;display:flex;flex-direction:column}
-#bpGate .au-film{position:relative;flex:none;height:calc(clamp(120px,27vh,270px) + env(safe-area-inset-top));overflow:hidden;background:#0C151F}
+#bpGate .au-film{position:relative;flex:none;height:calc(clamp(120px,27vh,270px) + env(safe-area-inset-top));overflow:hidden;background:#040406}
 #bpGate .au-film img.pic,#bpGate .au-film video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:47% 50%}
 #bpGate .au-film video{opacity:0;transition:opacity .4s}#bpGate .au-film video.on{opacity:1}
-#bpGate .au-film::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(12,21,31,.82),rgba(12,21,31,0) 46%),linear-gradient(0deg,#0C151F,rgba(12,21,31,0) 45%)}
+#bpGate .au-film::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(4,4,6,.82),rgba(4,4,6,0) 46%),linear-gradient(0deg,#040406,rgba(4,4,6,0) 45%)}
 #bpGate .au-logo{position:absolute;z-index:1;left:20px;top:calc(env(safe-area-inset-top) + 10px);display:block;padding:6px 0}
 #bpGate .au-logo img{display:block;height:38px;width:auto}
 #bpGate .au-say{display:none}
 #bpGate .au-form{flex:1;padding:18px 20px calc(env(safe-area-inset-bottom) + 32px)}
 #bpGate .au-form .bx{margin:0 auto}
-#bpGate.auth h1{margin:0 0 20px;font-size:32px;line-height:1.25;font-weight:700;letter-spacing:0;color:#fff}
-#bpGate.auth .tabs{background:none;border-radius:0;padding:0;gap:24px;margin:0 0 20px;border-bottom:1px solid #263442}
-#bpGate.auth .tabs button{flex:none;min-height:44px;padding:0;border-radius:0;color:#A3B1BE;font-size:18px;margin-bottom:-1px;border-bottom:2px solid transparent}
+#bpGate.auth h1{margin:0 0 20px;font-size:32px;line-height:1.25;font-weight:500;letter-spacing:0;color:#fff}
+#bpGate.auth .tabs{background:none;border-radius:0;padding:0;gap:24px;margin:0 0 20px;border-bottom:1px solid #26263a}
+#bpGate.auth .tabs button{flex:none;min-height:44px;padding:0;border-radius:0;color:#a6a7ba;font-size:18px;margin-bottom:-1px;border-bottom:2px solid transparent}
 #bpGate.auth .tabs button[aria-pressed=true]{background:none;color:#fff;border-bottom-color:#fff}
-#bpGate.auth label{color:#C6D0D9}
-#bpGate.auth input{min-height:50px;background:#14202C;border-color:#5C6E7E}
+#bpGate.auth label{color:#c9cadb}
+#bpGate.auth input{min-height:50px;background:#0e0e17;border-color:#66678a}
 #bpGate.auth input:focus{outline:2px solid #fff;outline-offset:0}
-#bpGate.auth .go{min-height:52px;margin-top:24px;border-radius:999px;background:#F5B700;color:#0C151F;transition:background .15s}
-#bpGate.auth .go:active{background:#D9A200}
-@media (hover:hover){#bpGate.auth .go:hover{background:#FFC61A}}
+#bpGate.auth .go{min-height:52px;margin-top:24px;border-radius:999px;background:linear-gradient(180deg,#5a49ff,#3d2de6 58%,#4a3aff);color:#fff;box-shadow:inset 0 0 0 1px rgba(190,180,255,.28),inset 0 1px 1px rgba(255,255,255,.45),0 8px 30px -8px rgba(96,76,255,.8);transition:filter .15s}
+#bpGate.auth .go:active{filter:brightness(.88)}
+@media (hover:hover){#bpGate.auth .go:hover{filter:brightness(1.12)}}
 #bpGate.auth .err:empty{display:none}
 #bpGate.auth .lnk{color:#fff;min-height:44px;margin-top:8px;text-underline-offset:4px}
-#bpGate.auth .note{color:#A3B1BE}#bpGate.auth form~.note{margin-top:18px}#bpGate.auth .note a{display:inline-block;padding:11px 0;margin:-6px 0;color:#fff;text-underline-offset:4px}
+#bpGate.auth .note{color:#a6a7ba}#bpGate.auth form~.note{margin-top:18px}#bpGate.auth .note a{display:inline-block;padding:11px 0;margin:-6px 0;color:#fff;text-underline-offset:4px}
 #bpGate.auth .go:focus-visible,#bpGate.auth button:focus-visible,#bpGate.auth a:focus-visible{outline:2px solid #fff;outline-offset:3px}
 @media (min-width:700px){
   #bpGate .au{flex-direction:row}
   #bpGate .au-film{flex:1;height:100vh;height:100dvh;position:sticky;top:0}
-  #bpGate .au-film::after{background:linear-gradient(rgba(12,21,31,.8),rgba(12,21,31,0) 24%),linear-gradient(0deg,rgba(12,21,31,.95),rgba(12,21,31,.6) 30%,rgba(12,21,31,0) 62%)}
+  #bpGate .au-film::after{background:linear-gradient(rgba(4,4,6,.8),rgba(4,4,6,0) 24%),linear-gradient(0deg,rgba(4,4,6,.95),rgba(4,4,6,.6) 30%,rgba(4,4,6,0) 62%)}
   #bpGate .au-form{flex:0 0 min(46%,520px);box-sizing:border-box;padding:40px;display:flex}
   #bpGate .au-form .bx{margin:auto}
   #bpGate .au-logo{left:max(32px,env(safe-area-inset-left));top:24px}#bpGate .au-logo img{height:46px}
-  #bpGate .au-say{display:block;position:absolute;z-index:1;left:max(32px,env(safe-area-inset-left));right:24px;bottom:32px;margin:0;font-size:clamp(26px,3.7vw,56px);line-height:1.25;font-weight:700}
-  #bpGate .au-say span{display:block;white-space:nowrap}#bpGate .au-say em{font-style:normal;color:#F5B700}
+  #bpGate .au-say{display:block;position:absolute;z-index:1;left:max(32px,env(safe-area-inset-left));right:24px;bottom:32px;margin:0;font-size:clamp(26px,3.7vw,56px);line-height:1.25;font-weight:500}
+  #bpGate .au-say span{display:block;white-space:nowrap}#bpGate .au-say em{font-style:normal;color:#c0b3ff}
 }
 @media (min-width:700px) and (max-height:480px){#bpGate .au-form{padding:20px 32px}}
 @keyframes bpspin{to{transform:rotate(360deg)}}
@@ -403,7 +403,7 @@ function authPane(g) {
   let p = g.querySelector('.au-form'); if (p) return p;
   g.innerHTML = `<div class="au"><div class="au-film"><img class="pic" src="product/img/hero.webp?v=8" alt=""><video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
     <a class="au-logo" href="./?home=1" aria-label="築跡首頁"><img src="logo-wordmark.svg" alt="築跡 BuildPrint" width="63" height="42"></a>
-    <p class="au-say"><span>日報填一次，</span><span><em>報表、S 曲線</em></span><span>自動出來</span></p></div><div class="au-form"></div></div>`;
+    <p class="au-say"><span>日報填一次，</span><span><em>報表、S 曲線</em></span><span><em>自動出來</em></span></p></div><div class="au-form"></div></div>`;
   const v = g.querySelector('video');
   if (!matchMedia('(prefers-reduced-motion:reduce)').matches) {
     v.muted = true; v.src = innerWidth <= 980 ? 'product/img/hero-m.mp4?v=8' : 'product/img/hero.mp4?v=8';

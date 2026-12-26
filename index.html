@@ -12,520 +12,1257 @@
   var used=localStorage.getItem('gongdi.visitAt')||localStorage.getItem('gongdi.site'), app=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
   if(used||app) location.replace('app.html'+location.search);
 }catch(e){} })();
-document.documentElement.classList.add('js','is-loading');
-/* a plain page without pinned scenes: reduced motion, or a phone held sideways (turning the phone loads the other one) */
-(function(){ var q=matchMedia('(orientation:landscape) and (max-height:500px) and (pointer:coarse)'), r=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(q.matches) document.documentElement.classList.add('side'); if(q.matches||r) document.documentElement.classList.add('plain');
-  if(!r&&q.addEventListener) q.addEventListener('change',function(){location.reload()}); })(); setTimeout(function(){document.documentElement.classList.remove('is-loading')},2500);
+document.documentElement.classList.add('js');
 // something went wrong with the script: show everything as a plain page
-window.bpPlain=function(){document.documentElement.classList.remove('is-loading')};
+window.bpPlain=function(){document.documentElement.classList.remove('js')};
 </script>
 <title>築跡 Buildprint｜工地日報與 3D 工地動畫</title>
 <meta name="description" content="築跡 Buildprint：在手機上 5 分鐘以內填完工地日報，出工、機具、照片、進度自動整理成週報月報，還能用 3D 工地動畫回放每一天。給營造廠與裝修公司。">
 <meta property="og:title" content="築跡 Buildprint｜日報填一次，報表、S 曲線自動出來">
 <meta property="og:description" content="手機 5 分鐘以內填完日報，週報、月報、進度儀表板和 3D 工地動畫自動更新。">
-<meta property="og:image" content="https://buildprint.tw/product/img/og.jpg?v=7">
+<meta property="og:image" content="https://buildprint.tw/product/img/og.jpg?v=8">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://buildprint.tw/">
 <meta property="og:site_name" content="築跡 Buildprint">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0C151F">
+<meta name="theme-color" content="#040406">
 <link rel="icon" href="favicon.ico?v=7" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=7">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=7">
 <link rel="manifest" href="manifest.webmanifest?v=7">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="preload" href="vendor/fonts/geist-500.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="home.css?v=108">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preload" href="vendor/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:"Instrument Sans Variable";src:url(vendor/fonts/instrument-sans.woff2) format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+20-7E,U+A9,U+B2,U+B7}</style>
+<link rel="preload" as="image" href="product/img/hero.webp?v=8" fetchpriority="high">
+<link rel="stylesheet" href="home.css?v=109">
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol><symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></symbol><symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-trending-up" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></symbol><symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></symbol><symbol id="i-calculator" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></symbol><symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol><symbol id="i-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol><symbol id="i-sunrise" viewBox="0 0 24 24"><path d="M12 2v8"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="m8 6 4-4 4 4"/><path d="M16 18a4 4 0 0 0-8 0"/></symbol><symbol id="i-moon-star" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9"/><path d="M20 3v4"/><path d="M22 5h-4"/></symbol><symbol id="i-message-circle-question" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol><symbol id="i-clipboard-pen-line" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-.5"/><path d="M16 4h2a2 2 0 0 1 1.73 1"/><path d="M8 18h1"/><path d="M21.378 12.626a1 1 0 0 0-3.004-3.004l-4.01 4.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></symbol><symbol id="i-list-checks" viewBox="0 0 24 24"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></symbol><symbol id="i-chart-gantt" viewBox="0 0 24 24"><path d="M10 6h8"/><path d="M12 16h6"/><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M8 11h7"/></symbol><symbol id="i-file-down" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></symbol><symbol id="i-cloud-rain" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/></symbol><symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol><symbol id="i-file-text" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol><symbol id="i-package" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"/><path d="m7.5 4.27 9 5.15"/></symbol><symbol id="i-map" viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></symbol><symbol id="i-building-2" viewBox="0 0 24 24"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></symbol><symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-key-round" viewBox="0 0 24 24"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></symbol><symbol id="i-hard-hat" viewBox="0 0 24 24"><path d="M10 10V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5"/><path d="M14 6a6 6 0 0 1 6 6v3"/><path d="M4 15v-3a6 6 0 0 1 6-6"/><rect x="2" y="15" width="20" height="4" rx="1"/></symbol><symbol id="i-paint-roller" viewBox="0 0 24 24"><rect width="16" height="6" x="2" y="2" rx="2"/><path d="M10 16v-2a2 2 0 0 1 2-2h8a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect width="4" height="6" x="8" y="16" rx="1"/></symbol><symbol id="i-message-circle" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol><symbol id="i-credit-card" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></symbol><symbol id="i-smartphone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></symbol><symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol><symbol id="i-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol><symbol id="i-clipboard-check" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol></svg>
-
-<link rel="preload" as="image" href="logo-wordmark.svg?v=2"/>
-<link rel="preload" as="image" href="product/img/hero.webp?v=8" fetchPriority="high"/>
-<header class="nav" id="nav"><a class="nav__logo" href="#top" aria-label="築跡 Buildprint，回到最上面"><img src="logo-wordmark.svg?v=2" alt="" width="63" height="42"/></a><div class="nav__right"><nav class="nav__links" aria-label="頁面導覽"><a href="#progress">看進度</a><a href="#boss">給老闆</a><a href="#film">3D 動畫</a><a href="#cad">手機看 CAD</a><a href="#price">價格</a><a href="#faq">常見問題</a></nav><a class="nav__login" href="app.html">登入</a><a class="btn btn--accent" href="app.html?up=1">免費開始</a><button class="nav__burger" type="button" aria-label="打開選單" aria-expanded="false" data-nav-burger="true"><i></i></button></div><div class="nav__menu" data-nav-menu="true"><a href="#progress">看進度<span>實際與預定</span></a><a href="#boss">給老闆<span>進度、錢、保障</span></a><a href="#film">3D 動畫<span>照日報施工</span></a><a href="#cad">手機看 CAD<span>DWG、DXF</span></a><a href="#price">價格<span>兩種方案</span></a><a href="#faq">常見問題<span></span></a></div></header>
-<main id="top">
-<section class="hero" data-block="hero" aria-labelledby="hero-title"><div class="hero__sticky" data-transition="strokes"><div class="hero__film"><img src="product/img/hero.webp?v=8" alt="築跡的 3D 工地動畫：從開挖、綁筋模板、灌漿、回填到二樓鋼構，每個階段的工班和機具依照當天日報施工" fetchPriority="high"/><video id="heroVid" data-film="hero" data-v="8" muted="" loop="" playsInline="" preload="none" aria-hidden="true" tabindex="-1"></video><p class="hero__cap" id="heroCap" aria-hidden="true"><b>開挖</b><span>怪手、土車</span></p></div><canvas class="hero__canvas" aria-hidden="true"></canvas><div class="hero__content"><div><p class="hero__for">給營造廠與裝修公司的工地日報</p><h1 class="hero__title" id="hero-title"><span class="wm"><span>日報填一次，</span></span><span class="wm wm--hi"><span>報表、S 曲線</span></span><span class="wm"><span>自動出來</span></span></h1></div><div class="hero__side"><p class="hero__sub"><span class="nb">工地主任用手機 5 分鐘以內填完日報，</span><span class="nb">老闆打開就看到進度、</span><span class="nb">落後工項和已完成金額。</span></p><div class="hero__ctas"><a class="btn btn--accent" href="app.html?up=1">免費開始</a><a class="btn btn--white" href="app.html">登入</a></div></div></div></div></section>
-<section class="speed" data-block="speedtest" id="progress" data-in="50" aria-labelledby="speed-title"><div class="speed__sticky"><div class="rule" data-rule="manual" aria-hidden="true"></div><div class="speed__intro"><p class="eyebrow">進度儀表板</p><h2 class="speed__title" id="speed-title"><span class="nb">「現在進度幾 %？」</span><span class="nb">打開就知道</span></h2><p class="speed__lede">選個階段，填一份日報試試。</p></div><div class="speed__dial" data-origin="true"><canvas aria-hidden="true" data-speed-canvas="true"></canvas><div class="speed__readout" aria-live="polite"><span class="speed__num" data-speed-num="true">0.0%</span><span class="speed__cap" data-speed-phase="true">實際進度</span></div></div><dl class="speed__spec"><div><dt>工地</dt><dd>範例工地</dd></div><div><dt>階段</dt><dd data-line="true">結構工程</dd></div><div><dt>預定進度</dt><dd data-plan="true">45.0%</dd></div></dl><div class="speed__controls"><span class="speed__label" id="tier-label">施工階段</span><div class="seg" role="group" aria-labelledby="tier-label" data-speed-tiers="true"><button type="button" aria-pressed="false" data-i="0">基礎</button><button type="button" aria-pressed="true" data-i="1">結構</button><button type="button" aria-pressed="false" data-i="2">裝修</button></div><div class="speed__run"><button class="btn btn--accent" type="button" data-speed-run="true">填一份日報試試</button></div></div><dl class="speed__stats"><div class="speed__row"><dt>今日出工</dt><dd data-k="crew">—</dd></div><div class="speed__row"><dt>今天進度</dt><dd data-k="gain">—</dd></div><div class="speed__row"><dt>和預定相差</dt><dd data-k="gap">—</dd></div></dl><p class="speed__note">示範數字，不是真實工地的資料。</p></div></section>
-<section class="stack" data-block="stack" aria-label="填一份日報，後面都跟著更新"><div class="stack__sticky"><div class="gridlines" aria-hidden="true"></div><div class="stack__grid"><div class="rule" data-rule="manual" aria-hidden="true"></div><div class="stack__panel"><span class="cross cross--tl"></span><span class="cross cross--tr"></span><span class="cross cross--bl"></span><span class="cross cross--br"></span><p class="stack__label">填一份日報，後面都跟著更新</p><div class="stack__slides" data-stack-slides="true" aria-live="polite"><p class="stack__slide"><span class="wm"><span>日報。</span></span><span class="wm"><span>5 分鐘以內填完，</span></span><span class="wm"><span>昨天排好的工作</span></span><span class="wm"><span>直接帶出來。</span></span></p><p class="stack__slide" aria-hidden="true"><span class="wm"><span>圖說。</span></span><span class="wm"><span>AutoCAD 圖</span></span><span class="wm"><span>用手機打開，</span></span><span class="wm"><span>站在現場量尺寸。</span></span></p><p class="stack__slide" aria-hidden="true"><span class="wm"><span>3D 動畫。</span></span><span class="wm"><span>照著日報，</span></span><span class="wm"><span>一層一層</span></span><span class="wm"><span>蓋起來。</span></span></p><p class="stack__slide" aria-hidden="true"><span class="wm"><span>報表。</span></span><span class="wm"><span>週報、月報</span></span><span class="wm"><span>選好日期，</span></span><span class="wm"><span>直接下載 PDF。</span></span></p><p class="stack__slide" aria-hidden="true"><span class="wm"><span>全部串在一起。</span></span><span class="wm"><span>填一次日報，</span></span><span class="wm"><span>進度、動畫、報表</span></span><span class="wm"><span>都有了。</span></span></p></div><div class="stack__dots" data-stack-dots="true" aria-hidden="true"><span class="stack__dot"><i></i></span><span class="stack__dot"><i></i></span><span class="stack__dot"><i></i></span><span class="stack__dot"><i></i></span><span class="stack__dot"><i></i></span></div></div><div class="stack__art"><div class="stack__tile"><div class="stack__cap"><span data-cap-l="true"></span><strong data-cap-v="true"></strong></div><svg viewBox="0 0 480 470" role="img" aria-label="手機日報、圖面、3D 建築和報表的立體示意圖" data-stack-svg="true"></svg></div></div></div></div></section>
-<section class="plans" data-block="plans" id="boss" data-in="24" data-in-m="-2" aria-labelledby="plans-title"><div class="plans__sticky"><div data-transition="diagonal" aria-hidden="true"><div class="plans__half plans__half--a"></div><div class="plans__half plans__half--b"></div></div><div class="plans__inner"><div class="rule rule--light" aria-hidden="true"></div><div class="plans__head" data-plans-head="true"><div><p class="eyebrow">誰都用得到</p><h2 class="plans__title" id="plans-title"><span class="nb">老闆看結果，</span><span class="nb">主任省時間，</span><span class="nb">業主最放心</span></h2><div class="bill" role="group" aria-label="看誰的好處" data-plans-bill="true"><button type="button" aria-pressed="true" data-b="boss">老闆</button><button type="button" aria-pressed="false" data-b="site">工地主任</button><button type="button" aria-pressed="false" data-b="owner">業主</button></div></div><p class="plans__lede">點一下切換，看看自己用得到什麼。</p></div><div class="plans__row" data-plans-row="true">
-<article class="pcard pcard--black"><h3 class="pcard__price"><span class="pcard__amount" data-amount="true">進度</span></h3><div data-swap="true"><p class="pcard__name" data-name="true">人不在工地也知道</p><p class="pcard__note" data-note="true">不用打電話問，打開就看得到。</p></div><ul class="pcard__list" data-list="true">
-<li><b>今日重點</b><span>誰進場、做什麼</span></li>
-<li><b>落後工項</b><span>差多少都列出來</span></li>
-<li><b>3D 動畫</b><span>每一天都能重播</span></li>
-<li><b>多個工地</b><span>同一個帳號切換</span></li></ul><a class="btn btn--white" href="#film">看 3D 動畫</a></article>
-<article class="pcard pcard--accent"><h3 class="pcard__price"><span class="pcard__amount" data-amount="true">錢</span></h3><div data-swap="true"><p class="pcard__name" data-name="true">做到多少、能請多少</p><p class="pcard__note" data-note="true">數量從日報帶入，不用重算。</p></div><ul class="pcard__list" data-list="true">
-<li><b>已完成金額</b><span>累計和本週</span></li>
-<li><b>向業主請款</b><span>直接下載估驗單</span></li>
-<li><b>廠商請款</b><span>查哪天來幾個人</span></li>
-<li><b>預算工項</b><span>從 Excel 貼上</span></li></ul><a class="btn btn--dark" href="#start">怎麼開始</a></article>
-<article class="pcard pcard--black"><h3 class="pcard__price"><span class="pcard__amount" data-amount="true">保障</span></h3><div data-swap="true"><p class="pcard__name" data-name="true">要用時拿得出紀錄</p><p class="pcard__note" data-note="true">日報和照片都留在公司。</p></div><ul class="pcard__list" data-list="true">
-<li><b>展延工期</b><span>下雨天數有紀錄</span></li>
-<li><b>日報被改過</b><span>查得到誰改的</span></li>
-<li><b>主任離職</b><span>資料都還在</span></li>
-<li><b>業主想看</b><span>給「只能看」帳號</span></li></ul><a class="btn btn--white" href="#faq">看常見問題</a></article></div><p class="plans__foot" data-plans-foot="true">要看金額、做估驗，請先匯入有數量和單價的預算工項表。</p></div><svg class="plans__cut" aria-hidden="true" data-plans-cut="true"></svg></div></section>
-<section class="numbers" data-block="numbers" data-transition="tiles" aria-labelledby="numbers-title"><div class="numbers__pin"><div class="rule" data-rule="manual" aria-hidden="true"></div><div class="numbers__head"><p class="eyebrow">每天的事</p><h2 class="numbers__title" id="numbers-title"><span class="nb">用起來</span><span class="nb">很簡單</span></h2><p class="numbers__lede">第一天設定好工地，之後每天只填一份日報。</p></div><div class="numbers__tiles" data-numbers-tiles="true"><div class="tile tile--accent"><p class="tile__num"><span class="sr-only">5 分鐘</span><span aria-hidden="true" style="display:flex"><span class="odo"><span class="odo__strip" style="--d:5;--delay:0.00s"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span></span><small aria-hidden="true">分鐘</small></p><p class="tile__label">以內填完一份日報</p></div><div class="tile tile--black"><p class="tile__num"><span class="sr-only">8 種</span><span aria-hidden="true" style="display:flex"><span class="odo"><span class="odo__strip" style="--d:8;--delay:0.00s"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span></span><small aria-hidden="true">種</small></p><p class="tile__label">行政表單</p></div><div class="tile tile--grey"><p class="tile__num"><span class="sr-only">6 張</span><span aria-hidden="true" style="display:flex"><span class="odo"><span class="odo__strip" style="--d:6;--delay:0.00s"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span></span><small aria-hidden="true">張</small></p><p class="tile__label">照片排成一頁 PDF</p></div><div class="tile tile--white"><p class="tile__num"><span class="sr-only">0 個</span><span aria-hidden="true" style="display:flex"><span class="odo"><span class="odo__strip" style="--d:0;--delay:0.00s"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span></span><small aria-hidden="true">個</small></p><p class="tile__label">要安裝的 App</p></div></div><div class="numbers__gap"></div></div></section>
-<section class="cta" data-block="cta"><div class="cta__cover">
-<div class="cta__stage"><canvas class="cta__canvas" aria-hidden="true"></canvas><div class="cta__content"><h2 class="cta__title"><span class="nb">每天只填</span><span class="nb">一份日報</span></h2><p class="cta__sub">週報、月報、時程表和 3D 動畫都有了。</p><div class="cta__ctas"><a class="btn btn--accent" href="app.html?up=1">免費開始</a><a class="btn btn--white" href="#film">看實際畫面</a></div></div></div>
-<section class="sec" id="film"><div class="rule" aria-hidden="true"></div>
-<div class="sec__head"><h2><span class="nb">日報怎麼填，</span><span class="nb">動畫就怎麼施工</span></h2><p>今天誰進場、用什麼機具，動畫裡就有誰在做。在動畫裡改，日報也會跟著改。</p></div><div class="film"><img src="product/img/edit.webp?v=4" alt="在 3D 工地動畫的編輯模式裡，直接移動工班、機具和材料" loading="lazy"/></div></section>
-<section class="sec"><div class="rule" aria-hidden="true"></div>
-<div class="duo duo--wide"><div><h2><span class="nb">還沒蓋好，</span><span class="nb">先看完工的樣子</span></h2><ul class="pts">
-<li><svg class="ic" aria-hidden="true"><use href="#i-building-2"></use></svg><div><b>預覽</b><span>一層一層蓋到完工</span></div></li>
-<li><svg class="ic" aria-hidden="true"><use href="#i-layers"></use></svg><div><b>剖面</b><span>切開看每一層的隔間</span></div></li>
-<li><svg class="ic" aria-hidden="true"><use href="#i-map"></use></svg><div><b>2D 平面</b><span>一鍵換成平面圖</span></div></li></ul><p class="fine">畫面是內建的範例建築。</p></div><div class="film "><img src="product/img/tour.webp?v=3" alt="在工地動畫裡按「預覽」讓建築一層一層蓋到完工，再按「剖面」切開看三樓的隔間，並切換成 2D 平面" loading="lazy"/><video id="tourVid" data-film="tour" data-v="3" muted="" loop="" playsInline="" preload="none" aria-hidden="true" tabindex="-1"></video></div></div></section>
-<section class="sec"><div class="rule" aria-hidden="true"></div>
-<div class="duo"><div class="film film--sq"><img src="product/img/laptop.webp?v=2" alt="築跡的示意動畫：今日進度有實際與預定進度、S 曲線和今日重點，接著打開圖說資料夾，再到填日報加入現場照片" loading="lazy"/><video id="lapVid" data-film="laptop" data-v="2" muted="" loop="" playsInline="" preload="none" aria-hidden="true" tabindex="-1"></video></div><div><h2><span class="nb">老闆要看的，</span><span class="nb">都在這一頁</span></h2><ul class="pts">
-<li><svg class="ic" aria-hidden="true"><use href="#i-gauge"></use></svg><div><b>實際與預定進度</b><span>兩個數字一比，就知道超前還是落後</span></div></li>
-<li><svg class="ic" aria-hidden="true"><use href="#i-trending-up"></use></svg><div><b>S 曲線</b><span>跟著日報更新，不用另外畫</span></div></li>
-<li><svg class="ic" aria-hidden="true"><use href="#i-calculator"></use></svg><div><b>已完成金額</b><span>契約金額、累計與本週完成</span></div></li>
-<li><svg class="ic" aria-hidden="true"><use href="#i-triangle-alert"></use></svg><div><b>落後工項</b><span>哪幾項落後、差多少，都列出來</span></div></li>
-<li><svg class="ic" aria-hidden="true"><use href="#i-clipboard-check"></use></svg><div><b>未改善缺失</b><span>巡檢發現的缺失，還有幾項沒處理</span></div></li></ul><p class="fine">示意畫面，數字為範例。</p></div></div></section>
-<section class="sec"><div class="rule" aria-hidden="true"></div>
-<div class="sec__head"><h2><span class="nb">從填寫到匯出，</span><span class="nb">四個畫面看完</span></h2></div>
-<div class="shots" tabindex="0" role="group" aria-label="四個畫面，可以左右滑動">
-<article>
-<div class="shots__p"><img src="product/img/report.webp?v=2" alt="5 分鐘以內填完日報的畫面" loading="lazy"/></div><h3>5 分鐘以內填完日報</h3><p>照欄位點選，天氣會先帶好。</p></article>
-<article>
-<div class="shots__p"><img src="product/img/today.webp?v=2" alt="今日重點的畫面" loading="lazy"/></div><h3>今日重點</h3><p>誰在場、做什麼，一眼看完。</p></article>
-<article>
-<div class="shots__p"><img src="product/img/plan.webp?v=2" alt="分區時程表的畫面" loading="lazy"/></div><h3>分區時程表</h3><p>每個工項做了幾天，都排在表上。</p></article>
-<article>
-<div class="shots__p"><img src="product/img/history.webp?v=2" alt="週報、月報 PDF的畫面" loading="lazy"/></div><h3>週報、月報 PDF</h3><p>選好日期就下載。</p></article></div></section>
-<section class="sec" id="cad"><div class="rule" aria-hidden="true"></div>
-<div class="duo"><div><h2><span class="nb">在工地看圖，</span><span class="nb">不用跑回工務所</span></h2><ul class="pts">
-<li><svg class="ic" aria-hidden="true"><use href="#i-smartphone"></use></svg><div><b>DWG、DXF 都能開</b><span>不用電腦，也不用裝 AutoCAD</span></div></li>
-<li><svg class="ic" aria-hidden="true"><use href="#i-calculator"></use></svg><div><b>量距離和面積</b><span>點圖上的角落，數字就出來</span></div></li>
-<li><svg class="ic" aria-hidden="true"><use href="#i-layers"></use></svg><div><b>開關圖層、切換圖紙</b><span>只留下要看的那幾層</span></div></li>
-<li><svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg><div><b>找圖上的字</b><span>輸入房間名或編號，直接跳過去</span></div></li>
-<li><svg class="ic" aria-hidden="true"><use href="#i-shield-check"></use></svg><div><b>圖檔不會上傳</b><span>只在你自己的手機裡打開</span></div></li></ul><p class="fine">圖面是我們自己畫的範例。</p></div><div class="cadshot"><img src="product/img/cad.webp?v=1" alt="用手機在築跡打開 AutoCAD 平面圖，量出走道的長寬和面積" loading="lazy"/></div></div></section>
-<section class="sec" id="day"><div class="rule" aria-hidden="true"></div>
-<div class="sec__head"><h2><span class="nb">工地主任每天</span><span class="nb">躲不掉的三件事</span></h2></div><ul class="day">
-<li><p class="day__w"><svg class="ic" aria-hidden="true"><use href="#i-sunrise"></use></svg>早上老闆問</p><h3>「今天哪些工班進場？」</h3><p>今日重點都列好了，老闆自己打開看。</p></li>
-<li><p class="day__w"><svg class="ic" aria-hidden="true"><use href="#i-moon-star"></use></svg>下班才想到</p><h3>「日報還沒打。」</h3><p>昨天排好的工作已經帶進來，確認後存檔就好。</p></li>
-<li><p class="day__w"><svg class="ic" aria-hidden="true"><use href="#i-message-circle-question"></use></svg>業主隨時問</p><h3>「現在做到哪裡了？」</h3><p>給業主「只能看」的帳號，進度和 3D 動畫隨時看得到。</p></li></ul></section>
-<section class="sec"><div class="rule" aria-hidden="true"></div>
-<div class="sec__head"><h2><span class="nb">日報不用再傳 LINE，</span><span class="nb">也不用再整理 Excel</span></h2></div>
-<div class="cmp">
-<div class="cmp__h" aria-hidden="true"><span></span><span>用 LINE 和 Excel</span><span>用築跡</span></div><div><h3>填寫</h3><p class="no"><svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg><span>每天手打一長串訊息</span></p><p class="yes"><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg><span>昨天排好的工作，今天直接帶出來</span></p></div><div><h3>查紀錄</h3><p class="no"><svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg><span>往上滑半天，還是找不到</span></p><p class="yes"><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg><span>依日期、工班、工項直接搜尋</span></p></div><div><h3>照片</h3><p class="no"><svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg><span>散在聊天裡，過期就打不開</span></p><p class="yes"><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg><span>跟著當天的日報存好</span></p></div><div><h3>週報月報</h3><p class="no"><svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg><span>月底再自己整理一次</span></p><p class="yes"><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg><span>選好日期，直接下載 PDF</span></p></div><div><h3>S 曲線</h3><p class="no"><svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg><span>另外畫，常常沒空更新</span></p><p class="yes"><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg><span>填完日報就跟著更新</span></p></div><div><h3>進度幾 %</h3><p class="no"><svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg><span>拿計算機慢慢算</span></p><p class="yes"><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg><span>打開儀表板，實際和預定進度都在</span></p></div><div><h3>業主問進度</h3><p class="no"><svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg><span>另外拉群組，一則一則回</span></p><p class="yes"><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg><span>給「只能看」帳號，自己打開看</span></p></div></div></section>
-<section class="sec" id="features"><div class="rule" aria-hidden="true"></div>
-<div class="sec__head"><h2>日報以外的功能</h2></div><ul class="pts pts--grid">
-<li><svg class="ic" aria-hidden="true"><use href="#i-refresh-cw"></use></svg><div><b>日報與動畫雙向同步</b><span>改一邊，另一邊跟著變</span></div></li>
-<li><svg class="ic" aria-hidden="true"><use href="#i-list-checks"></use></svg><div><b>依分區查工項</b><span>同一份資料，換成清單看</span></div></li>
-<li><svg class="ic" aria-hidden="true"><use href="#i-calculator"></use></svg><div><b>預算工項表</b><span>從 Excel 複製貼上就好</span></div></li>
-<li><svg class="ic" aria-hidden="true"><use href="#i-file-text"></use></svg><div><b>收文紀錄</b><span>可附照片或 PDF</span></div></li>
-<li><svg class="ic" aria-hidden="true"><use href="#i-calendar"></use></svg><div><b>明日與未來預定</b><span>接下來要做什麼先排好</span></div></li>
-<li><svg class="ic" aria-hidden="true"><use href="#i-image"></use></svg><div><b>施工照片紀錄</b><span>一頁 6 張，匯出 PDF</span></div></li>
-<li><svg class="ic" aria-hidden="true"><use href="#i-cloud-rain"></use></svg><div><b>天氣與下雨天數</b><span>自動記錄，展延有依據</span></div></li>
-<li><svg class="ic" aria-hidden="true"><use href="#i-wifi-off"></use></svg><div><b>沒訊號也能填</b><span>連上網路就會同步</span></div></li>
-<li><svg class="ic" aria-hidden="true"><use href="#i-users"></use></svg><div><b>出工與機具統計</b><span>每天幾人、幾台都算好</span></div></li>
-<li><svg class="ic" aria-hidden="true"><use href="#i-clock"></use></svg><div><b>上下班打卡</b><span>用自己的帳號打</span></div></li>
-<li><svg class="ic" aria-hidden="true"><use href="#i-file-text"></use></svg><div><b>八種行政表單</b><span>會議、驗收、估驗等</span></div></li>
-<li><svg class="ic" aria-hidden="true"><use href="#i-package"></use></svg><div><b>材料進場與澆置</b><span>記下哪天進料、灌哪裡</span></div></li>
-<li><svg class="ic" aria-hidden="true"><use href="#i-clipboard-check"></use></svg><div><b>品管與安全巡檢</b><span>結果存進當天的日報</span></div></li>
-<li><svg class="ic" aria-hidden="true"><use href="#i-map"></use></svg><div><b>圖說與平面圖</b><span>建照圖、立面圖放一起</span></div></li>
-<li><svg class="ic" aria-hidden="true"><use href="#i-layers"></use></svg><div><b>樓層進度</b><span>用 3D 動畫看蓋到哪層</span></div></li>
-<li><svg class="ic" aria-hidden="true"><use href="#i-building-2"></use></svg><div><b>多個工地</b><span>一個帳號隨時切換</span></div></li>
-<li><svg class="ic" aria-hidden="true"><use href="#i-shield-check"></use></svg><div><b>三種權限</b><span>業主、主管可設只能看</span></div></li>
-<li><svg class="ic" aria-hidden="true"><use href="#i-key-round"></use></svg><div><b>邀請碼加入</b><span>傳給同事或業主</span></div></li></ul></section>
-<section class="sec" id="who"><div class="rule" aria-hidden="true"></div>
-<div class="sec__head"><h2>適合誰用</h2></div><ul class="pts pts--grid pts--who">
-<li><svg class="ic" aria-hidden="true"><use href="#i-building-2"></use></svg><div><b>營造廠、承包商老闆</b><span>同時好幾個案場，想掌握進度和金額</span></div></li>
-<li><svg class="ic" aria-hidden="true"><use href="#i-hard-hat"></use></svg><div><b>工地主任、現場工程師</b><span>每天要填日報、回報進度</span></div></li>
-<li><svg class="ic" aria-hidden="true"><use href="#i-file-down"></use></svg><div><b>工務、專案經理</b><span>要彙整週報月報給業主和主管</span></div></li>
-<li><svg class="ic" aria-hidden="true"><use href="#i-calculator"></use></svg><div><b>估算、成本控管</b><span>要追已完成金額和進度差異</span></div></li>
-<li><svg class="ic" aria-hidden="true"><use href="#i-paint-roller"></use></svg><div><b>室內設計、裝修</b><span>工項多，想讓業主看懂進度</span></div></li>
-<li><svg class="ic" aria-hidden="true"><use href="#i-users"></use></svg><div><b>水電、土木小包</b><span>想簡單記下每天做多少、進什麼料</span></div></li></ul></section>
-<section class="sec" id="price"><div class="rule" aria-hidden="true"></div>
-<div class="sec__head"><h2><span class="nb">價格</span></h2><p>日報免費填。要看 3D 動畫、匯出報表，再選付費方案。</p></div><div class="prices prices--3">
-<article class="price"><h3>免費方案</h3><p class="price__for">想先試試，或只要記日報</p><p class="price__n"><span>NT$</span><b>0</b></p><p class="price__s">不用信用卡</p><p class="price__y"><b>前 7 天試用報表</b><span>週報、月報、表單和進度都能用</span><span>不含 3D 動畫</span></p><ul><li><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>填日報、今日重點</li><li><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>手機看 CAD 圖</li><li><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>天氣和下雨天數</li><li><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>1 個工地、3 個人</li><li><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>每份日報 3 張照片</li></ul><a class="btn btn--accent" href="app.html?up=1">免費開始</a></article>
-<article class="price"><h3>單一工地</h3><p class="price__for">一個案場，全部功能</p><p class="price__n"><span>NT$</span><b>1,040</b><span>／月，含稅</span></p><p class="price__s">未稅 NT$990</p><p class="price__y"><b>年繳 NT$10,395</b><span>含稅（未稅 NT$9,900）</span><span>付 10 個月，用 12 個月</span></p><ul><li><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>1 個工地，要加就再加一份</li><li><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>人數和照片不限，業主也能加入</li><li><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>3D 動畫、報表、進度與估驗都能用</li></ul><a class="btn btn--white" href="https://line.me/R/ti/p/%40buildprint" target="_blank" rel="noopener" aria-label="用 LINE 申請：單一工地">用 LINE 申請</a></article>
-<article class="price price--all"><h3>不限工地</h3><p class="price__for">同時有好幾個案場的營造廠</p><p class="price__n"><span>NT$</span><b>6,290</b><span>／月，含稅</span></p><p class="price__s">未稅 NT$5,990</p><p class="price__y"><b>年繳 NT$62,895</b><span>含稅（未稅 NT$59,900）</span><span>付 10 個月，用 12 個月</span></p><ul><li><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>工地數量不限</li><li><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>人數和照片不限，業主也能加入</li><li><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>3D 動畫、報表、進度與估驗都能用</li><li><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>有 7 個以上的工地，選這個比較省</li></ul><a class="btn btn--white" href="https://line.me/R/ti/p/%40buildprint" target="_blank" rel="noopener" aria-label="用 LINE 申請：不限工地">用 LINE 申請</a></article></div></section>
-<section class="sec" id="faq"><div class="rule" aria-hidden="true"></div>
-<div class="duo duo--faq"><h2>常見問題</h2><div class="faq">
-<details><summary>免費方案可以用多久？<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary><p>沒有期限。前 7 天可以試用週報、月報、表單和進度，之後日報照樣可以填，以前的日報也都看得到。3D 動畫是付費功能，試用期間不包含。</p></details>
-<details><summary>老闆自己要填東西嗎？<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary><p>不用，日報由工地主任或工程師填，老闆登入就能看進度、金額和今日重點。</p></details>
-<details><summary>員工離職，資料會不見嗎？<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary><p>不會，日報和照片都存在公司的帳號裡，不在他的手機或 LINE。把他移出成員後，他看不到資料，但紀錄都還在。</p></details>
-<details><summary>要下載 App 嗎？<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary><p>不用，手機瀏覽器打開就能用。也可以加到主畫面，之後像 App 一樣點開。</p></details>
-<details><summary>誰來填？工班師傅也要註冊嗎？<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary><p>通常由工地主任或工程師填，師傅不用註冊。其他同事要一起填，給他邀請碼就能加入。</p></details>
-<details><summary>業主和主管看得到什麼？<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary><p>給他們「只能看」的帳號，日報、進度和 3D 動畫都看得到，但不能改。</p></details>
-<details><summary>工地沒訊號怎麼辦？<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary><p>照常填就好，資料會先存在手機裡，連上網路後自動同步。</p></details>
-<details><summary>手機真的能開 AutoCAD 圖嗎？<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary><p>可以，先把 DWG 或 DXF 檔存到手機，再到築跡選檔案打開。看圖、量尺寸、找圖上的字都行，但不能改圖。</p></details>
-<details><summary>沒有圖說也能用嗎？<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary><p>可以，日報和週報月報不需要圖說。放上平面圖、填好樓層高度後，3D 動畫就會照你的工地蓋起來。</p></details></div></div></section>
-<section class="sec sec--start" id="start"><div class="rule" aria-hidden="true"></div>
-<div class="sec__head"><h2>三個步驟開始</h2></div><ol class="steps">
-<li><i>1</i><b>註冊帳號</b><span>填公司名稱就好，不用信用卡</span></li>
-<li><i>2</i><b>填第一份日報</b><span>5 分鐘以內就能填完</span></li>
-<li><i>3</i><b>需要時再升級</b><span>要 3D 動畫和報表，用 LINE 跟我們說</span></li></ol><div class="start__go"><a class="btn btn--accent btn--big" href="app.html?up=1">免費開始</a><a class="tlink" href="https://line.me/R/ti/p/%40buildprint" target="_blank" rel="noopener">用 LINE 問我們</a><a class="tlink" href="app.html">已有帳號？登入</a></div></section></div>
-<footer class="foot">
-<div class="foot__top"><img class="foot__mark" src="logo-print.png" alt="" loading="lazy"/><nav class="foot__cols" aria-label="頁尾"><div><h3>產品</h3><ul>
-<li><a href="#progress">進度儀表板</a></li>
-<li><a href="#boss">給老闆</a></li>
-<li><a href="#film">3D 動畫</a></li>
-<li><a href="#cad">手機看 CAD</a></li></ul></div><div><h3>開始使用</h3><ul>
-<li><a href="#price">價格</a></li>
-<li><a href="#start">怎麼開始</a></li>
-<li><a href="#faq">常見問題</a></li></ul></div><div><h3>帳號</h3><ul>
-<li><a href="app.html">登入</a></li>
-<li><a href="app.html?up=1">註冊</a></li>
-<li><a href="https://line.me/R/ti/p/%40buildprint" target="_blank" rel="noopener">LINE 聯絡我們</a></li></ul></div></nav></div><div class="foot__meta"><span><span class="nb">© 築跡 Buildprint　</span><span class="nb">營運：綠建築建設股份有限公司　</span><span class="nb">統一編號 27262511</span></span><span>buildprint.tw</span></div><div class="foot__word" aria-hidden="true"><svg viewBox="32 -284 1700 284" data-foot-word=""><text x="0" y="0">BUILDPRINT</text></svg></div></footer></section></main><div id="svh" aria-hidden="true" style="position:fixed;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol><symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></symbol><symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-trending-up" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></symbol><symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></symbol><symbol id="i-calculator" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></symbol><symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol><symbol id="i-sunrise" viewBox="0 0 24 24"><path d="M12 2v8"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="m8 6 4-4 4 4"/><path d="M16 18a4 4 0 0 0-8 0"/></symbol><symbol id="i-moon-star" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9"/><path d="M20 3v4"/><path d="M22 5h-4"/></symbol><symbol id="i-message-circle-question" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-clipboard-pen-line" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-.5"/><path d="M16 4h2a2 2 0 0 1 1.73 1"/><path d="M8 18h1"/><path d="M21.378 12.626a1 1 0 0 0-3.004-3.004l-4.01 4.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></symbol><symbol id="i-list-checks" viewBox="0 0 24 24"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></symbol><symbol id="i-file-down" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></symbol><symbol id="i-cloud-rain" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/></symbol><symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol><symbol id="i-file-text" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol><symbol id="i-package" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"/><path d="m7.5 4.27 9 5.15"/></symbol><symbol id="i-map" viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></symbol><symbol id="i-building-2" viewBox="0 0 24 24"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></symbol><symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-key-round" viewBox="0 0 24 24"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></symbol><symbol id="i-hard-hat" viewBox="0 0 24 24"><path d="M10 10V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5"/><path d="M14 6a6 6 0 0 1 6 6v3"/><path d="M4 15v-3a6 6 0 0 1 6-6"/><rect x="2" y="15" width="20" height="4" rx="1"/></symbol><symbol id="i-paint-roller" viewBox="0 0 24 24"><rect width="16" height="6" x="2" y="2" rx="2"/><path d="M10 16v-2a2 2 0 0 1 2-2h8a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect width="4" height="6" x="8" y="16" rx="1"/></symbol><symbol id="i-credit-card" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></symbol><symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol><symbol id="i-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol><symbol id="i-clipboard-check" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol></svg>
+<div id="root"><div class="grain" aria-hidden="true"></div><header class="nav"><div class="nav-in"><a class="logo" href="#top" aria-label="築跡 Buildprint，回到最上面"><img src="logo-wordmark.svg?v=2" alt="" width="54" height="36"/></a><nav aria-label="頁面導覽"><a class="l" href="#progress">看進度</a><a class="l" href="#boss">給老闆</a><a class="l" href="#film">3D 動畫</a><a class="l" href="#cad">手機看 CAD</a><a class="l" href="#price">價格</a><a class="l" href="#faq">常見問題</a></nav><a class="l in" href="app.html">登入</a><a class="btn sm" href="app.html?up=1"><span class="amb"></span><span class="bloom"></span><span class="fx"></span>免費開始</a><button type="button" class="burger" aria-label="打開選單" aria-expanded="false" aria-controls="menu"><i></i><i></i></button></div><div class="menu" id="menu" inert=""><a href="#progress">看進度</a><a href="#boss">給老闆</a><a href="#film">3D 動畫</a><a href="#cad">手機看 CAD</a><a href="#price">價格</a><a href="#faq">常見問題</a></div></header><main id="top"><section class="hero"><canvas id="light" aria-hidden="true"></canvas><div class="wrap"><span class="chip">給營造廠與裝修公司的工地日報</span><h1><span class="ln">日報填一次，</span><span class="ln fade"><span class="nb">報表、S 曲線</span><span class="nb">自動出來</span></span></h1><p class="lede"><span class="nb">工地主任用手機 5 分鐘以內填完日報，</span><span class="nb">老闆打開就看到進度、</span><span class="nb">落後工項和已完成金額。</span></p><div class="cta-row"><a class="btn" href="app.html?up=1"><span class="amb"></span><span class="bloom"></span><span class="fx"></span>免費開始<!-- --> <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7h10M8 3l4 4-4 4" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></a><a class="ghost" href="#film"><span class="dot"></span>看 3D 動畫</a></div><p class="note">填日報免費，不用信用卡</p><div class="tilt"><div class="dash sq" id="dash" role="group" aria-label="築跡的示意畫面：3D 工地動畫、實際進度、S 曲線、今天的工作和現場動態"><div class="dash-top"></div><div class="dash-fx"></div><aside class="side sq" aria-hidden="true"><div class="logo"><img src="logo-wordmark.svg?v=2" alt="" width="48" height="32"/></div><span class="si on"><svg class="ic" aria-hidden="true"><use href="#i-gauge"></use></svg>今日</span><span class="si"><svg class="ic" aria-hidden="true"><use href="#i-box"></use></svg>3D</span><span class="si"><svg class="ic" aria-hidden="true"><use href="#i-clipboard-pen-line"></use></svg>填日報</span><span class="si"><svg class="ic" aria-hidden="true"><use href="#i-calendar"></use></svg>紀錄</span><span class="si"><svg class="ic" aria-hidden="true"><use href="#i-layers"></use></svg>功能</span><span class="si"><svg class="ic" aria-hidden="true"><use href="#i-shield-check"></use></svg>設定</span><div class="quota">動畫播到<b>二樓鋼構</b><div class="bar"><b style="--w:100%"></b></div></div></aside><div class="main"><div class="topbar"><b>範例工地</b><span class="num">12/7（一）晴</span></div><div class="kpis"><div class="kpi card sq"><small>實際進度<!-- --> <em class="num">預定 45.0%</em></small><strong class="num">46.2<i>%</i></strong></div><div class="kpi card sq"><small>本週完成金額<!-- --> <em class="num">累計 1,240 萬</em></small><strong class="num">186<i>萬</i></strong></div><div class="kpi card sq"><small>今日出工<!-- --> <em class="num">機具 3 台</em></small><strong class="num">24<i>人</i></strong></div></div><div class="mid"><div class="pane card sq site3d"><div class="film"><img src="product/img/hero.webp?v=8" alt="築跡的 3D 工地動畫：從開挖、綁筋模板、灌漿、回填到二樓鋼構，每個階段的工班和機具依照當天日報施工" width="2000" height="1015" fetchPriority="high"/><video muted="" loop="" playsInline="" preload="none" tabindex="-1" aria-hidden="true"></video></div><p class="cap glass"><b>二樓鋼構</b>照日報施工</p></div><div class="pane card sq curve"><header>S 曲線<span class="legend"><span><i></i>實際</span><span><i class="o"></i>預定</span></span></header><div class="chart"><div class="grid-l"></div><svg viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#6a5cff" stop-opacity=".4"></stop><stop offset="1" stop-color="#6a5cff" stop-opacity="0"></stop></linearGradient></defs><path id="cArea" d="M0,190.32C9.090909090909092,188.78666666666666 36.36363636363636,184.18666666666667 54.54545454545455,181.12C72.72727272727273,178.05333333333334 90.9090909090909,175.9066666666667 109.0909090909091,171.92000000000002C127.27272727272728,167.93333333333334 145.45454545454544,162.41333333333333 163.63636363636363,157.2C181.8181818181818,151.98666666666665 200,146.16 218.1818181818182,140.64C236.36363636363637,135.11999999999998 254.5454545454545,129.35466666666667 272.7272727272727,124.08C290.9090909090909,118.80533333333334 318.18181818181813,111.50666666666666 327.27272727272725,108.99199999999999L327.27272727272725,200L0,200Z" style="fill:url(#ag)"></path><path id="cPrev" d="M0,188.48C9.090909090909092,186.94666666666666 36.36363636363636,182.65333333333334 54.54545454545455,179.28C72.72727272727273,175.90666666666667 90.9090909090909,172.2266666666667 109.0909090909091,168.24C127.27272727272728,164.25333333333333 145.45454545454544,159.96 163.63636363636363,155.36C181.8181818181818,150.76000000000002 200,145.54666666666665 218.1818181818182,140.64C236.36363636363637,135.73333333333332 254.5454545454545,130.82666666666665 272.7272727272727,125.92C290.9090909090909,121.01333333333334 309.09090909090907,117.02666666666667 327.27272727272725,111.2C345.45454545454544,105.37333333333333 363.6363636363636,97.70666666666666 381.8181818181818,90.96C400,84.21333333333332 418.1818181818182,77.77333333333334 436.3636363636364,70.72C454.54545454545456,63.666666666666664 472.72727272727275,55.999999999999986 490.90909090909093,48.639999999999986C509.0909090909091,41.27999999999999 527.2727272727273,33 545.4545454545454,26.560000000000002C563.6363636363635,20.120000000000005 590.9090909090909,12.76 600,10"></path></svg><svg class="lines" viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#5a49ff"></stop><stop offset=".6" stop-color="#a996ff"></stop><stop offset="1" stop-color="#fff"></stop></linearGradient></defs><path id="cLine" d="M0,190.32C9.090909090909092,188.78666666666666 36.36363636363636,184.18666666666667 54.54545454545455,181.12C72.72727272727273,178.05333333333334 90.9090909090909,175.9066666666667 109.0909090909091,171.92000000000002C127.27272727272728,167.93333333333334 145.45454545454544,162.41333333333333 163.63636363636363,157.2C181.8181818181818,151.98666666666665 200,146.16 218.1818181818182,140.64C236.36363636363637,135.11999999999998 254.5454545454545,129.35466666666667 272.7272727272727,124.08C290.9090909090909,118.80533333333334 318.18181818181813,111.50666666666666 327.27272727272725,108.99199999999999" pathLength="1"></path></svg><div class="cline" style="left:54.54545454545454%"></div><div class="cdot" style="left:54.54545454545454%;top:54.495999999999995%"></div><div class="ctip num" style="left:54.54545454545454%;top:54.495999999999995%">7月<!-- --> <!-- -->46.2<!-- -->%</div></div><div class="months num"><span>1月</span><span>3月</span><span>5月</span><span>7月</span><span>9月</span><span>11月</span><span>12月</span></div></div></div><div class="kan" aria-hidden="true"><div class="kcol card sq" style="--k:var(--c1)"><h4><i></i>明日預定</h4><div class="klist"><div class="kcard"><b>B區 開挖</b><span class="av" style="--h:45">怪</span><span class="num">怪手<!-- --> <!-- -->1</span></div><div class="kcard"><b>二樓鋼樑吊裝</b><span class="av" style="--h:215">鋼</span><span class="num">鋼構工<!-- --> <!-- -->6</span></div></div></div><div class="kcol card sq" style="--k:var(--c4)"><h4><i></i>進行中</h4><div class="klist"><div class="kcard"><b>套管預埋</b><span class="av" style="--h:190">水</span><span class="num">水電工<!-- --> <!-- -->2</span></div><div class="kcard"><b>一樓外牆打底</b><span class="av" style="--h:300">泥</span><span class="num">泥作工<!-- --> <!-- -->5</span></div></div></div><div class="kcol card sq" style="--k:var(--c5)"><h4><i></i>完成</h4><div class="klist"><div class="kcard"><b>A區 地樑綁筋</b><span class="av" style="--h:20">鋼</span><span class="num">鋼筋工<!-- --> <!-- -->6</span></div><div class="kcard"><b>B區 地樑模板</b><span class="av" style="--h:245">模</span><span class="num">模板工<!-- --> <!-- -->8</span></div></div></div><div class="kcol card sq live"><h4>現場動態</h4><div class="feed"><div><span class="av" style="--h:190">水</span><p><b>套管預埋</b> <!-- -->完成</p><time class="num">剛剛</time></div><div><span class="av" style="--h:20">鋼</span><p><b>A區 地樑綁筋</b> <!-- -->開始</p><time class="num">6 分</time></div><div><span class="av" style="--h:245">工</span><p><b>上傳 3 張照片</b> </p><time class="num">12 分</time></div><div><span class="av" style="--h:45">預</span><p><b>6 車進場</b> </p><time class="num">18 分</time></div></div></div></div></div></div></div><p class="fine">示意畫面，數字為範例</p></div></section><div class="logos wrap">工班和機具都在日報裡，點一下就加進去<div class="marq" aria-hidden="true"><div><span><i class="ico sq" style="--a1:#ff8b3d;--a2:#ffd24a"><svg viewBox="0 0 20 20"><path class="l" d="M4 3.5v13M16 3.5v13M4 6.5h12M4 13.5h12M10 6.5v7"></path></svg></i>模板工</span><span><i class="ico sq" style="--a1:#3d6dff;--a2:#29d3ff"><svg viewBox="0 0 20 20"><path class="l" d="M5 3v14M10 3v14M15 3v14M3 7h14M3 13h14"></path></svg></i>鋼筋工</span><span><i class="ico sq" style="--a1:#17c98a;--a2:#29b8ff"><svg viewBox="0 0 20 20"><path d="M11.2 2.5L4.8 11h4.1l-1 6.5L15 8.6h-4.3z"></path></svg></i>水電工</span><span><i class="ico sq" style="--a1:#ff4fb8;--a2:#8c5cff"><svg viewBox="0 0 20 20"><path d="M3 11.5l8-8 5 5-8 5z"></path><path class="l" d="M12 9l2.5 2.5-1 1 3 3.5"></path></svg></i>泥作工</span><span><i class="ico sq" style="--a1:#8c5cff;--a2:#3d6dff"><svg viewBox="0 0 20 20"><path d="M4 3h12v3h-4.5v8H16v3H4v-3h4.5V6H4z"></path></svg></i>鋼構工</span><span><i class="ico sq" style="--a1:#29b8ff;--a2:#3d6dff"><svg viewBox="0 0 20 20"><path d="M10 2.5c3 3.7 5 6.2 5 8.9a5 5 0 0 1-10 0c0-2.7 2-5.2 5-8.9z"></path></svg></i>防水工</span><span><i class="ico sq" style="--a1:#d4ff4a;--a2:#17b06a"><svg viewBox="0 0 20 20"><path class="l" d="M10 2.5v3M10 14.5v3M2.5 10h3M14.5 10h3"></path><circle class="l" cx="10" cy="10" r="4.5"></circle><circle cx="10" cy="10" r="1.3"></circle></svg></i>測量工</span><span><i class="ico sq" style="--a1:#ffd24a;--a2:#ff8b3d"><svg viewBox="0 0 20 20"><path d="M2.5 9h6v5h-6z"></path><path class="l" d="M8 9l3-5.5 5.5 3.5v4"></path><path d="M14.2 10.5h4l-1 3.5h-3z"></path><rect x="2" y="15" width="8" height="2.5" rx="1.250"></rect></svg></i>怪手</span><span><i class="ico sq" style="--a1:#3d6dff;--a2:#8c5cff"><svg viewBox="0 0 20 20"><path d="M2 7.5l7-4 2 6-7 3.5z"></path><path d="M12.5 7h3l2 3v3h-5z"></path><circle cx="5.5" cy="15" r="1.8"></circle><circle cx="14.5" cy="15" r="1.8"></circle></svg></i>預拌車</span><span><i class="ico sq" style="--a1:#ff4fb8;--a2:#ff8b3d"><svg viewBox="0 0 20 20"><rect x="3" y="3" width="12" height="4.5" rx="1.2"></rect><path class="l" d="M15 5.3h2v4.2h-7v3"></path><rect x="8.8" y="12" width="2.4" height="5.5" rx="1"></rect></svg></i>油漆工</span><span><i class="ico sq" style="--a1:#ff8b3d;--a2:#ffd24a"><svg viewBox="0 0 20 20"><path class="l" d="M4 3.5v13M16 3.5v13M4 6.5h12M4 13.5h12M10 6.5v7"></path></svg></i>模板工</span><span><i class="ico sq" style="--a1:#3d6dff;--a2:#29d3ff"><svg viewBox="0 0 20 20"><path class="l" d="M5 3v14M10 3v14M15 3v14M3 7h14M3 13h14"></path></svg></i>鋼筋工</span><span><i class="ico sq" style="--a1:#17c98a;--a2:#29b8ff"><svg viewBox="0 0 20 20"><path d="M11.2 2.5L4.8 11h4.1l-1 6.5L15 8.6h-4.3z"></path></svg></i>水電工</span><span><i class="ico sq" style="--a1:#ff4fb8;--a2:#8c5cff"><svg viewBox="0 0 20 20"><path d="M3 11.5l8-8 5 5-8 5z"></path><path class="l" d="M12 9l2.5 2.5-1 1 3 3.5"></path></svg></i>泥作工</span><span><i class="ico sq" style="--a1:#8c5cff;--a2:#3d6dff"><svg viewBox="0 0 20 20"><path d="M4 3h12v3h-4.5v8H16v3H4v-3h4.5V6H4z"></path></svg></i>鋼構工</span><span><i class="ico sq" style="--a1:#29b8ff;--a2:#3d6dff"><svg viewBox="0 0 20 20"><path d="M10 2.5c3 3.7 5 6.2 5 8.9a5 5 0 0 1-10 0c0-2.7 2-5.2 5-8.9z"></path></svg></i>防水工</span><span><i class="ico sq" style="--a1:#d4ff4a;--a2:#17b06a"><svg viewBox="0 0 20 20"><path class="l" d="M10 2.5v3M10 14.5v3M2.5 10h3M14.5 10h3"></path><circle class="l" cx="10" cy="10" r="4.5"></circle><circle cx="10" cy="10" r="1.3"></circle></svg></i>測量工</span><span><i class="ico sq" style="--a1:#ffd24a;--a2:#ff8b3d"><svg viewBox="0 0 20 20"><path d="M2.5 9h6v5h-6z"></path><path class="l" d="M8 9l3-5.5 5.5 3.5v4"></path><path d="M14.2 10.5h4l-1 3.5h-3z"></path><rect x="2" y="15" width="8" height="2.5" rx="1.250"></rect></svg></i>怪手</span><span><i class="ico sq" style="--a1:#3d6dff;--a2:#8c5cff"><svg viewBox="0 0 20 20"><path d="M2 7.5l7-4 2 6-7 3.5z"></path><path d="M12.5 7h3l2 3v3h-5z"></path><circle cx="5.5" cy="15" r="1.8"></circle><circle cx="14.5" cy="15" r="1.8"></circle></svg></i>預拌車</span><span><i class="ico sq" style="--a1:#ff4fb8;--a2:#ff8b3d"><svg viewBox="0 0 20 20"><rect x="3" y="3" width="12" height="4.5" rx="1.2"></rect><path class="l" d="M15 5.3h2v4.2h-7v3"></path><rect x="8.8" y="12" width="2.4" height="5.5" rx="1"></rect></svg></i>油漆工</span></div></div></div><section id="progress"><div class="wrap"><div class="head rv"><h2><span class="ln">「現在進度幾 %？」</span><span class="ln fade">打開就知道</span></h2><p class="lede"><span class="nb">日報存檔後，</span><span class="nb">進度、</span><span class="nb">金額和紀錄都跟著更新。</span><span class="nb">下面的數字都是範例。</span></p></div><div class="bento"><article class="tile sq s4 rv"><canvas class="glow" aria-hidden="true"></canvas><h3>做到多少錢，老闆隨時看得到</h3><p>契約金額、累計和本週完成都算好。斜線是預定，還沒做到的不會算進去。</p><div class="viz fc"><div class="big num">1,240<i>萬</i><small>累計完成，契約金額 2,640 萬</small></div><div class="bars" aria-hidden="true"><i style="--h:22%;--i:0"></i><i style="--h:30%;--i:1"></i><i style="--h:28%;--i:2"></i><i style="--h:41%;--i:3"></i><i style="--h:47%;--i:4"></i><i style="--h:58%;--i:5"></i><i class="f" style="--h:66%;--i:6"></i><i class="f" style="--h:72%;--i:7"></i><i class="f" style="--h:81%;--i:8"></i><i class="f" style="--h:90%;--i:9"></i><i class="f" style="--h:100%;--i:10"></i></div></div></article><article class="tile sq s2 rv" style="--d:1"><canvas class="glow" aria-hidden="true"></canvas><h3>實際對預定，一眼看出差多少</h3><p>超前還是落後，兩個數字擺在一起比。</p><div class="viz score"><div class="ring"><svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="rg"><stop stop-color="#fff0c2"></stop><stop offset="1" stop-color="#ff8b3d"></stop></linearGradient></defs><circle class="tr" cx="20" cy="20" r="15.915" style="stroke-width:2.5"></circle><circle class="vl" cx="20" cy="20" r="15.915" pathLength="100" style="stroke-width:2.5;stroke-dashoffset:100"></circle><line class="pl" x1="33.6" x2="38.2" y1="20" y2="20" style="transform:rotate(162deg)"></line></svg><strong class="num">0.0<small>%</small></strong></div><div class="who"><b>結構工程</b><span class="num">預定<!-- --> <!-- -->45.0<!-- -->%，<!-- -->超前<!-- --> <!-- -->1.9<!-- -->%</span></div></div></article><article class="tile sq s2 rv"><canvas class="glow" aria-hidden="true"></canvas><h3>日報存檔，後面自己接上</h3><p>進度、動畫和報表都讀同一份日報。</p><div class="viz flow"><svg viewBox="0 0 300 210" preserveAspectRatio="none" aria-hidden="true"><path d="M150 24 C150 60,150 70,150 100"></path><path d="M150 100 C150 150,70 140,70 186"></path><path d="M150 100 C150 150,230 140,230 186"></path><circle r="3"><animateMotion dur="2.4s" repeatCount="indefinite" path="M150 24 C150 60,150 70,150 100 C150 150,70 140,70 186"></animateMotion></circle><circle r="3"><animateMotion dur="2.4s" begin="1.2s" repeatCount="indefinite" path="M150 24 C150 60,150 70,150 100 C150 150,230 140,230 186"></animateMotion></circle></svg><span class="node glass" style="left:50%;top:11%">日報存檔</span><span class="node glass" style="left:50%;top:48%">進度更新</span><span class="node glass" style="left:23%;top:89%">S 曲線</span><span class="node glass" style="left:77%;top:89%">3D 動畫</span></div></article><article class="tile sq s4 rv" style="--d:1"><canvas class="glow" aria-hidden="true"></canvas><h3>以前的日報，打幾個字就找到</h3><p>用工班、廠商或工項搜尋，哪天來、來幾個人，列得清清楚楚。</p><div class="viz ask"><div class="prompt glass"><svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg><span class="typed"></span></div><div class="ans"></div></div></article><article class="tile sq s3 rv"><canvas class="glow" aria-hidden="true"></canvas><h3>收到的文件，不會忘了回</h3><p>拍照或放 PDF，填上回覆期限。快到期時，今日頁會提醒。</p><div class="viz inbox"><ul><li><span class="av" style="--h:245">設</span><p><b>設計單位</b>圖說疑義回覆</p><span>3 天後</span></li><li><span class="av" style="--h:20">監</span><p><b>監造</b>材料送審補件</p><span>明天到期</span></li><li><span class="av" style="--h:300">業</span><p><b>業主</b>變更追加確認</p><span>已回覆</span></li><li><span class="av" style="--h:160">廠</span><p><b>廠商</b>進場時間通知</p><span>已回覆</span></li><li aria-hidden="true"><span class="av" style="--h:245">設</span><p><b>設計單位</b>圖說疑義回覆</p><span>3 天後</span></li><li aria-hidden="true"><span class="av" style="--h:20">監</span><p><b>監造</b>材料送審補件</p><span>明天到期</span></li><li aria-hidden="true"><span class="av" style="--h:300">業</span><p><b>業主</b>變更追加確認</p><span>已回覆</span></li><li aria-hidden="true"><span class="av" style="--h:160">廠</span><p><b>廠商</b>進場時間通知</p><span>已回覆</span></li></ul></div></article><article class="tile sq s3 rv" style="--d:1"><canvas class="glow" aria-hidden="true"></canvas><h3>預算工項從 Excel 貼上</h3><p>第一天貼一次，之後填日報時記下完成數量就好。</p><div class="viz"><div class="imp glass"><div>模板<div class="bar"><b style="--i:0"></b></div><span class="num">1,820 m²</span></div><div>鋼筋<div class="bar"><b style="--i:1"></b></div><span class="num">146 噸</span></div><div>混凝土<div class="bar"><b style="--i:2"></b></div><span class="num">960 m³</span></div><div>磁磚<div class="bar"><b style="--i:3"></b></div><span class="num">740 m²</span></div></div></div></article></div></div></section><section id="spectrum"><div class="wrap"><div class="head rv"><h2><span class="ln">日報只填一份，</span><span class="ln fade">後面五樣都有了</span></h2><p class="lede"><span class="nb">工地主任填的那一份，</span><span class="nb">會更新進度、</span><span class="nb">動畫和報表，</span><span class="nb">不用再打第二次。</span></p></div><div class="prism rv" id="prism"><canvas id="spec" aria-hidden="true"></canvas><div class="pin"><b class="num">5 分鐘</b>以內填完一份日報</div><div class="pcore sq"><svg class="ic" aria-hidden="true"><use href="#i-clipboard-pen-line"></use></svg></div><div class="stages"><div class="st sq" style="--k:var(--c1)"><i></i><b>進度與 S 曲線</b><strong><svg class="ic" aria-hidden="true"><use href="#i-trending-up"></use></svg></strong><span>實際和預定放一起</span></div><div class="st sq" style="--k:var(--c2)"><i></i><b>3D 工地動畫</b><strong><svg class="ic" aria-hidden="true"><use href="#i-box"></use></svg></strong><span>每一天都能重播</span></div><div class="st sq" style="--k:var(--c3)"><i></i><b>週報、月報</b><strong><svg class="ic" aria-hidden="true"><use href="#i-file-down"></use></svg></strong><span>選好日期，下載 PDF</span></div><div class="st sq" style="--k:var(--c4)"><i></i><b>估驗計價單</b><strong><svg class="ic" aria-hidden="true"><use href="#i-calculator"></use></svg></strong><span>本期和累計都算好</span></div><div class="st sq" style="--k:var(--c5)"><i></i><b>施工照片紀錄</b><strong><svg class="ic" aria-hidden="true"><use href="#i-image"></use></svg></strong><span>一頁排 6 張</span></div></div></div><p class="fine"><span class="nb">進度金額和估驗，</span><span class="nb">要先匯入有數量和單價的預算工項表。</span></p></div></section><section id="film"><div class="wrap"><div class="head rv"><h2><span class="ln">日報怎麼填，</span><span class="ln fade">動畫就怎麼施工</span></h2><p class="lede"><span class="nb">今天誰進場、</span><span class="nb">用什麼機具，</span><span class="nb">動畫裡就有誰在做。</span><span class="nb">在動畫裡改，</span><span class="nb">日報也會跟著改。</span></p></div><div class="shot sq rv"><img src="product/img/edit.webp?v=4" alt="在 3D 工地動畫的編輯模式裡，直接移動工班、機具和材料" width="1600" height="788" loading="lazy"/></div><div class="split sq rv"><div class="film"><img src="product/img/tour.webp?v=3" alt="在工地動畫裡按「預覽」讓建築一層一層蓋到完工，再按「剖面」切開看三樓的隔間，並切換成 2D 平面" width="1600" height="900" loading="lazy"/><video muted="" loop="" playsInline="" preload="none" tabindex="-1" aria-hidden="true"></video></div><div class="say"><h3><span class="ln">還沒蓋好，</span><span class="ln">先看完工的樣子</span></h3><ul class="rows"><li><svg class="ic" aria-hidden="true"><use href="#i-building-2"></use></svg><div><b>預覽</b><span>一層一層蓋到完工</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-layers"></use></svg><div><b>剖面</b><span>切開看每一層的隔間</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-map"></use></svg><div><b>2D 平面</b><span>一鍵換成平面圖</span></div></li></ul><p class="fine">畫面是內建的範例建築。</p></div></div></div></section><section id="boss"><div class="wrap"><div class="head rv"><h2><span class="ln">老闆看結果，</span><span class="ln">主任省時間，</span><span class="ln fade">業主最放心</span></h2><p class="lede"><span class="nb">點一下切換，</span><span class="nb">看看自己用得到什麼。</span></p><div class="sw"><i style="--w:90px;--x:0px"></i><button type="button" aria-pressed="true">老闆</button><button type="button" aria-pressed="false">工地主任</button><button type="button" aria-pressed="false">業主</button></div></div><div class="trio"><article class="plan card sq turn" style="--d:0"><p class="bigw">進度</p><h3>人不在工地也知道</h3><p class="sub">不用打電話問，打開就看得到。</p><dl><div><dt>今日重點</dt><dd>誰進場、做什麼</dd></div><div><dt>落後工項</dt><dd>差多少都列出來</dd></div><div><dt>3D 動畫</dt><dd>每一天都能重播</dd></div><div><dt>多個工地</dt><dd>同一個帳號切換</dd></div></dl></article><article class="plan card sq turn" style="--d:1"><p class="bigw">錢</p><h3>做到多少、能請多少</h3><p class="sub">數量從日報帶入，不用重算。</p><dl><div><dt>已完成金額</dt><dd>累計和本週</dd></div><div><dt>向業主請款</dt><dd>直接下載估驗單</dd></div><div><dt>廠商請款</dt><dd>查哪天來幾個人</dd></div><div><dt>預算工項</dt><dd>從 Excel 貼上</dd></div></dl></article><article class="plan card sq turn" style="--d:2"><p class="bigw">保障</p><h3>要用時拿得出紀錄</h3><p class="sub">日報和照片都留在公司。</p><dl><div><dt>展延工期</dt><dd>下雨天數有紀錄</dd></div><div><dt>日報被改過</dt><dd>查得到誰改的</dd></div><div><dt>主任離職</dt><dd>資料都還在</dd></div><div><dt>業主想看</dt><dd>給「只能看」帳號</dd></div></dl></article></div><p class="fine"><span class="nb">要看金額、</span><span class="nb">做估驗，</span><span class="nb">請先匯入有數量和單價的預算工項表。</span></p></div></section><section id="dashboard" class="tight"><div class="wrap"><div class="split sq rv flip"><div class="film"><img src="product/img/laptop.webp?v=2" alt="築跡的示意動畫：今日進度有實際與預定進度、S 曲線和今日重點，接著打開圖說資料夾，再到填日報加入現場照片" width="1080" height="1080" loading="lazy"/><video muted="" loop="" playsInline="" preload="none" tabindex="-1" aria-hidden="true"></video></div><div class="say"><h2><span class="ln">老闆要看的，</span><span class="ln">都在這一頁</span></h2><ul class="rows"><li><svg class="ic" aria-hidden="true"><use href="#i-gauge"></use></svg><div><b>實際與預定進度</b><span>兩個數字一比，就知道超前還是落後</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-trending-up"></use></svg><div><b>S 曲線</b><span>跟著日報更新，不用另外畫</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-credit-card"></use></svg><div><b>已完成金額</b><span>契約金額、累計與本週完成</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-triangle-alert"></use></svg><div><b>落後工項</b><span>哪幾項落後、差多少，都列出來</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-clipboard-check"></use></svg><div><b>未改善缺失</b><span>巡檢發現的缺失，還有幾項沒處理</span></div></li></ul><p class="fine">示意畫面，數字為範例。</p></div></div></div></section><section id="screens"><div class="wrap"><div class="head rv"><h2><span class="ln">從填寫到匯出，</span><span class="ln fade">四個畫面看完</span></h2></div><div class="phones" tabindex="0" role="region" aria-label="從填寫到匯出，四個畫面看完"><article class="rv" style="--d:0"><div class="phone"><img src="product/img/report.webp?v=3" alt="5 分鐘以內填完日報的畫面" width="780" height="1688" loading="lazy"/></div><h3>5 分鐘以內填完日報</h3><p>照欄位點選，天氣會先帶好。</p></article><article class="rv" style="--d:1"><div class="phone"><img src="product/img/today.webp?v=3" alt="進度儀表板的畫面" width="780" height="1688" loading="lazy"/></div><h3>進度儀表板</h3><p>實際、預定和 S 曲線，一打開就看到。</p></article><article class="rv" style="--d:2"><div class="phone"><img src="product/img/plan.webp?v=3" alt="分區時程表的畫面" width="780" height="1688" loading="lazy"/></div><h3>分區時程表</h3><p>每個工項做了幾天，都排在表上。</p></article><article class="rv" style="--d:3"><div class="phone"><img src="product/img/history.webp?v=3" alt="週報、月報 PDF的畫面" width="780" height="1688" loading="lazy"/></div><h3>週報、月報 PDF</h3><p>選好日期就下載。</p></article></div></div></section><section id="cad" class="tight"><div class="wrap"><div class="split cad sq rv"><canvas class="glow" aria-hidden="true"></canvas><div class="say"><h2><span class="ln">在工地看圖，</span><span class="ln">不用跑回工務所</span></h2><ul class="rows"><li><svg class="ic" aria-hidden="true"><use href="#i-file-text"></use></svg><div><b>DWG、DXF 都能開</b><span>不用電腦，也不用裝 AutoCAD</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-map"></use></svg><div><b>量距離和面積</b><span>點圖上的角落，數字就出來</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-layers"></use></svg><div><b>開關圖層、切換圖紙</b><span>只留下要看的那幾層</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg><div><b>找圖上的字</b><span>輸入房間名或編號，直接跳過去</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-shield-check"></use></svg><div><b>圖檔不會上傳</b><span>只在你自己的手機裡打開</span></div></li></ul><p class="fine">圖面是我們自己畫的範例。</p></div><div class="phone"><img src="product/img/cad.webp?v=1" alt="用手機在築跡打開 AutoCAD 平面圖，量出走道的長寬和面積" width="780" height="1468" loading="lazy"/></div></div></div></section><section id="day"><div class="wrap"><div class="head rv"><h2><span class="ln">工地主任每天</span><span class="ln fade">躲不掉的三件事</span></h2></div><div class="trio"><article class="plan card sq rv" style="--d:0"><p class="when"><svg class="ic" aria-hidden="true"><use href="#i-sunrise"></use></svg>早上老闆問</p><h3>「今天哪些工班進場？」</h3><p class="sub">今日重點都列好了，老闆自己打開看。</p></article><article class="plan card sq rv" style="--d:1"><p class="when"><svg class="ic" aria-hidden="true"><use href="#i-moon-star"></use></svg>下班才想到</p><h3>「日報還沒打。」</h3><p class="sub">昨天排好的工作已經帶進來，確認後存檔就好。</p></article><article class="plan card sq rv" style="--d:2"><p class="when"><svg class="ic" aria-hidden="true"><use href="#i-message-circle-question"></use></svg>業主隨時問</p><h3>「現在做到哪裡了？」</h3><p class="sub">給業主「只能看」的帳號，進度和 3D 動畫隨時看得到。</p></article></div></div></section><section id="compare" class="tight"><div class="wrap"><div class="head rv"><h2><span class="ln">日報不用再傳 LINE，</span><span class="ln fade">也不用再整理 Excel</span></h2></div><table class="cmp rv"><thead><tr><td></td><th scope="col">用 LINE 和 Excel</th><th scope="col">用築跡</th></tr></thead><tbody><tr><th scope="row">填寫</th><td><span><svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg>每天手打一長串訊息</span></td><td><span><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>昨天排好的工作，今天直接帶出來</span></td></tr><tr><th scope="row">查紀錄</th><td><span><svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg>往上滑半天，還是找不到</span></td><td><span><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>依日期、工班、工項直接搜尋</span></td></tr><tr><th scope="row">照片</th><td><span><svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg>散在聊天裡，過期就打不開</span></td><td><span><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>跟著當天的日報存好</span></td></tr><tr><th scope="row">週報月報</th><td><span><svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg>月底再自己整理一次</span></td><td><span><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>選好日期，直接下載 PDF</span></td></tr><tr><th scope="row">S 曲線</th><td><span><svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg>另外畫，常常沒空更新</span></td><td><span><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>填完日報就跟著更新</span></td></tr><tr><th scope="row">進度幾 %</th><td><span><svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg>拿計算機慢慢算</span></td><td><span><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>打開儀表板，實際和預定進度都在</span></td></tr><tr><th scope="row">業主問進度</th><td><span><svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg>另外拉群組，一則一則回</span></td><td><span><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>給「只能看」帳號，自己打開看</span></td></tr></tbody></table></div></section><section id="features"><div class="wrap"><div class="head rv"><h2>日報以外的功能</h2></div><ul class="rows grid"><li><svg class="ic" aria-hidden="true"><use href="#i-refresh-cw"></use></svg><div><b>日報與動畫雙向同步</b><span>改一邊，另一邊跟著變</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-list-checks"></use></svg><div><b>依分區查工項</b><span>同一份資料，換成清單看</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-calculator"></use></svg><div><b>預算工項表</b><span>從 Excel 複製貼上就好</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-file-text"></use></svg><div><b>收文紀錄</b><span>可附照片或 PDF</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-calendar"></use></svg><div><b>明日與未來預定</b><span>接下來要做什麼先排好</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-image"></use></svg><div><b>施工照片紀錄</b><span>一頁 6 張，匯出 PDF</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-cloud-rain"></use></svg><div><b>天氣與下雨天數</b><span>自動記錄，展延有依據</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-wifi-off"></use></svg><div><b>沒訊號也能填</b><span>連上網路就會同步</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-users"></use></svg><div><b>出工與機具統計</b><span>每天幾人、幾台都算好</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-clock"></use></svg><div><b>上下班打卡</b><span>用自己的帳號打</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-clipboard-pen-line"></use></svg><div><b>八種行政表單</b><span>會議、驗收、估驗等</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-package"></use></svg><div><b>材料進場與澆置</b><span>記下哪天進料、灌哪裡</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-clipboard-check"></use></svg><div><b>品管與安全巡檢</b><span>結果存進當天的日報</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-map"></use></svg><div><b>圖說與平面圖</b><span>建照圖、立面圖放一起</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-layers"></use></svg><div><b>樓層進度</b><span>用 3D 動畫看蓋到哪層</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-building-2"></use></svg><div><b>多個工地</b><span>一個帳號隨時切換</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-shield-check"></use></svg><div><b>三種權限</b><span>業主、主管可設只能看</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-key-round"></use></svg><div><b>邀請碼加入</b><span>傳給同事或業主</span></div></li></ul></div></section><section id="who" class="tight"><div class="wrap"><div class="head rv"><h2>適合誰用</h2></div><ul class="rows grid big"><li><svg class="ic" aria-hidden="true"><use href="#i-building-2"></use></svg><div><b>營造廠、承包商老闆</b><span>同時好幾個案場，想掌握進度和金額</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-hard-hat"></use></svg><div><b>工地主任、現場工程師</b><span>每天要填日報、回報進度</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-file-down"></use></svg><div><b>工務、專案經理</b><span>要彙整週報月報給業主和主管</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-calculator"></use></svg><div><b>估算、成本控管</b><span>要追已完成金額和進度差異</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-paint-roller"></use></svg><div><b>室內設計、裝修</b><span>工項多，想讓業主看懂進度</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-users"></use></svg><div><b>水電、土木小包</b><span>想簡單記下每天做多少、進什麼料</span></div></li></ul></div></section><section id="price"><div class="wrap"><div class="head rv"><h2><span class="ln">日報免費填，</span><span class="ln fade">要報表再升級</span></h2><p class="lede"><span class="nb">要看 3D 動畫、</span><span class="nb">匯出報表，</span><span class="nb">再選付費方案。</span></p><div class="sw"><i style="--w:90px;--x:0px"></i><button type="button" aria-pressed="true">月繳</button><button type="button" aria-pressed="false">年繳，付 10 個月用 12 個月</button></div></div><div class="plans"><div class="plan card sq rv"><div class="ph"><h3>免費方案</h3></div><p class="sub">想先試試，或只要記日報</p><div class="price num"><p><small>NT$</small>0</p><span>不用信用卡</span></div><ul><li>填日報、今日重點</li><li>手機看 CAD 圖</li><li>天氣和下雨天數</li><li>1 個工地、3 個人</li><li>每份日報 3 張照片</li><li>前 7 天試用週報、月報、表單和進度</li><li>不含 3D 動畫</li></ul><a class="ghost" href="app.html?up=1" aria-label="免費開始：免費方案">免費開始</a></div><div class="plan card sq rv pop" style="--d:1"><canvas class="glow" aria-hidden="true"></canvas><div class="ph"><h3>單一工地</h3><span class="tag">3D 動畫和報表都能用</span></div><p class="sub">一個案場，全部功能</p><div class="price num"><p><small>NT$</small>1,040<small>／月，含稅</small></p><span>未稅 NT$990</span></div><ul><li>1 個工地，要加就再加一份</li><li>人數和照片不限，業主也能加入</li><li>3D 動畫每天重播</li><li>週報、月報、表單 PDF</li><li>進度、S 曲線與估驗</li></ul><a class="btn" href="https://line.me/R/ti/p/%40buildprint" target="_blank" rel="noopener" aria-label="用 LINE 申請：單一工地"><span class="amb"></span><span class="bloom"></span><span class="fx"></span>用 LINE 申請</a></div><div class="plan card sq rv" style="--d:2"><div class="ph"><h3>不限工地</h3></div><p class="sub">同時有好幾個案場的營造廠</p><div class="price num"><p><small>NT$</small>6,290<small>／月，含稅</small></p><span>未稅 NT$5,990</span></div><ul><li>工地數量不限</li><li>人數和照片不限，業主也能加入</li><li>3D 動畫、報表、進度與估驗都能用</li><li>有 7 個以上的工地，選這個比較省</li></ul><a class="ghost" href="https://line.me/R/ti/p/%40buildprint" target="_blank" rel="noopener" aria-label="用 LINE 申請：不限工地">用 LINE 申請</a></div></div></div></section><section id="faq" class="tight"><div class="wrap faq"><h2 class="rv">常見問題</h2><div class="rv"><details><summary>免費方案可以用多久？<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary><p>沒有期限。前 7 天可以試用週報、月報、表單和進度，之後日報照樣可以填，以前的日報也都看得到。3D 動畫是付費功能，試用期間不包含。</p></details><details><summary>老闆自己要填東西嗎？<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary><p>不用，日報由工地主任或工程師填，老闆登入就能看進度、金額和今日重點。</p></details><details><summary>員工離職，資料會不見嗎？<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary><p>不會，日報和照片都存在公司的帳號裡，不在他的手機或 LINE。把他移出成員後，他看不到資料，但紀錄都還在。</p></details><details><summary>要下載 App 嗎？<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary><p>不用，手機瀏覽器打開就能用。也可以加到主畫面，之後像 App 一樣點開。</p></details><details><summary>誰來填？工班師傅也要註冊嗎？<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary><p>通常由工地主任或工程師填，師傅不用註冊。其他同事要一起填，給他邀請碼就能加入。</p></details><details><summary>業主和主管看得到什麼？<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary><p>給他們「只能看」的帳號，日報、進度和 3D 動畫都看得到，但不能改。</p></details><details><summary>工地沒訊號怎麼辦？<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary><p>照常填就好，資料會先存在手機裡，連上網路後自動同步。</p></details><details><summary>手機真的能開 AutoCAD 圖嗎？<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary><p>可以，先把 DWG 或 DXF 檔存到手機，再到築跡選檔案打開。看圖、量尺寸、找圖上的字都行，但不能改圖。</p></details><details><summary>沒有圖說也能用嗎？<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary><p>可以，日報和週報月報不需要圖說。放上平面圖、填好樓層高度後，3D 動畫就會照你的工地蓋起來。</p></details></div></div></section><section id="start" style="padding-top:20px"><div class="wrap"><div class="final sq rv"><canvas class="glow" aria-hidden="true"></canvas><h2><span class="ln">今天的日報，</span><span class="ln">就從這裡開始</span></h2><ol><li><i class="num">1</i><b>註冊帳號</b><span>填公司名稱就好，不用信用卡</span></li><li><i class="num">2</i><b>填第一份日報</b><span>5 分鐘以內就能填完</span></li><li><i class="num">3</i><b>需要時再升級</b><span>要 3D 動畫和報表，用 LINE 跟我們說</span></li></ol><div class="cta-row"><a class="btn" href="app.html?up=1"><span class="amb"></span><span class="bloom"></span><span class="fx"></span>免費開始<!-- --> <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7h10M8 3l4 4-4 4" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></a><a class="ghost" href="https://line.me/R/ti/p/%40buildprint" target="_blank" rel="noopener">用 LINE 問我們</a></div><p class="have">已有帳號？<a href="app.html">登入</a></p></div></div></section></main><footer><div class="wrap fl"><img src="logo-wordmark.svg?v=2" alt="築跡 BuildPrint" width="78" height="52" loading="lazy"/><nav aria-label="頁尾"><div><h3>產品</h3><a href="#progress">進度儀表板</a><a href="#boss">給老闆</a><a href="#film">3D 動畫</a><a href="#cad">手機看 CAD</a></div><div><h3>開始使用</h3><a href="#price">價格</a><a href="#start">怎麼開始</a><a href="#faq">常見問題</a></div><div><h3>帳號</h3><a href="app.html">登入</a><a href="app.html?up=1">註冊</a><a href="https://line.me/R/ti/p/%40buildprint" target="_blank" rel="noopener">LINE 聯絡我們</a></div></nav></div><p class="wrap legal"><span>© 築跡 Buildprint</span><span>營運：綠建築建設股份有限公司</span><span>統一編號 27262511</span><span>buildprint.tw</span></p><div class="word" aria-hidden="true">Buildprint</div></footer></div>
+<!-- the words of this page: change them here AND in the markup above -->
 <script type="application/json" id="bp-text">{
- "SPEED": {
-  "eyebrow": "進度儀表板",
-  "title": [
+ "nav": {
+  "links": [
+   [
+    "看進度",
+    "#progress"
+   ],
+   [
+    "給老闆",
+    "#boss"
+   ],
+   [
+    "3D 動畫",
+    "#film"
+   ],
+   [
+    "手機看 CAD",
+    "#cad"
+   ],
+   [
+    "價格",
+    "#price"
+   ],
+   [
+    "常見問題",
+    "#faq"
+   ]
+  ],
+  "login": "登入",
+  "start": "免費開始",
+  "menu": "打開選單"
+ },
+ "url": {
+  "start": "app.html?up=1",
+  "login": "app.html",
+  "line": "https://line.me/R/ti/p/%40buildprint"
+ },
+ "hero": {
+  "chip": "給營造廠與裝修公司的工地日報",
+  "h1": [
+   "日報填一次，",
+   [
+    "報表、S 曲線",
+    "自動出來"
+   ]
+  ],
+  "lede": "工地主任用手機 5 分鐘以內填完日報，老闆打開就看到進度、落後工項和已完成金額。",
+  "ghost": "看 3D 動畫",
+  "note": "填日報免費，不用信用卡"
+ },
+ "dash": {
+  "label": "築跡的示意畫面：3D 工地動畫、實際進度、S 曲線、今天的工作和現場動態",
+  "side": [
+   [
+    "gauge",
+    "今日"
+   ],
+   [
+    "box",
+    "3D"
+   ],
+   [
+    "clipboard-pen-line",
+    "填日報"
+   ],
+   [
+    "calendar",
+    "紀錄"
+   ],
+   [
+    "layers",
+    "功能"
+   ],
+   [
+    "shield-check",
+    "設定"
+   ]
+  ],
+  "stageLabel": "動畫播到",
+  "stages": [
+   "開挖",
+   "綁筋、模板",
+   "灌漿",
+   "回填",
+   "二樓鋼構"
+  ],
+  "site": "範例工地",
+  "date": "12/7（一）晴",
+  "kpis": [
+   "實際進度",
+   "本週完成金額",
+   "今日出工"
+  ],
+  "plan": "預定 45.0%",
+  "kpi2": "累計 1,240 萬",
+  "kpi3": "機具 3 台",
+  "wan": "萬",
+  "ren": "人",
+  "film": "3D 工地動畫",
+  "filmSub": "照日報施工",
+  "filmAlt": "築跡的 3D 工地動畫：從開挖、綁筋模板、灌漿、回填到二樓鋼構，每個階段的工班和機具依照當天日報施工",
+  "chart": "S 曲線",
+  "actual": "實際",
+  "planned": "預定",
+  "months": [
+   "1月",
+   "2月",
+   "3月",
+   "4月",
+   "5月",
+   "6月",
+   "7月",
+   "8月",
+   "9月",
+   "10月",
+   "11月",
+   "12月"
+  ],
+  "plan12": [
+   3,
+   8,
+   14,
+   21,
+   29,
+   37,
+   45,
+   56,
+   67,
+   79,
+   91,
+   100
+  ],
+  "act": [
+   2,
+   7,
+   12,
+   20,
+   29,
+   38,
+   46.2
+  ],
+  "cols": [
+   "明日預定",
+   "進行中",
+   "完成"
+  ],
+  "feed": "現場動態",
+  "now": "剛剛",
+  "min": " 分",
+  "done": "完成",
+  "begin": "開始",
+  "add": "排進明日預定",
+  "tasks": [
+   [
+    "鋼筋工",
+    "A區 地樑綁筋",
+    6,
+    20
+   ],
+   [
+    "模板工",
+    "B區 地樑模板",
+    8,
+    245
+   ],
+   [
+    "水電工",
+    "套管預埋",
+    2,
+    190
+   ],
+   [
+    "泥作工",
+    "一樓外牆打底",
+    5,
+    300
+   ],
+   [
+    "怪手",
+    "B區 開挖",
+    1,
+    45
+   ],
+   [
+    "鋼構工",
+    "二樓鋼樑吊裝",
+    6,
+    215
+   ],
+   [
+    "防水工",
+    "地下室防水",
+    3,
+    170
+   ],
+   [
+    "壓送車",
+    "A區 灌漿",
+    1,
+    340
+   ],
+   [
+    "測量工",
+    "B區 放樣",
+    2,
+    265
+   ],
+   [
+    "粗工",
+    "模板清理",
+    4,
+    30
+   ]
+  ],
+  "feed0": [
+   [
+    "水電工",
+    "套管預埋",
+    "完成",
+    190
+   ],
+   [
+    "鋼筋工",
+    "A區 地樑綁筋",
+    "開始",
+    20
+   ],
+   [
+    "工程師",
+    "上傳 3 張照片",
+    "",
+    245
+   ],
+   [
+    "預拌車",
+    "6 車進場",
+    "",
+    45
+   ]
+  ],
+  "note": "示意畫面，數字為範例"
+ },
+ "marq": {
+  "title": "工班和機具都在日報裡，點一下就加進去",
+  "items": [
+   "模板工",
+   "鋼筋工",
+   "水電工",
+   "泥作工",
+   "鋼構工",
+   "防水工",
+   "測量工",
+   "怪手",
+   "預拌車",
+   "油漆工"
+  ]
+ },
+ "bento": {
+  "h": [
    "「現在進度幾 %？」",
    "打開就知道"
   ],
-  "lede": "選個階段，填一份日報試試。",
-  "tiers": [
-   {
-    "name": "基礎",
-    "stage": "基礎工程",
-    "before": 17.5,
-    "after": 18.1,
-    "plan": 18.5,
-    "crew": 15
-   },
-   {
-    "name": "結構",
-    "stage": "結構工程",
-    "before": 46.2,
-    "after": 46.9,
-    "plan": 45,
-    "crew": 24
-   },
-   {
-    "name": "裝修",
-    "stage": "裝修工程",
-    "before": 82.4,
-    "after": 83,
-    "plan": 84.5,
-    "crew": 18
-   }
-  ],
-  "startTier": 1,
-  "max": 100,
-  "spec": [
-   [
-    "工地",
-    "範例工地"
-   ],
-   [
-    "階段",
-    ""
-   ],
-   [
-    "預定進度",
-    ""
+  "lede": "日報存檔後，進度、金額和紀錄都跟著更新。下面的數字都是範例。",
+  "find": {
+   "h": "以前的日報，打幾個字就找到",
+   "p": "用工班、廠商或工項搜尋，哪天來、來幾個人，列得清清楚楚。",
+   "q": [
+    [
+     "模板工",
+     [
+      [
+       "12/4（五）",
+       "地樑模板組立",
+       "8 人"
+      ],
+      [
+       "12/2（三）",
+       "地樑模板組立",
+       "10 人"
+      ],
+      [
+       "11/28（六）",
+       "模板進料",
+       "4 人"
+      ]
+     ]
+    ],
+    [
+     "灌漿",
+     [
+      [
+       "12/5（六）",
+       "A區 地樑灌漿",
+       "6 車"
+      ],
+      [
+       "11/19（四）",
+       "基礎底板灌漿",
+       "14 車"
+      ],
+      [
+       "11/3（二）",
+       "PC 打底",
+       "5 車"
+      ]
+     ]
+    ]
    ]
-  ],
-  "stats": [
-   [
-    "crew",
-    "今日出工",
-    "人"
-   ],
-   [
-    "gain",
-    "今天進度",
-    "%"
-   ],
-   [
-    "gap",
-    "和預定相差",
-    "%"
-   ]
-  ],
-  "tierLabel": "施工階段",
-  "run": "填一份日報試試",
-  "again": "再填一次",
-  "testing": "填寫中…",
-  "caps": {
-   "now": "實際進度",
-   "crew": "填出工…",
-   "work": "填工項…",
-   "photo": "加照片…"
   },
-  "note": "示範數字，不是真實工地的資料。"
+  "ring": {
+   "h": "實際對預定，一眼看出差多少",
+   "p": "超前還是落後，兩個數字擺在一起比。",
+   "of": "預定",
+   "up": "超前",
+   "down": "落後",
+   "rows": [
+    [
+     "基礎工程",
+     18.1,
+     18.5
+    ],
+    [
+     "結構工程",
+     46.9,
+     45
+    ],
+    [
+     "裝修工程",
+     83,
+     84.5
+    ]
+   ]
+  },
+  "flow": {
+   "h": "日報存檔，後面自己接上",
+   "p": "進度、動畫和報表都讀同一份日報。",
+   "nodes": [
+    "日報存檔",
+    "進度更新",
+    "S 曲線",
+    "3D 動畫"
+   ]
+  },
+  "money": {
+   "h": "做到多少錢，老闆隨時看得到",
+   "p": "契約金額、累計和本週完成都算好。斜線是預定，還沒做到的不會算進去。",
+   "unit": "萬",
+   "small": "累計完成，契約金額 2,640 萬",
+   "v": 1240
+  },
+  "paper": {
+   "h": "收到的文件，不會忘了回",
+   "p": "拍照或放 PDF，填上回覆期限。快到期時，今日頁會提醒。",
+   "rows": [
+    [
+     "設",
+     245,
+     "設計單位",
+     "圖說疑義回覆",
+     "3 天後"
+    ],
+    [
+     "監",
+     20,
+     "監造",
+     "材料送審補件",
+     "明天到期"
+    ],
+    [
+     "業",
+     300,
+     "業主",
+     "變更追加確認",
+     "已回覆"
+    ],
+    [
+     "廠",
+     160,
+     "廠商",
+     "進場時間通知",
+     "已回覆"
+    ]
+   ]
+  },
+  "xls": {
+   "h": "預算工項從 Excel 貼上",
+   "p": "第一天貼一次，之後填日報時記下完成數量就好。",
+   "rows": [
+    [
+     "模板",
+     "1,820 m²"
+    ],
+    [
+     "鋼筋",
+     "146 噸"
+    ],
+    [
+     "混凝土",
+     "960 m³"
+    ],
+    [
+     "磁磚",
+     "740 m²"
+    ]
+   ]
+  }
  },
- "STACK": {
-  "label": "填一份日報，後面都跟著更新",
-  "steps": [
+ "prism": {
+  "h": [
+   "日報只填一份，",
+   "後面五樣都有了"
+  ],
+  "lede": "工地主任填的那一份，會更新進度、動畫和報表，不用再打第二次。",
+  "pin": [
+   "5 分鐘",
+   "以內填完一份日報"
+  ],
+  "out": [
    [
-    "日報。",
-    "5 分鐘以內填完，",
-    "昨天排好的工作",
-    "直接帶出來。"
+    "進度與 S 曲線",
+    "實際和預定放一起",
+    "trending-up"
    ],
    [
-    "圖說。",
-    "AutoCAD 圖",
-    "用手機打開，",
-    "站在現場量尺寸。"
+    "3D 工地動畫",
+    "每一天都能重播",
+    "box"
    ],
    [
-    "3D 動畫。",
-    "照著日報，",
-    "一層一層",
-    "蓋起來。"
-   ],
-   [
-    "報表。",
     "週報、月報",
-    "選好日期，",
-    "直接下載 PDF。"
+    "選好日期，下載 PDF",
+    "file-down"
    ],
    [
-    "全部串在一起。",
-    "填一次日報，",
-    "進度、動畫、報表",
-    "都有了。"
+    "估驗計價單",
+    "本期和累計都算好",
+    "calculator"
+   ],
+   [
+    "施工照片紀錄",
+    "一頁排 6 張",
+    "image"
    ]
   ],
-  "caps": [
-   "填寫今天的日報",
-   "在圖上量長度",
-   "蓋到第幾層",
-   "整理 S 曲線",
-   "每天要填的日報"
-  ],
-  "artLabel": "手機日報、圖面、3D 建築和報表的立體示意圖"
+  "note": "進度金額和估驗，要先匯入有數量和單價的預算工項表。"
  },
- "PLANS_COPY": {
-  "eyebrow": "誰都用得到",
-  "title": [
+ "film": {
+  "h": [
+   "日報怎麼填，",
+   "動畫就怎麼施工"
+  ],
+  "lede": "今天誰進場、用什麼機具，動畫裡就有誰在做。在動畫裡改，日報也會跟著改。",
+  "alt": "在 3D 工地動畫的編輯模式裡，直接移動工班、機具和材料",
+  "h2": [
+   "還沒蓋好，",
+   "先看完工的樣子"
+  ],
+  "rows": [
+   [
+    "building-2",
+    "預覽",
+    "一層一層蓋到完工"
+   ],
+   [
+    "layers",
+    "剖面",
+    "切開看每一層的隔間"
+   ],
+   [
+    "map",
+    "2D 平面",
+    "一鍵換成平面圖"
+   ]
+  ],
+  "note": "畫面是內建的範例建築。",
+  "alt2": "在工地動畫裡按「預覽」讓建築一層一層蓋到完工，再按「剖面」切開看三樓的隔間，並切換成 2D 平面"
+ },
+ "boss": {
+  "h": [
    "老闆看結果，",
    "主任省時間，",
    "業主最放心"
   ],
   "lede": "點一下切換，看看自己用得到什麼。",
-  "boss": "老闆",
-  "site": "工地主任",
-  "owner": "業主",
+  "tabs": [
+   [
+    "boss",
+    "老闆"
+   ],
+   [
+    "site",
+    "工地主任"
+   ],
+   [
+    "owner",
+    "業主"
+   ]
+  ],
   "foot": "要看金額、做估驗，請先匯入有數量和單價的預算工項表。",
-  "cut": "日報 · 進度 · 估驗 · 週報 · 月報 · 3D 動畫 · "
+  "views": {
+   "boss": [
+    {
+     "big": "進度",
+     "name": "人不在工地也知道",
+     "note": "不用打電話問，打開就看得到。",
+     "list": [
+      [
+       "今日重點",
+       "誰進場、做什麼"
+      ],
+      [
+       "落後工項",
+       "差多少都列出來"
+      ],
+      [
+       "3D 動畫",
+       "每一天都能重播"
+      ],
+      [
+       "多個工地",
+       "同一個帳號切換"
+      ]
+     ]
+    },
+    {
+     "big": "錢",
+     "name": "做到多少、能請多少",
+     "note": "數量從日報帶入，不用重算。",
+     "list": [
+      [
+       "已完成金額",
+       "累計和本週"
+      ],
+      [
+       "向業主請款",
+       "直接下載估驗單"
+      ],
+      [
+       "廠商請款",
+       "查哪天來幾個人"
+      ],
+      [
+       "預算工項",
+       "從 Excel 貼上"
+      ]
+     ]
+    },
+    {
+     "big": "保障",
+     "name": "要用時拿得出紀錄",
+     "note": "日報和照片都留在公司。",
+     "list": [
+      [
+       "展延工期",
+       "下雨天數有紀錄"
+      ],
+      [
+       "日報被改過",
+       "查得到誰改的"
+      ],
+      [
+       "主任離職",
+       "資料都還在"
+      ],
+      [
+       "業主想看",
+       "給「只能看」帳號"
+      ]
+     ]
+    }
+   ],
+   "site": [
+    {
+     "big": "填寫",
+     "name": "在現場就填完",
+     "note": "用手機填，不用回辦公室再打。",
+     "list": [
+      [
+       "昨天排好的",
+       "今天直接帶出來"
+      ],
+      [
+       "天氣",
+       "先幫你帶好"
+      ],
+      [
+       "沒訊號",
+       "照樣能填"
+      ],
+      [
+       "現場照片",
+       "跟日報存在一起"
+      ]
+     ]
+    },
+    {
+     "big": "報表",
+     "name": "不用再整理 Excel",
+     "note": "選好日期，直接下載 PDF。",
+     "list": [
+      [
+       "週報、月報",
+       "起訖日期自己選"
+      ],
+      [
+       "S 曲線",
+       "跟著日報更新"
+      ],
+      [
+       "照片紀錄",
+       "一頁排 6 張"
+      ],
+      [
+       "行政表單",
+       "八種都有"
+      ]
+     ]
+    },
+    {
+     "big": "查找",
+     "name": "不用往上滑 LINE",
+     "note": "依日期、工班、工項搜尋。",
+     "list": [
+      [
+       "以前的日報",
+       "搜尋就有"
+      ],
+      [
+       "AutoCAD 圖",
+       "用手機打開"
+      ],
+      [
+       "收文紀錄",
+       "可附照片或 PDF"
+      ],
+      [
+       "巡檢缺失",
+       "還有幾項沒處理"
+      ]
+     ]
+    }
+   ],
+   "owner": [
+    {
+     "big": "現場",
+     "name": "不用跑工地也看得到",
+     "note": "打開手機就知道做到哪。",
+     "list": [
+      [
+       "今日重點",
+       "誰進場、做什麼"
+      ],
+      [
+       "3D 動畫",
+       "蓋到第幾層"
+      ],
+      [
+       "現場照片",
+       "跟著每天的日報"
+      ],
+      [
+       "完工預覽",
+       "先看蓋好的樣子"
+      ]
+     ]
+    },
+    {
+     "big": "進度",
+     "name": "有沒有照時程走",
+     "note": "實際和預定，放在一起比。",
+     "list": [
+      [
+       "實際進度",
+       "現在做到幾 %"
+      ],
+      [
+       "S 曲線",
+       "看出超前或落後"
+      ],
+      [
+       "工程階段",
+       "做到哪一段"
+      ],
+      [
+       "分區時程表",
+       "每項做了幾天"
+      ]
+     ]
+    },
+    {
+     "big": "安心",
+     "name": "每一天都有紀錄",
+     "note": "以前的日報，隨時翻得到。",
+     "list": [
+      [
+       "材料進場",
+       "哪天進了什麼"
+      ],
+      [
+       "巡檢缺失",
+       "還有幾項沒處理"
+      ],
+      [
+       "週報、月報",
+       "自己下載 PDF"
+      ],
+      [
+       "「只能看」帳號",
+       "看得到，改不了"
+      ]
+     ]
+    }
+   ]
+  }
  },
- "VIEWS": {
-  "boss": [
-   {
-    "big": "進度",
-    "name": "人不在工地也知道",
-    "note": "不用打電話問，打開就看得到。",
-    "list": [
-     [
-      "今日重點",
-      "誰進場、做什麼"
-     ],
-     [
-      "落後工項",
-      "差多少都列出來"
-     ],
-     [
-      "3D 動畫",
-      "每一天都能重播"
-     ],
-     [
-      "多個工地",
-      "同一個帳號切換"
-     ]
-    ]
-   },
-   {
-    "big": "錢",
-    "name": "做到多少、能請多少",
-    "note": "數量從日報帶入，不用重算。",
-    "list": [
-     [
-      "已完成金額",
-      "累計和本週"
-     ],
-     [
-      "向業主請款",
-      "直接下載估驗單"
-     ],
-     [
-      "廠商請款",
-      "查哪天來幾個人"
-     ],
-     [
-      "預算工項",
-      "從 Excel 貼上"
-     ]
-    ]
-   },
-   {
-    "big": "保障",
-    "name": "要用時拿得出紀錄",
-    "note": "日報和照片都留在公司。",
-    "list": [
-     [
-      "展延工期",
-      "下雨天數有紀錄"
-     ],
-     [
-      "日報被改過",
-      "查得到誰改的"
-     ],
-     [
-      "主任離職",
-      "資料都還在"
-     ],
-     [
-      "業主想看",
-      "給「只能看」帳號"
-     ]
-    ]
-   }
+ "lap": {
+  "h": [
+   "老闆要看的，",
+   "都在這一頁"
   ],
-  "site": [
-   {
-    "big": "填寫",
-    "name": "在現場就填完",
-    "note": "用手機填，不用回辦公室再打。",
-    "list": [
-     [
-      "昨天排好的",
-      "今天直接帶出來"
-     ],
-     [
-      "天氣",
-      "先幫你帶好"
-     ],
-     [
-      "沒訊號",
-      "照樣能填"
-     ],
-     [
-      "現場照片",
-      "跟日報存在一起"
-     ]
-    ]
-   },
-   {
-    "big": "報表",
-    "name": "不用再整理 Excel",
-    "note": "選好日期，直接下載 PDF。",
-    "list": [
-     [
-      "週報、月報",
-      "起訖日期自己選"
-     ],
-     [
-      "S 曲線",
-      "跟著日報更新"
-     ],
-     [
-      "照片紀錄",
-      "一頁排 6 張"
-     ],
-     [
-      "行政表單",
-      "八種都有"
-     ]
-    ]
-   },
-   {
-    "big": "查找",
-    "name": "不用往上滑 LINE",
-    "note": "依日期、工班、工項搜尋。",
-    "list": [
-     [
-      "以前的日報",
-      "搜尋就有"
-     ],
-     [
-      "AutoCAD 圖",
-      "用手機打開"
-     ],
-     [
-      "收文紀錄",
-      "可附照片或 PDF"
-     ],
-     [
-      "巡檢缺失",
-      "還有幾項沒處理"
-     ]
-    ]
-   }
+  "rows": [
+   [
+    "gauge",
+    "實際與預定進度",
+    "兩個數字一比，就知道超前還是落後"
+   ],
+   [
+    "trending-up",
+    "S 曲線",
+    "跟著日報更新，不用另外畫"
+   ],
+   [
+    "credit-card",
+    "已完成金額",
+    "契約金額、累計與本週完成"
+   ],
+   [
+    "triangle-alert",
+    "落後工項",
+    "哪幾項落後、差多少，都列出來"
+   ],
+   [
+    "clipboard-check",
+    "未改善缺失",
+    "巡檢發現的缺失，還有幾項沒處理"
+   ]
   ],
-  "owner": [
+  "note": "示意畫面，數字為範例。",
+  "alt": "築跡的示意動畫：今日進度有實際與預定進度、S 曲線和今日重點，接著打開圖說資料夾，再到填日報加入現場照片"
+ },
+ "shots": {
+  "h": [
+   "從填寫到匯出，",
+   "四個畫面看完"
+  ],
+  "rows": [
+   [
+    "report",
+    "5 分鐘以內填完日報",
+    "照欄位點選，天氣會先帶好。"
+   ],
+   [
+    "today",
+    "進度儀表板",
+    "實際、預定和 S 曲線，一打開就看到。"
+   ],
+   [
+    "plan",
+    "分區時程表",
+    "每個工項做了幾天，都排在表上。"
+   ],
+   [
+    "history",
+    "週報、月報 PDF",
+    "選好日期就下載。"
+   ]
+  ],
+  "of": "的畫面"
+ },
+ "cad": {
+  "h": [
+   "在工地看圖，",
+   "不用跑回工務所"
+  ],
+  "rows": [
+   [
+    "file-text",
+    "DWG、DXF 都能開",
+    "不用電腦，也不用裝 AutoCAD"
+   ],
+   [
+    "map",
+    "量距離和面積",
+    "點圖上的角落，數字就出來"
+   ],
+   [
+    "layers",
+    "開關圖層、切換圖紙",
+    "只留下要看的那幾層"
+   ],
+   [
+    "search",
+    "找圖上的字",
+    "輸入房間名或編號，直接跳過去"
+   ],
+   [
+    "shield-check",
+    "圖檔不會上傳",
+    "只在你自己的手機裡打開"
+   ]
+  ],
+  "note": "圖面是我們自己畫的範例。",
+  "alt": "用手機在築跡打開 AutoCAD 平面圖，量出走道的長寬和面積"
+ },
+ "day": {
+  "h": [
+   "工地主任每天",
+   "躲不掉的三件事"
+  ],
+  "rows": [
+   [
+    "sunrise",
+    "早上老闆問",
+    "「今天哪些工班進場？」",
+    "今日重點都列好了，老闆自己打開看。"
+   ],
+   [
+    "moon-star",
+    "下班才想到",
+    "「日報還沒打。」",
+    "昨天排好的工作已經帶進來，確認後存檔就好。"
+   ],
+   [
+    "message-circle-question",
+    "業主隨時問",
+    "「現在做到哪裡了？」",
+    "給業主「只能看」的帳號，進度和 3D 動畫隨時看得到。"
+   ]
+  ]
+ },
+ "cmp": {
+  "h": [
+   "日報不用再傳 LINE，",
+   "也不用再整理 Excel"
+  ],
+  "old": "用 LINE 和 Excel",
+  "new": "用築跡",
+  "rows": [
+   [
+    "填寫",
+    "每天手打一長串訊息",
+    "昨天排好的工作，今天直接帶出來"
+   ],
+   [
+    "查紀錄",
+    "往上滑半天，還是找不到",
+    "依日期、工班、工項直接搜尋"
+   ],
+   [
+    "照片",
+    "散在聊天裡，過期就打不開",
+    "跟著當天的日報存好"
+   ],
+   [
+    "週報月報",
+    "月底再自己整理一次",
+    "選好日期，直接下載 PDF"
+   ],
+   [
+    "S 曲線",
+    "另外畫，常常沒空更新",
+    "填完日報就跟著更新"
+   ],
+   [
+    "進度幾 %",
+    "拿計算機慢慢算",
+    "打開儀表板，實際和預定進度都在"
+   ],
+   [
+    "業主問進度",
+    "另外拉群組，一則一則回",
+    "給「只能看」帳號，自己打開看"
+   ]
+  ]
+ },
+ "feat": {
+  "h": "日報以外的功能",
+  "rows": [
+   [
+    "refresh-cw",
+    "日報與動畫雙向同步",
+    "改一邊，另一邊跟著變"
+   ],
+   [
+    "list-checks",
+    "依分區查工項",
+    "同一份資料，換成清單看"
+   ],
+   [
+    "calculator",
+    "預算工項表",
+    "從 Excel 複製貼上就好"
+   ],
+   [
+    "file-text",
+    "收文紀錄",
+    "可附照片或 PDF"
+   ],
+   [
+    "calendar",
+    "明日與未來預定",
+    "接下來要做什麼先排好"
+   ],
+   [
+    "image",
+    "施工照片紀錄",
+    "一頁 6 張，匯出 PDF"
+   ],
+   [
+    "cloud-rain",
+    "天氣與下雨天數",
+    "自動記錄，展延有依據"
+   ],
+   [
+    "wifi-off",
+    "沒訊號也能填",
+    "連上網路就會同步"
+   ],
+   [
+    "users",
+    "出工與機具統計",
+    "每天幾人、幾台都算好"
+   ],
+   [
+    "clock",
+    "上下班打卡",
+    "用自己的帳號打"
+   ],
+   [
+    "clipboard-pen-line",
+    "八種行政表單",
+    "會議、驗收、估驗等"
+   ],
+   [
+    "package",
+    "材料進場與澆置",
+    "記下哪天進料、灌哪裡"
+   ],
+   [
+    "clipboard-check",
+    "品管與安全巡檢",
+    "結果存進當天的日報"
+   ],
+   [
+    "map",
+    "圖說與平面圖",
+    "建照圖、立面圖放一起"
+   ],
+   [
+    "layers",
+    "樓層進度",
+    "用 3D 動畫看蓋到哪層"
+   ],
+   [
+    "building-2",
+    "多個工地",
+    "一個帳號隨時切換"
+   ],
+   [
+    "shield-check",
+    "三種權限",
+    "業主、主管可設只能看"
+   ],
+   [
+    "key-round",
+    "邀請碼加入",
+    "傳給同事或業主"
+   ]
+  ]
+ },
+ "who": {
+  "h": "適合誰用",
+  "rows": [
+   [
+    "building-2",
+    "營造廠、承包商老闆",
+    "同時好幾個案場，想掌握進度和金額"
+   ],
+   [
+    "hard-hat",
+    "工地主任、現場工程師",
+    "每天要填日報、回報進度"
+   ],
+   [
+    "file-down",
+    "工務、專案經理",
+    "要彙整週報月報給業主和主管"
+   ],
+   [
+    "calculator",
+    "估算、成本控管",
+    "要追已完成金額和進度差異"
+   ],
+   [
+    "paint-roller",
+    "室內設計、裝修",
+    "工項多，想讓業主看懂進度"
+   ],
+   [
+    "users",
+    "水電、土木小包",
+    "想簡單記下每天做多少、進什麼料"
+   ]
+  ]
+ },
+ "price": {
+  "h": [
+   "日報免費填，",
+   "要報表再升級"
+  ],
+  "lede": "要看 3D 動畫、匯出報表，再選付費方案。",
+  "m": "月繳",
+  "y": "年繳，付 10 個月用 12 個月",
+  "per": {
+   "m": "／月，含稅",
+   "y": "／年，含稅"
+  },
+  "net": "未稅 NT$",
+  "plans": [
    {
-    "big": "現場",
-    "name": "不用跑工地也看得到",
-    "note": "打開手機就知道做到哪。",
-    "list": [
-     [
-      "今日重點",
-      "誰進場、做什麼"
-     ],
-     [
-      "3D 動畫",
-      "蓋到第幾層"
-     ],
-     [
-      "現場照片",
-      "跟著每天的日報"
-     ],
-     [
-      "完工預覽",
-      "先看蓋好的樣子"
-     ]
-    ]
+    "name": "免費方案",
+    "for": "想先試試，或只要記日報",
+    "free": true,
+    "sub": "不用信用卡",
+    "items": [
+     "填日報、今日重點",
+     "手機看 CAD 圖",
+     "天氣和下雨天數",
+     "1 個工地、3 個人",
+     "每份日報 3 張照片",
+     "前 7 天試用週報、月報、表單和進度",
+     "不含 3D 動畫"
+    ],
+    "cta": "免費開始"
    },
    {
-    "big": "進度",
-    "name": "有沒有照時程走",
-    "note": "實際和預定，放在一起比。",
-    "list": [
-     [
-      "實際進度",
-      "現在做到幾 %"
-     ],
-     [
-      "S 曲線",
-      "看出超前或落後"
-     ],
-     [
-      "工程階段",
-      "做到哪一段"
-     ],
-     [
-      "分區時程表",
-      "每項做了幾天"
-     ]
-    ]
+    "name": "單一工地",
+    "for": "一個案場，全部功能",
+    "m": [
+     1040,
+     990
+    ],
+    "y": [
+     10395,
+     9900
+    ],
+    "pop": true,
+    "tag": "3D 動畫和報表都能用",
+    "items": [
+     "1 個工地，要加就再加一份",
+     "人數和照片不限，業主也能加入",
+     "3D 動畫每天重播",
+     "週報、月報、表單 PDF",
+     "進度、S 曲線與估驗"
+    ],
+    "cta": "用 LINE 申請"
    },
    {
-    "big": "安心",
-    "name": "每一天都有紀錄",
-    "note": "以前的日報，隨時翻得到。",
-    "list": [
-     [
-      "材料進場",
-      "哪天進了什麼"
-     ],
-     [
-      "巡檢缺失",
-      "還有幾項沒處理"
-     ],
-     [
-      "週報、月報",
-      "自己下載 PDF"
-     ],
-     [
-      "「只能看」帳號",
-      "看得到，改不了"
-     ]
-    ]
+    "name": "不限工地",
+    "for": "同時有好幾個案場的營造廠",
+    "m": [
+     6290,
+     5990
+    ],
+    "y": [
+     62895,
+     59900
+    ],
+    "items": [
+     "工地數量不限",
+     "人數和照片不限，業主也能加入",
+     "3D 動畫、報表、進度與估驗都能用",
+     "有 7 個以上的工地，選這個比較省"
+    ],
+    "cta": "用 LINE 申請"
    }
   ]
  },
- "WORDMARK": "BUILDPRINT"
+ "faq": {
+  "h": "常見問題",
+  "rows": [
+   [
+    "免費方案可以用多久？",
+    "沒有期限。前 7 天可以試用週報、月報、表單和進度，之後日報照樣可以填，以前的日報也都看得到。3D 動畫是付費功能，試用期間不包含。"
+   ],
+   [
+    "老闆自己要填東西嗎？",
+    "不用，日報由工地主任或工程師填，老闆登入就能看進度、金額和今日重點。"
+   ],
+   [
+    "員工離職，資料會不見嗎？",
+    "不會，日報和照片都存在公司的帳號裡，不在他的手機或 LINE。把他移出成員後，他看不到資料，但紀錄都還在。"
+   ],
+   [
+    "要下載 App 嗎？",
+    "不用，手機瀏覽器打開就能用。也可以加到主畫面，之後像 App 一樣點開。"
+   ],
+   [
+    "誰來填？工班師傅也要註冊嗎？",
+    "通常由工地主任或工程師填，師傅不用註冊。其他同事要一起填，給他邀請碼就能加入。"
+   ],
+   [
+    "業主和主管看得到什麼？",
+    "給他們「只能看」的帳號，日報、進度和 3D 動畫都看得到，但不能改。"
+   ],
+   [
+    "工地沒訊號怎麼辦？",
+    "照常填就好，資料會先存在手機裡，連上網路後自動同步。"
+   ],
+   [
+    "手機真的能開 AutoCAD 圖嗎？",
+    "可以，先把 DWG 或 DXF 檔存到手機，再到築跡選檔案打開。看圖、量尺寸、找圖上的字都行，但不能改圖。"
+   ],
+   [
+    "沒有圖說也能用嗎？",
+    "可以，日報和週報月報不需要圖說。放上平面圖、填好樓層高度後，3D 動畫就會照你的工地蓋起來。"
+   ]
+  ]
+ },
+ "final": {
+  "h": [
+   "今天的日報，",
+   "就從這裡開始"
+  ],
+  "steps": [
+   [
+    "註冊帳號",
+    "填公司名稱就好，不用信用卡"
+   ],
+   [
+    "填第一份日報",
+    "5 分鐘以內就能填完"
+   ],
+   [
+    "需要時再升級",
+    "要 3D 動畫和報表，用 LINE 跟我們說"
+   ]
+  ],
+  "line": "用 LINE 問我們",
+  "have": "已有帳號？",
+  "login": "登入"
+ },
+ "foot": {
+  "cols": [
+   [
+    "產品",
+    [
+     [
+      "進度儀表板",
+      "#progress"
+     ],
+     [
+      "給老闆",
+      "#boss"
+     ],
+     [
+      "3D 動畫",
+      "#film"
+     ],
+     [
+      "手機看 CAD",
+      "#cad"
+     ]
+    ]
+   ],
+   [
+    "開始使用",
+    [
+     [
+      "價格",
+      "#price"
+     ],
+     [
+      "怎麼開始",
+      "#start"
+     ],
+     [
+      "常見問題",
+      "#faq"
+     ]
+    ]
+   ],
+   [
+    "帳號",
+    [
+     [
+      "登入",
+      "app.html"
+     ],
+     [
+      "註冊",
+      "app.html?up=1"
+     ],
+     [
+      "LINE 聯絡我們",
+      "https://line.me/R/ti/p/%40buildprint"
+     ]
+    ]
+   ]
+  ],
+  "legal": [
+   "© 築跡 Buildprint",
+   "營運：綠建築建設股份有限公司",
+   "統一編號 27262511",
+   "buildprint.tw"
+  ],
+  "word": "Buildprint"
+ }
 }</script>
-<script src="home.js?v=106" onerror="bpPlain()"></script>
+<script src="home.js?v=109" onerror="bpPlain()"></script>
 </body>
 </html>
