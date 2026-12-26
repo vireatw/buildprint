@@ -78,15 +78,23 @@ async function resolveMember(u) {
 async function loadOrg(look) {
   ORGINFO = null;
   const s = await look('orgs/' + ORG);
-  if (s && s.exists()) { const v = s.data(); ORGINFO = Object.assign({ id: ORG }, v, { paidUntil: v.paidUntil && v.paidUntil.toDate ? v.paidUntil.toDate() : (v.paidUntil ? new Date(v.paidUntil) : null) }); }
+  if (s && s.exists()) { const v = s.data(); ORGINFO = Object.assign({ id: ORG }, v, { trialUntil: v.trialUntil && v.trialUntil.toDate ? v.trialUntil.toDate() : (v.trialUntil ? new Date(v.trialUntil) : null), paidUntil: v.paidUntil && v.paidUntil.toDate ? v.paidUntil.toDate() : (v.paidUntil ? new Date(v.paidUntil) : null) }); }
 }
-const orgActive = () => ORG === HOME || !ORGINFO || !ORGINFO.paidUntil || ORGINFO.paidUntil > new Date();
+/* 免費方案 (Danny 2026-12-26): a company that signed itself up (orgs/{id}.free) drops to the free plan when it is not paid, and has a trial week
+   first. free = 填日報, 今日重點, CAD 看圖, 天氣, 看以前的日報, with 1 site, 3 people, 3 photos a report. trial = also the paid paper features, never 3D.
+   Everyone else (the home company, companies 築跡 opened) is 'paid' here and works as before. firestore.rules has the last word. */
+const paidUp = () => ORG === HOME || !ORGINFO || !ORGINFO.paidUntil || ORGINFO.paidUntil > new Date();
+const small = () => !paidUp() && ORGINFO.free === true;
+const orgActive = () => paidUp() || small();
+W.plan = () => { if (!small()) return { level: 'paid', days: null, photos: 0 }; const t = ORGINFO.trialUntil, d = t ? Math.ceil((t - new Date()) / 864e5) : 0; return { level: d > 0 ? 'trial' : 'free', days: Math.max(0, d), photos: 3 }; };
+W.freeSite = () => small() ? (ORGINFO.freeSite || '') : '';
+const LINE_URL = 'https://line.me/R/ti/p/%40buildprint';
 const ymd = d => d ? d.getFullYear() + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getDate()).padStart(2, '0') : '';
 // what index.html needs to know about the company: banners, read-only state, the site limit
 W.org = () => {
   const days = ORGINFO && ORGINFO.paidUntil ? Math.ceil((ORGINFO.paidUntil - new Date()) / 864e5) : null;
   return { id: ORG, home: ORG === HOME, name: (ORGINFO && ORGINFO.name) || (ORG === HOME ? '綠建築建設股份有限公司' : ''), role: me ? me.role : null,
-    siteLimit: ORG === HOME ? 0 : ((ORGINFO && +ORGINFO.siteLimit) || 0), paidUntil: ORGINFO && ORGINFO.paidUntil ? ymd(ORGINFO.paidUntil) : '', daysLeft: ORG === HOME ? null : days, active: orgActive() };
+    siteLimit: ORG === HOME ? 0 : small() ? 1 : ((ORGINFO && +ORGINFO.siteLimit) || 0), paidUntil: ORGINFO && ORGINFO.paidUntil && !small() ? ymd(ORGINFO.paidUntil) : '', daysLeft: ORG === HOME || small() ? null : days, active: orgActive() };
 };
 W.readonlyReason = () => orgActive() ? '' : `「${W.org().name || '你的公司'}」的方案已在 ${W.org().paidUntil} 到期，目前只能查看資料，不能新增或修改。續約請聯絡築跡（綠建築建設股份有限公司）。`;
 
@@ -198,6 +206,12 @@ let S = null, bucket = null;
 async function store() { if (!S) { S = await import(FB + 'firebase-storage.js'); bucket = S.getStorage(app); bucket.maxUploadRetryTime = 60000; bucket.maxOperationRetryTime = 30000; } return S; }
 const bytesOf = b64 => { const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return u8; };
 const SAFE_TYPE = /^(image\/(jpeg|png|webp|gif|avif|bmp|heic|heif)|application\/pdf)$/;
+/* the free plan's files have fixed names, 8 a day for the whole company (see slotOk in firestore.rules): take the first one nobody has used */
+async function freeSlot() {
+  const base = String(ORGINFO.id || ORG).slice(2) + '-' + Math.floor((Date.now() + 288e5) / 864e5) + '-';
+  for (let k = freeSlot.n || 0; k < 8; k++) { const q = await F.getDoc(F.doc(db, 'blobs/' + base + k)).catch(e => e && e.code === 'permission-denied' ? null : Promise.reject(e)); if (!q || !q.exists()) { freeSlot.n = k + 1; return base + k; } }
+  const e = new Error('免費方案今天能上傳的檔案已經用完了，明天可以再傳'); e.code = 'free_limit'; throw e;
+}
 async function putBlob(id, type, b64) {
   if (CONF.PHOTO_STORE === true && SAFE_TYPE.test(type || '')) {
     const u8 = bytesOf(b64); let up = false;
@@ -214,7 +228,7 @@ const ASSETAPI = {
     if (blob.size > 25e6) { const e = new Error('檔案太大'); e.code = 'too_large'; throw e; }
     let b = await fitImage(blob);
     const type = (opts && opts.type && b === blob) ? opts.type : (b.type || 'application/octet-stream');
-    const id = rid();
+    const id = small() ? await freeSlot() : rid();
     try { await putBlob(id, type, await b64Of(b)); } catch (e) { throw fsErr(e); }
     blobUrl[id] = URL.createObjectURL(b);
     return { id };
@@ -410,14 +424,29 @@ function overlay(state, msg) {
     g.innerHTML = `<div class="bx">${lock}<div class="walk" role="img" aria-label="載入中">${steps}</div><p class="ld" aria-hidden="true">Loading<span>.</span><span>.</span><span>.</span></p><p class="note slow" hidden style="text-align:center;margin-top:22px">連線比較慢，還在載入…<br><button class="lnk" type="button" onclick="location.reload()">重新整理</button></p></div>`;
     clearTimeout(overlay.slowT); overlay.slowT = setTimeout(() => { const n = g.querySelector('.slow'); if (n && g.classList.contains('splash') && !g.hidden) n.hidden = false; }, 15000); return; }
   if (state === 'error') { g.innerHTML = `<div class="bx">${lock}<p class="err">${esc(msg)}</p><button class="go" onclick="location.reload()">重新整理</button></div>`; return; }
+  if (state === 'join' && CONF.FREE_PLAN === true && msg !== 'code') {
+    authPane(g).innerHTML = `<div class="bx"><h1>免費開始</h1>
+      <p class="note">你好，<b>${esc(me.name)}</b>。填上公司名稱就能開始填日報，不用付款。前 7 天可以試用週報、月報、表單和進度，3D 動畫是付費功能。</p>
+      <label for="bpCo">公司或團隊名稱</label><input id="bpCo" autocomplete="organization" maxlength="60" placeholder="例如 ○○營造">
+      <button class="go" id="bpStart">免費開始</button><p class="err" id="bpErr"></p>
+      <button class="lnk" id="bpHave">我有邀請碼，要加入別人的公司</button>
+      <button class="lnk" id="bpOut">登出，換一個帳號</button></div>`;
+    $('#bpOut').onclick = () => A.signOut(auth); $('#bpHave').onclick = () => overlay('join', 'code');
+    const go = async () => { const b = $('#bpStart'), err = $('#bpErr'), n = $('#bpCo').value.trim(); err.textContent = ''; if (!n) { err.textContent = '請填公司或團隊名稱'; return; }
+      b.disabled = true; try { await startFree(n); enter(); } catch (e) { err.textContent = e.message || authMsg(e); b.disabled = false; } };
+    $('#bpStart').onclick = go; $('#bpCo').onkeydown = e => { if (e.key === 'Enter') go(); };
+    return;
+  }
   if (state === 'join') {
     authPane(g).innerHTML = `<div class="bx"><h1>輸入邀請碼</h1>
       <p class="note">你好，<b>${esc(me.name)}</b>（${esc(me.email)}）。輸入工地管理員給你的邀請碼就能加入。</p>
       <label for="bpCode">邀請碼（管理員給你的）</label><input id="bpCode" autocomplete="off" autocapitalize="characters" placeholder="例如 K7Q2-M9PX">
       <button class="go" id="bpJoin">加入</button><p class="err" id="bpErr"></p>
-      <p class="note" style="margin-top:28px">你是工地管理員嗎？第一次設定時，要把下面這串帳號 ID 加到 Firebase 的 admins 名單（設定說明第 8 步），再重新整理這頁。</p>
-      <div class="uid"><code id="bpUid">${esc(me.uid)}</code><button id="bpCopy">複製</button></div>
+      ${CONF.FREE_PLAN === true ? '<button class="lnk" id="bpFree">沒有邀請碼，自己免費開始</button>' : ''}
+      <p class="note" style="margin-top:28px"${CONF.FREE_PLAN === true ? ' hidden' : ''}>你是工地管理員嗎？第一次設定時，要把下面這串帳號 ID 加到 Firebase 的 admins 名單（設定說明第 8 步），再重新整理這頁。</p>
+      <div class="uid"${CONF.FREE_PLAN === true ? ' hidden' : ''}><code id="bpUid">${esc(me.uid)}</code><button id="bpCopy">複製</button></div>
       <button class="lnk" id="bpOut">登出，換一個帳號</button></div>`;
+    { const f = $('#bpFree'); if (f) f.onclick = () => overlay('join'); }
     $('#bpCopy').onclick = () => copy(me.uid, $('#bpCopy'));
     $('#bpOut').onclick = () => A.signOut(auth);
     const go = async () => {
@@ -438,11 +467,11 @@ function overlay(state, msg) {
       <label for="bpEmail">Email</label><input id="bpEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="off">
       <label for="bpPw">密碼</label><input id="bpPw" type="password" autocomplete="${tab === 'up' ? 'new-password' : 'current-password'}">
       ${tab === 'up' ? '<p class="pwr" id="bpPwR" aria-live="polite"><i></i><span>至少 8 個字</span></p>' : ''}
-      ${tab === 'up' ? '<label for="bpCode">邀請碼（管理員給你的）</label><input id="bpCode" autocomplete="off" autocapitalize="characters" placeholder="例如 K7Q2-M9PX">' : ''}
-      <button class="go" id="bpGo" type="submit">${tab === 'up' ? '註冊並加入' : '登入'}</button>
+      ${tab === 'up' ? '<label for="bpCode">' + (CONF.FREE_PLAN === true ? '邀請碼（沒有就空著）' : '邀請碼（管理員給你的）') + '</label><input id="bpCode" autocomplete="off" autocapitalize="characters" placeholder="例如 K7Q2-M9PX">' : ''}
+      <button class="go" id="bpGo" type="submit">${tab === 'up' ? (CONF.FREE_PLAN === true ? '註冊' : '註冊並加入') : '登入'}</button>
     </form>
     <p class="err" id="bpErr"></p>
-    ${tab === 'in' ? '<button class="lnk" id="bpReset">忘記密碼</button>' : '<p class="note">工地管理員第一次註冊時，邀請碼可以留空。<br>公司還沒開通？<a href="./?home=1#start">看怎麼申請</a></p>'}
+    ${tab === 'in' ? '<button class="lnk" id="bpReset">忘記密碼</button>' : CONF.FREE_PLAN === true ? '<p class="note">有邀請碼會加入同事的公司；沒有的話，下一步可以免費開始。</p>' : '<p class="note">工地管理員第一次註冊時，邀請碼可以留空。<br>公司還沒開通？<a href="./?home=1#start">看怎麼申請</a></p>'}
   </div>`;
   g.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; overlay('signin'); });
   /* the rule turns green while typing, not after 註冊 is pressed */
@@ -469,7 +498,7 @@ function overlay(state, msg) {
       await F.setDoc(F.doc(db, 'profiles/' + cred.user.uid), { name }, { merge: true }).catch(() => {});
       if (jc) {
         try { await joinWith(jc); enter(); return; }
-        catch (e) { overlay('join'); const er = $('#bpErr'); if (er) er.textContent = e.message; return; }
+        catch (e) { overlay('join', 'code'); const er = $('#bpErr'); if (er) er.textContent = e.message; return; }
       }
       await resolveMember(cred.user); if (me.role) enter(); else overlay('join');
     } catch (e) { err.textContent = authMsg(e); b.disabled = false; }
@@ -490,10 +519,28 @@ async function joinWith(code) {
   try { jc = await F.getDoc(F.doc(db, 'joinCodes/' + code)); } catch (e) { throw new Error('邀請碼不對，請跟管理員確認'); }
   if (!jc.exists()) throw new Error('邀請碼不對，請跟管理員確認');
   const r0 = jc.data().role, role = (r0 === 'owner' || r0 === 'edit') ? r0 : 'view', org = jc.data().org || HOME;
-  await F.setDoc(F.doc(db, 'members/' + me.uid), { role, code, org, name: me.name || '', email: me.email || '', at: new Date().toISOString() });
+  const rec = { role, code, org, name: me.name || '', email: me.email || '', at: new Date().toISOString() };
+  try { await F.setDoc(F.doc(db, 'members/' + me.uid), rec); }
+  catch (e) {   // a company on the free plan: three seats, take a free one together with the membership
+    if (!(e && e.code === 'permission-denied') || !/^u_/.test(org)) throw e;
+    let ok = false;
+    for (const n of ['1', '2', '3']) { try { const b = F.writeBatch(db); b.set(F.doc(db, 'members/' + me.uid), Object.assign({ seat: n }, rec)); b.set(F.doc(db, `orgs/${org}/seats/${n}`), { uid: me.uid }); await b.commit(); ok = true; break; } catch (x) { if (!(x && x.code === 'permission-denied')) throw x; } }
+    if (!ok) throw new Error('這家公司用的是免費方案，最多 3 個人，現在已經滿了。請公司負責人升級，或先移除一位成員。');
+  }
   await F.setDoc(F.doc(db, 'profiles/' + me.uid), { name: me.name || '' }, { merge: true }).catch(() => {});
   if (role === 'owner') await F.deleteDoc(F.doc(db, 'joinCodes/' + code)).catch(() => {});   // a 負責人 code works once
   me.role = role; ORG = org;
+  await loadOrg(path => F.getDoc(F.doc(db, path)).catch(() => null));
+}
+/* 免費開始: opens a company of one's own, with its owner's membership and seat, in one go */
+async function startFree(company) {
+  const oid = 'u_' + me.uid, b = F.writeBatch(db), now = new Date();
+  b.set(F.doc(db, 'orgs/' + oid), { name: company, free: true, freeSite: 'f_' + me.uid, siteLimit: 1, paidUntil: F.serverTimestamp(), trialUntil: new Date(now.getTime() + 7 * 864e5 - 6e4), created: now.toISOString(), by: me.uid });
+  b.set(F.doc(db, 'members/' + me.uid), { role: 'owner', code: '', org: oid, name: me.name || '', email: me.email || '', at: now.toISOString(), seat: '1' });
+  b.set(F.doc(db, `orgs/${oid}/seats/1`), { uid: me.uid });
+  try { await b.commit(); } catch (e) { throw new Error(e && e.code === 'permission-denied' ? '現在還不能自己開通，請用 LINE 聯絡我們' : authMsg(e)); }
+  await F.setDoc(F.doc(db, 'profiles/' + me.uid), { name: me.name || '' }, { merge: true }).catch(() => {});
+  me.role = 'owner'; ORG = oid;
   await loadOrg(path => F.getDoc(F.doc(db, path)).catch(() => null));
 }
 async function copy(text, btn) {
@@ -507,13 +554,16 @@ const canManage = () => me && (me.role === 'admin' || me.role === 'owner');
 W.membersCard = () => {
   if (!me) return '';
   const o = W.org();
-  const plan = (!o.home && o.paidUntil) ? `<div class="card" id="bpPlan"><h2>方案</h2>
+  const pl = W.plan(), plan = pl.level !== 'paid' ? `<div class="card" id="bpPlan"><h2>方案</h2>
+    <p>${pl.level === 'trial' ? `試用中，還有 <b>${pl.days} 天</b>` : '<b>免費方案</b>'}</p>
+    <p class="note">免費方案有 1 個工地、3 個人，每份日報 3 張照片。${pl.level === 'trial' ? '試用期間也能用週報、月報、表單和進度，結束後日報照樣可以填。' : ''}3D 動畫、報表、進度與估驗，付費後就能用。</p>
+    <div class="actions"><button class="btn primary" type="button" id="bpUp">看付費方案</button></div></div>` : (!o.home && o.paidUntil) ? `<div class="card" id="bpPlan"><h2>方案</h2>
     <p class="note">${esc(o.name)}${o.siteLimit ? ` · 最多 ${o.siteLimit} 個工地` : ' · 工地數不限'}</p>
     <p>${o.active ? `使用到 <b>${esc(o.paidUntil)}</b>${o.daysLeft != null && o.daysLeft <= 30 ? `（還有 ${o.daysLeft} 天）` : ''}` : `已在 <b>${esc(o.paidUntil)}</b> 到期，目前只能查看`}</p>
     <p class="note">續約、加工地數或開發票，請聯絡築跡（綠建築建設股份有限公司，統一編號 27262511）。</p></div>` : '';
   if (!canManage()) return plan;
   return `${me.role === 'admin' ? W.orgsCard() : ''}${plan}<div class="card" id="bpMembers"><h2>成員與邀請碼${me.role === 'admin' && !o.home ? `<span class="k">${esc(o.name)}</span>` : ''}</h2>
-    <p class="note">把邀請碼傳給同事（LINE 就可以），對方在 buildprint.tw 註冊時輸入就會加入${o.home ? '' : `「${esc(o.name)}」`}。老闆、主管給「只能看」；工地主任、工程師要填日報，給「可編輯」。</p>
+    <p class="note">把邀請碼傳給同事（LINE 就可以），對方在 buildprint.tw 註冊時輸入就會加入${o.home ? '' : `「${esc(o.name)}」`}。${pl.level === 'paid' ? '老闆、主管給「只能看」；工地主任、工程師要填日報，給「可編輯」。' : pl.level === 'trial' ? '免費方案和試用期間最多 3 個人。' : '免費方案最多 3 個人；「只能看」的帳號是付費功能。'}</p>
     <div class="bp-codes" id="bpCodes"><span class="note">讀取中…</span></div>
     <div class="actions"><button class="btn" id="bpNewCodes" type="button">換新邀請碼</button></div>
     <p class="note">換新之後舊的邀請碼就不能用了；已經加入的人不受影響。</p>
@@ -594,11 +644,12 @@ const newCode = () => { const A_ = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = crypt
 // the current edit/view codes of the org on screen live in orgs/{org}/private/codes
 async function makeCodes(replace) {
   const ref = F.doc(db, `orgs/${ORG}/private/codes`), cur = await F.getDoc(ref);
-  if (cur.exists() && cur.data().edit && !replace) return cur.data();
+  const lite = W.plan().level === 'free';
+  if (cur.exists() && cur.data().edit && (lite || cur.data().view) && !replace) return cur.data();
   if (cur.exists()) { const o = cur.data(); for (const c of [o.edit, o.view]) if (c) await F.deleteDoc(F.doc(db, 'joinCodes/' + c)).catch(() => {}); }
-  const v = { edit: newCode(), view: newCode(), at: new Date().toISOString() };
+  const v = { edit: newCode(), view: lite ? '' : newCode(), at: new Date().toISOString() };
   await F.setDoc(F.doc(db, 'joinCodes/' + v.edit), { role: 'edit', org: ORG });
-  await F.setDoc(F.doc(db, 'joinCodes/' + v.view), { role: 'view', org: ORG });
+  if (v.view) await F.setDoc(F.doc(db, 'joinCodes/' + v.view), { role: 'view', org: ORG });
   await F.setDoc(ref, v, { merge: true });
   return v;
 }
@@ -607,7 +658,7 @@ async function showCodes() {
   const box = $('#bpCodes'); if (!box) return;
   try {
     const v = await makeCodes(false), on = W.org().home ? '' : W.org().name;
-    box.innerHTML = [['edit', '可編輯'], ['view', '只能看']].map(([k, t]) => `<div class="bp-code"><span class="k">${t}</span><b>${esc(v[k])}</b><button class="btn" type="button" data-cp="${esc(v[k])}" data-t="${t}">複製邀請訊息</button></div>`).join('');
+    box.innerHTML = [['edit', '可編輯'], ['view', '只能看']].filter(x => v[x[0]] && (x[0] === 'edit' || W.plan().level !== 'free')).map(([k, t]) => `<div class="bp-code"><span class="k">${t}</span><b>${esc(v[k])}</b><button class="btn" type="button" data-cp="${esc(v[k])}" data-t="${t}">複製邀請訊息</button></div>`).join('');
     box.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => copy(inviteText(b.dataset.cp, b.dataset.t, on), b));
   } catch (e) { box.innerHTML = `<span class="note">讀取邀請碼失敗（${esc(e.code || e.message)}）</span>`; }
 }
@@ -617,14 +668,14 @@ async function showMembers() {
     const qs = await F.getDocs(F.query(F.collection(db, 'members'), F.where('org', '==', ORG)));
     const rows = qs.docs.map(d => Object.assign({ uid: d.id }, d.data())).sort((a, b) => (b.role === 'owner') - (a.role === 'owner') || String(a.at || '').localeCompare(String(b.at || '')));
     if (!rows.length) { box.innerHTML = '<p class="muted">還沒有成員。把上面的邀請碼傳給同事吧。</p>'; return; }
-    const opts = me.role === 'admin' ? [['owner', '負責人'], ['edit', '可編輯'], ['view', '只能看']] : [['edit', '可編輯'], ['view', '只能看']];
+    const opts = me.role === 'admin' ? [['owner', '負責人'], ['edit', '可編輯'], ['view', '只能看']] : [['edit', '可編輯'], ['view', '只能看']].filter(x => x[0] === 'edit' || W.plan().level !== 'free');
     box.innerHTML = `<ul>${rows.map(m => {
       const fixed = m.role === 'owner' && me.role !== 'admin';   // a 負責人 can only be changed by 築跡
       return `<li><div class="who"><b>${esc(m.name || '未具名')}</b><div class="note">${esc(m.email || '')}</div></div>
       ${fixed ? '<span class="note">負責人</span>' : `<div class="seg">${opts.map(([k, t]) => `<button type="button" data-mr="${m.uid}" data-v="${k}" aria-pressed="${m.role === k}">${t}</button>`).join('')}</div>
       ${m.uid === me.uid ? '' : `<button class="mini" type="button" data-mx="${m.uid}" data-n="${esc(m.name || m.email || '')}" aria-label="移除">✕</button>`}`}</li>`; }).join('')}</ul>`;
     box.querySelectorAll('[data-mr]').forEach(b => b.onclick = async () => { try { await F.updateDoc(F.doc(db, 'members/' + b.dataset.mr), { role: b.dataset.v }); } catch (e) { alert('改不了（' + (e.code || e.message) + '）'); } showMembers(); });
-    box.querySelectorAll('[data-mx]').forEach(b => b.onclick = async () => { if (!confirm(`把「${b.dataset.n}」移出？對方之後就看不到這個 app 了。\n邀請碼會同時換新，舊的會失效；還沒加入的同事，請傳新的邀請碼給他。`)) return; try { await makeCodes(true); await F.deleteDoc(F.doc(db, 'members/' + b.dataset.mx)); showCodes();   /* the person knows the old code: change it first, or he could join again with it */ } catch (e) { alert('移除不了（' + (e.code || e.message) + '）'); } showMembers(); });
+    box.querySelectorAll('[data-mx]').forEach(b => b.onclick = async () => { if (!confirm(`把「${b.dataset.n}」移出？對方之後就看不到這個 app 了。\n邀請碼會同時換新，舊的會失效；還沒加入的同事，請傳新的邀請碼給他。`)) return; try { await makeCodes(true); { const m = rows.find(x => x.uid === b.dataset.mx), w = F.writeBatch(db); w.delete(F.doc(db, 'members/' + b.dataset.mx)); if (m && m.seat) w.delete(F.doc(db, `orgs/${ORG}/seats/${m.seat}`)); await w.commit(); } showCodes();   /* the person knows the old code: change it first, or he could join again with it */ } catch (e) { alert('移除不了（' + (e.code || e.message) + '）'); } showMembers(); });
   } catch (e) { box.innerHTML = `<span class="note">讀取成員失敗（${esc(e.code || e.message)}）</span>`; }
 }
 
@@ -660,7 +711,8 @@ async function showOrgs() {
     if (!rows.some(r => r.id === HOME)) rows.unshift({ id: HOME, name: '綠建築建設股份有限公司' });
     box.innerHTML = `<ul class="bp-orgs">${rows.map(o => {
       const home = o.id === HOME, now = new Date(), left = o.until ? Math.ceil((o.until - now) / 864e5) : null;
-      const st = home ? '自家公司・不會到期' : !o.until ? '沒有設定到期日' : left < 0 ? `已在 ${ymd(o.until)} 到期` : `到 ${ymd(o.until)}（還有 ${left} 天）`;
+      const tr = o.free && o.trialUntil && o.trialUntil.toDate ? Math.ceil((o.trialUntil.toDate() - now) / 864e5) : 0;
+      const st = home ? '自家公司・不會到期' : o.free && left != null && left <= 0 ? (tr > 0 ? `試用中，還有 ${tr} 天` : '免費方案') : !o.until ? '沒有設定到期日' : left < 0 ? `已在 ${ymd(o.until)} 到期` : `到 ${ymd(o.until)}（還有 ${left} 天）`;
       return `<li data-o="${esc(o.id)}"><div class="who"><b>${esc(o.name || o.id)}</b>${o.id === ORG ? '<span class="me">目前</span>' : ''}
         <div class="note">${o.taxId ? '統編 ' + esc(o.taxId) + ' · ' : ''}${home ? '' : (+o.siteLimit ? '工地上限 ' + (+o.siteLimit) : '工地數不限') + ' · '}${esc(st)}</div></div>
         <div class="actions">

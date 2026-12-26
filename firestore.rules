@@ -6,6 +6,9 @@ rules_version = '2';
 // invite code carries `org`, and people only see their own org. 綠建築建設 is the home org 'greenbuild':
 // the original single site (site/info + reports/*) belongs to it, and older records without `org` count as its.
 // An org can write only while it is paid up (orgs/{org}.paidUntil in the future); after that it is read-only.
+// 免費方案 (Danny 2026-12-26): a company that signed itself up has orgs/{org}.free = true and falls back to the free plan when it is
+// not paid: one site (freeSite), three people (seats 1–3), three photos in a report. For seven days (trialUntil) it can also use the
+// paid paper features. Nobody can sign up by himself until an admin sets settings/plans { open: true }.
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
@@ -20,6 +23,19 @@ service cloud.firestore {
 
     // the org is paid up (the home org never expires)
     function active(o)   { return o == 'greenbuild' || request.time < get(/databases/$(database)/documents/orgs/$(o)).data.paidUntil; }
+    function orgOf(o)    { return get(/databases/$(database)/documents/orgs/$(o)).data; }
+    function hand(o)     { return isMember() && myOrg() == o && myRole() in ['owner', 'edit']; }
+    // on the free plan or in its trial week (not paid now)
+    function small(o)    { return o != 'greenbuild' && orgOf(o).get('free', false) == true && !active(o); }
+    // on the free plan, trial week over: the paid paper features are closed
+    function lite(o)     { return small(o) && request.time >= orgOf(o).trialUntil; }
+    // may write to this site under the free plan
+    function smallSite(o, sid) { return hand(o) && small(o) && sid == orgOf(o).freeSite; }
+    function paidKeys()  { return ['budget', 'vals', 'forms']; }
+    // photos under the free plan have fixed names, {founder's uid}-{day number, Taiwan}-{0..7}: at most 8 files a day can ever be added
+    function day()       { return int((request.time.toMillis() + 28800000) / 86400000); }
+    function slotOk(o, id) { return id.matches('^[A-Za-z0-9]{6,40}-[0-9]{5}-[0-7]$') && 'u_' + id.split('-')[0] == o && int(id.split('-')[1]) == day(); }
+
     // can see an org's data: admins, and members of that org
     function inOrg(o)    { return (isAdmin() && o == 'greenbuild') || (isMember() && myOrg() == o); }
     // can change an org's data: admins, and its owner/edit members while it is paid up
@@ -35,6 +51,25 @@ service cloud.firestore {
     match /orgs/{oid} {
       allow read: if isAdmin() || inOrg(oid);   /* name, plan and limits only: 築跡 manages these */
       allow write: if isAdmin();
+      // 免費開始: one company per account, made together with its owner's own membership and seat 1, seven trial days at most
+      allow create: if signedIn() && oid == 'u_' + request.auth.uid && !isMember()
+        && get(/databases/$(database)/documents/settings/plans).data.open == true
+        && request.resource.data.keys().hasOnly(['name', 'free', 'freeSite', 'siteLimit', 'paidUntil', 'trialUntil', 'created', 'by'])
+        && shortText(request.resource.data.name, 60) && request.resource.data.name.size() > 0
+        && request.resource.data.free == true && request.resource.data.siteLimit == 1
+        && request.resource.data.freeSite == 'f_' + request.auth.uid && request.resource.data.by == request.auth.uid
+        && request.resource.data.paidUntil == request.time
+        && request.resource.data.trialUntil is timestamp && request.resource.data.trialUntil <= request.time + duration.value(7, 'd')
+        && shortText(request.resource.data.created, 40)
+        && getAfter(/databases/$(database)/documents/members/$(request.auth.uid)).data.org == oid;
+      // the free plan's three seats: taken together with the membership, given back when the owner removes that person
+      match /seats/{n} {
+        allow read: if ownerOf(oid);
+        allow create: if signedIn() && n in ['1', '2', '3'] && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid
+          && !isMember() && getAfter(/databases/$(database)/documents/members/$(request.auth.uid)).data.org == oid
+          && getAfter(/databases/$(database)/documents/members/$(request.auth.uid)).data.seat == n;
+        allow delete: if ownerOf(oid) && !existsAfter(/databases/$(database)/documents/members/$(resource.data.uid));
+      }
       // the org's current invite codes: owner and admins only
       match /private/{doc} { allow read: if ownerOf(oid); allow write: if ownerOf(oid) || isAdmin(); }
     }
@@ -46,7 +81,7 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create: if isAdmin()
         || (ownerOf(request.resource.data.org) && request.resource.data.keys().hasOnly(['role', 'org'])
-            && request.resource.data.role in ['edit', 'view']);
+            && request.resource.data.role in ['edit', 'view'] && (request.resource.data.role == 'edit' || !lite(request.resource.data.org)));
       allow update: if isAdmin();
       allow delete: if ownerOf(resource.data.get('org', 'greenbuild'));
     }
@@ -56,20 +91,25 @@ service cloud.firestore {
       allow get: if self(uid) || isAdmin() || ownerOf(resource.data.get('org', 'greenbuild'));
       allow list: if isAdmin() || (isMember() && myRole() == 'owner' && resource.data.org == myOrg());
       allow create: if self(uid)
-        && request.resource.data.keys().hasOnly(['role', 'code', 'name', 'email', 'at', 'org'])
+        && request.resource.data.keys().hasOnly(['role', 'code', 'name', 'email', 'at', 'org', 'seat'])
         && request.resource.data.role in ['owner', 'edit', 'view']
         && shortText(request.resource.data.code, 20)
         && shortText(request.resource.data.get('name', ''), 80)
         && request.resource.data.get('email', '') in ['', request.auth.token.get('email', '')]   /* the owner sees this in the member list: it must be the address you signed in with */
         && shortText(request.resource.data.get('at', ''), 40)
-        && exists(/databases/$(database)/documents/joinCodes/$(request.resource.data.code))
-        && request.resource.data.role == get(/databases/$(database)/documents/joinCodes/$(request.resource.data.code)).data.role
-        && request.resource.data.get('org', 'greenbuild') == get(/databases/$(database)/documents/joinCodes/$(request.resource.data.code)).data.get('org', 'greenbuild');
+        && (byCode(request.resource.data) || founder(request.resource.data));
+      function seatOk(d) { return getAfter(/databases/$(database)/documents/orgs/$(d.org)/seats/$(d.seat)).data.uid == request.auth.uid; }
+      function byCode(d) { return d.code.size() > 0 && exists(/databases/$(database)/documents/joinCodes/$(d.code))
+        && d.role == get(/databases/$(database)/documents/joinCodes/$(d.code)).data.role
+        && d.get('org', 'greenbuild') == get(/databases/$(database)/documents/joinCodes/$(d.code)).data.get('org', 'greenbuild')
+        && (!small(d.get('org', 'greenbuild')) || (!exists(/databases/$(database)/documents/orgs/$(d.org)/seats/$(d.seat)) && seatOk(d))); }
+      function founder(d) { return d.role == 'owner' && d.code == '' && d.org == 'u_' + request.auth.uid && d.seat == '1'
+        && !exists(/databases/$(database)/documents/orgs/$(d.org)) && getAfter(/databases/$(database)/documents/orgs/$(d.org)).data.free == true && seatOk(d); }
       // an owner may switch their own people between edit and view, or remove them; owners themselves only change through an admin
       allow update: if isAdmin()
         || (ownerOf(resource.data.get('org', 'greenbuild')) && resource.data.role != 'owner'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
-            && request.resource.data.role in ['edit', 'view']);
+            && request.resource.data.role in ['edit', 'view'] && (request.resource.data.role == 'edit' || !lite(resource.data.org)));
       allow delete: if isAdmin() || (ownerOf(resource.data.get('org', 'greenbuild')) && resource.data.role != 'owner');
     }
     // your own profile is just your display name (admins may also write the names carried over from the old version)
@@ -86,18 +126,28 @@ service cloud.firestore {
     // every other site carries its org, and its reports follow the site
     match /sites/{sid} {
       allow read: if inOrg(resource.data.org);
-      allow create: if writerIn(request.resource.data.org);
-      allow update: if writerIn(resource.data.get('org', 'greenbuild')) && request.resource.data.org == resource.data.get('org', 'greenbuild');
-      allow delete: if writerIn(resource.data.get('org', 'greenbuild'));
+      allow create: if writerIn(request.resource.data.org)
+        || (smallSite(request.resource.data.org, sid) && (!lite(request.resource.data.org) || !request.resource.data.keys().hasAny(paidKeys())));
+      allow update: if (writerIn(resource.data.get('org', 'greenbuild'))
+          || (smallSite(resource.data.org, sid) && (!lite(resource.data.org) || !request.resource.data.diff(resource.data).affectedKeys().hasAny(paidKeys()))))
+        && request.resource.data.org == resource.data.get('org', 'greenbuild');
+      allow delete: if writerIn(resource.data.get('org', 'greenbuild')) || smallSite(resource.data.org, sid);
       match /reports/{date} {
         allow read: if inOrg(get(/databases/$(database)/documents/sites/$(sid)).data.org);
-        allow write: if writerIn(get(/databases/$(database)/documents/sites/$(sid)).data.org);
+        allow write: if writerIn(siteOrg());
+        allow delete: if smallSite(siteOrg(), sid);
+        // free plan: three photos a report (a report made earlier with more keeps them), and no 收文紀錄 (they carry `day`)
+        allow create, update: if smallSite(siteOrg(), sid)
+          && (shots(request.resource.data) <= 3 || (resource != null && shots(request.resource.data) <= shots(resource.data)))
+          && (!lite(siteOrg()) || !('day' in request.resource.data));
+        function siteOrg() { return get(/databases/$(database)/documents/sites/$(sid)).data.org; }
+        function shots(d)  { return d.get('photos', []).size(); }
       }
     }
     // 打卡: owner/edit members punch only for themselves (只能看 members do not punch, Danny 2026-12-14)
     match /punch/{uid} {
       allow read: if inOrg(resource.data.org);
-      allow write: if (isAdmin() && self(uid) && request.resource.data.org == 'greenbuild') || (self(uid) && request.resource.data.org == myOrg() && writerIn(myOrg()));
+      allow write: if (isAdmin() && self(uid) && request.resource.data.org == 'greenbuild') || (self(uid) && request.resource.data.org == myOrg() && (writerIn(myOrg()) || (hand(myOrg()) && small(myOrg()))));
     }
     // 使用紀錄: you write your own; admins and your org's owner see them
     match /visits/{uid} {
@@ -122,12 +172,12 @@ service cloud.firestore {
     match /blobs/{id} {
       allow read: if inOrg(resource.data.get('org', 'greenbuild'));
       allow update, delete: if isAdmin() && resource.data.get('org', 'greenbuild') == 'greenbuild';
-      allow create: if writerIn(request.resource.data.org)
+      allow create: if (writerIn(request.resource.data.org) || (hand(request.resource.data.org) && small(request.resource.data.org) && slotOk(request.resource.data.org, id)))
         && shortText(request.resource.data.get('type', ''), 100) && request.resource.data.get('n', 1) is int;
       // pieces are written before the file record, so they are checked against the writer, then read through the record's org
       match /parts/{p} {
         allow read: if inOrg(get(/databases/$(database)/documents/blobs/$(id)).data.get('org', 'greenbuild'));
-        allow create: if (isAdmin() || (isMember() && myRole() in ['owner', 'edit'] && active(myOrg())))
+        allow create: if (isAdmin() || (isMember() && myRole() in ['owner', 'edit'] && (active(myOrg()) || (small(myOrg()) && slotOk(myOrg(), id) && p.matches('^00[0-5]$')))))
           && (!exists(/databases/$(database)/documents/blobs/$(id)) || get(/databases/$(database)/documents/blobs/$(id)).data.get('org', 'greenbuild') == (isAdmin() ? 'greenbuild' : myOrg()))
           && request.resource.data.keys().hasOnly(['d']) && shortText(request.resource.data.d, 1000000);
         allow update, delete: if isAdmin() && get(/databases/$(database)/documents/blobs/$(id)).data.get('org', 'greenbuild') == 'greenbuild';
